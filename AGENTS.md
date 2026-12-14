@@ -55,6 +55,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   ├── NiagaraWaveRail.kt           # GPU wave rail (Y+X thumb tracking, circular pop-out bubble, Pixel haptics, Back-safe exclusion)
 │   │   ├── AppRow.kt                    # Lazy AppIcon + remembered TextStyles/ripple (+ optional trailing slot)
 │   │   ├── InlineNotifications.kt       # ExpandableAppRow: chevron toggle + newest 3 notifications under a row (favorites, folder sheet, A–Z)
+│   │   ├── InWindowBottomSheet.kt       # Sheet inside the Home window (folder popup): no per-open ModalBottomSheet window/Binder call
 │   │   ├── AppActionModal.kt            # Niagara 3-action long-press modal (Preferiti, Info app, Disinstalla)
 │   │   ├── ClockBatteryHeader.kt        # BroadcastReceiver-driven clock/date/battery (no polling loop)
 │   │   ├── MediaPlayerWidget.kt         # Transparent Spotify/media widget

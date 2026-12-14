@@ -294,6 +294,7 @@
     <string name="inline_notif_state_collapsed">contraído</string>
     <string name="inline_notif_open">Abrir app</string>
     <string name="inline_notif_dismiss">Descartar notificación</string>
+    <string name="sheet_close_cd">Cerrar panel</string>
     <string name="inline_notif_clear_app">Borrar todas</string>
     <plurals name="inline_notif_more">
         <item quantity="one">+%1$d más</item>

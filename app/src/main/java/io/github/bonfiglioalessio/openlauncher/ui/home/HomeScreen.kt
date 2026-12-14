@@ -111,6 +111,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.HomeSearchBar
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeWidgetCarousel
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
+import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
@@ -1300,42 +1301,44 @@ fun HomeScreen(
                 openFolderId = null
             }
         }
-        if (activePopupFolder != null) {
-            NiagaraBottomSheet(onDismiss = { openFolderId = null }) {
-                CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-                    FolderPopupSheet(
-                        folder = activePopupFolder,
-                        notificationPreviews = notificationPreviews,
-                        showNotificationPreviews = homePrefs.showNotificationPreviews,
-                        inlineNotifications = inlineNotifications,
-                        inlineEnabled = homePrefs.inlineNotificationsFolders,
-                        nowMillis = nowMillis,
-                        inlineActions = remember(inlineNotificationActions) {
-                            InlineNotificationActions(
-                                onOpen = { item ->
-                                    openFolderId = null
-                                    inlineNotificationActions.onOpen(item)
-                                },
-                                onDismiss = inlineNotificationActions.onDismiss,
-                                onClearApp = inlineNotificationActions.onClearApp,
-                            )
-                        },
-                        onAppClick = { app ->
-                            openFolderId = null
-                            launchApp(app, false)
-                        },
-                        onAppLongClick = { app ->
-                            openFolderId = null
-                            modalFolderContextId = activePopupFolder.id
-                            modalApp = app
-                        },
-                        onEditFolder = {
-                            openFolderId = null
-                            editingFolderId = activePopupFolder.id
-                        },
-                        onDismiss = { openFolderId = null },
-                    )
-                }
+        // In-window sheet: ModalBottomSheet's per-open window cost a ~50 ms Binder call.
+        InWindowBottomSheet(
+            item = activePopupFolder,
+            onDismiss = { openFolderId = null },
+        ) { shownFolder ->
+            CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                FolderPopupSheet(
+                    folder = shownFolder,
+                    notificationPreviews = notificationPreviews,
+                    showNotificationPreviews = homePrefs.showNotificationPreviews,
+                    inlineNotifications = inlineNotifications,
+                    inlineEnabled = homePrefs.inlineNotificationsFolders,
+                    nowMillis = nowMillis,
+                    inlineActions = remember(inlineNotificationActions) {
+                        InlineNotificationActions(
+                            onOpen = { item ->
+                                openFolderId = null
+                                inlineNotificationActions.onOpen(item)
+                            },
+                            onDismiss = inlineNotificationActions.onDismiss,
+                            onClearApp = inlineNotificationActions.onClearApp,
+                        )
+                    },
+                    onAppClick = { app ->
+                        openFolderId = null
+                        launchApp(app, false)
+                    },
+                    onAppLongClick = { app ->
+                        openFolderId = null
+                        modalFolderContextId = shownFolder.id
+                        modalApp = app
+                    },
+                    onEditFolder = {
+                        openFolderId = null
+                        editingFolderId = shownFolder.id
+                    },
+                    onDismiss = { openFolderId = null },
+                )
             }
         }
 

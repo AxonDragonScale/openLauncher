@@ -21,6 +21,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Notification Settings**: Notification badges and the notification-access prompt moved from **Appearance** to the new **Notifications** section of Settings.
 - **Larger Text Size**: **Text size** now goes up to 150% (was 130%), and line heights grow with the text so large sizes no longer crowd rows.
 
+### Fixed
+
+- **Folder Opening Stutter**: The folder sheet on Home now opens inside the Home window instead of a new one, removing a ~50 ms WindowManager call that made the first frames stutter. It still closes with a tap outside, Back or a downward drag (also from the top of the app list), and the status bar no longer reappears while it is open.
+
 ---
 
 ## [1.3.0] - 2026-12-11

@@ -294,6 +294,7 @@
     <string name="inline_notif_state_collapsed">compresso</string>
     <string name="inline_notif_open">Apri app</string>
     <string name="inline_notif_dismiss">Ignora notifica</string>
+    <string name="sheet_close_cd">Chiudi pannello</string>
     <string name="inline_notif_clear_app">Cancella tutte</string>
     <plurals name="inline_notif_more">
         <item quantity="one">+%1$d altra</item>
