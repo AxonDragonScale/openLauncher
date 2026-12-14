@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+---
+
+## [1.4.0] - 2026-12-14
+
 ### Added
 
 - **App Shortcuts on Home** (#2): Long-press an app and tap **+** next to any of its shortcuts to put it on Home, where it sits alongside favorites and folders (tap ✓ to take it off). Apps can also add their own shortcuts: OpenLauncher now answers `ShortcutManager.requestPinShortcut` (`ACTION_CONFIRM_PIN_SHORTCUT`) with an **Add shortcut to Home?** sheet, and the long-press menu lists an app's shortcut creation screens (`ACTION_CREATE_SHORTCUT`, e.g. MacroDroid macros). Long-press a Home shortcut to remove it, open its app or see App info; reorder or remove shortcuts in **Settings → Favorites**. Shortcuts are stored per app and profile (`home_shortcuts`, Room v9 with `MIGRATION_8_9`), keep the system's pinned set in sync, follow the app's live label and disabled state, and need OpenLauncher to be the default launcher. Private Space shortcuts are never stored, and backups do not include shortcuts.

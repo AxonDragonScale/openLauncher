@@ -1,0 +1,7 @@
+• App shortcuts on Home, and pin requests from apps (e.g. MacroDroid macros)
+• Search finds app shortcuts by name
+• Change an app's icon from the long-press menu
+• Back up and restore the launcher setup as a JSON file
+• Separate text sizes for Home and the drawer, up to 150%
+• Optional notifications under favorites, folders and the app list
+• Smoother folder opening

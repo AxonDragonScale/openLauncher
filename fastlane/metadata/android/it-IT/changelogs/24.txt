@@ -1,0 +1,7 @@
+• Scorciatoie delle app in Home e richieste di aggiunta dalle app (es. macro MacroDroid)
+• La ricerca trova le scorciatoie delle app per nome
+• Cambia l'icona di un'app dal menu a pressione lunga
+• Backup e ripristino della configurazione in un file JSON
+• Dimensioni del testo separate per Home e lista app, fino al 150%
+• Notifiche facoltative sotto preferiti, cartelle e lista app
+• Apertura delle cartelle più fluida
