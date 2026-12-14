@@ -39,7 +39,8 @@ prs="$(git log --format=%s "$range" \
 if [[ -n "$prs" ]]; then
   lines=""
   for n in $prs; do
-    row="$(gh pr view "$n" --repo "$repo" --json author,title --jq '.author.login + "\t" + .title')"
+    # A "(#N)" suffix can name an issue rather than a pull request: skip those.
+    row="$(gh pr view "$n" --repo "$repo" --json author,title --jq '.author.login + "\t" + .title' 2>/dev/null)" || continue
     author="${row%%$'\t'*}"
     title="${row#*$'\t'}"
     # Release bookkeeping is not a contribution worth listing.
