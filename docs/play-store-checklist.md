@@ -80,7 +80,7 @@ All text and graphics are already staged in `fastlane/metadata/android/`:
 - **Full description** (`full_description.txt`): EN 2099 chars / IT 2042 chars (limit 4000)
 - **App icon**: `fastlane/metadata/android/en-US/images/icon.png` (`512×512`)
 - **Feature graphic**: `fastlane/metadata/android/en-US/images/featureGraphic.png` (`1024×500`)
-- **Phone screenshots**: `fastlane/metadata/android/en-US/images/phoneScreenshots/*.png` (6 screenshots at `540×1200` — valid for Play Store; optionally re-capture at `1080×2400` later for sharper previews)
+- **Phone screenshots**: `fastlane/metadata/android/en-US/images/phoneScreenshots/*.png` (5 dark-theme screenshots at `1080×2400`: Home, folder with inline notifications, alphabet rail, app shortcuts, Brave web search)
 - **App category**: **Personalization**
 - **Tags**: Launcher, Minimalist, Productivity
 - **Content rating (IARC)**: All-ages / PEGI 3 / Everyone (no ads, no IAP, no user-generated content)
