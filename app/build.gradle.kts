@@ -86,6 +86,11 @@ android {
             // AppLogger calls it from ViewModel init coroutines, where the throw surfaces
             // as an uncaught exception and fails an unrelated later test.
             isReturnDefaultValues = true
+            all { test ->
+                System.getProperty("robolectric.dependency.repo.url")?.let {
+                    test.systemProperty("robolectric.dependency.repo.url", it)
+                }
+            }
         }
     }
 

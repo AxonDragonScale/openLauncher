@@ -40,6 +40,14 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Cache Robolectric SDKs
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ runner.os }}-robolectric-${{ hashFiles('gradle/libs.versions.toml', 'app/build.gradle.kts') }}
+          restore-keys: |
+            ${{ runner.os }}-robolectric-
+
       - name: Configure release signing (if secrets are present)
         id: signing
         env:
@@ -63,7 +71,7 @@ jobs:
           fi
 
       - name: Run unit tests & build release APK & AAB
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease ${{ steps.signing.outputs.gradle_args }}
+        run: ./gradlew --no-daemon -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease ${{ steps.signing.outputs.gradle_args }}
 
       - name: Package versioned APK, AAB & SHA-256 checksums
         run: |
