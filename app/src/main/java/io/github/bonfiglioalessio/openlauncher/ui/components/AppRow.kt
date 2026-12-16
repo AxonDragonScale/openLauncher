@@ -51,6 +51,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.contentDescription
@@ -110,7 +111,7 @@ fun AppIcon(
     val context = LocalContext.current
     val density = LocalDensity.current
     val sizePx = with(density) { size.roundToPx() }
-    val densityDpi = context.resources.displayMetrics.densityDpi
+    val densityDpi = LocalResources.current.displayMetrics.densityDpi
     val iconPackKey = LocalIconPackKey.current
 
     val launcherApps = remember(context) {

@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -63,7 +64,7 @@ fun AppActionModal(
     val context = LocalContext.current
     val density = LocalDensity.current
     val shortcutIconPx = with(density) { 22.dp.roundToPx() }
-    val densityDpi = context.resources.displayMetrics.densityDpi
+    val densityDpi = LocalResources.current.displayMetrics.densityDpi
     var shortcuts by remember(app.appKey) { mutableStateOf<List<AppShortcutItem>>(emptyList()) }
     var configItems by remember(app.appKey) { mutableStateOf<List<ShortcutConfigItem>>(emptyList()) }
     // Private Space shortcuts are never persisted, so they cannot go on Home.

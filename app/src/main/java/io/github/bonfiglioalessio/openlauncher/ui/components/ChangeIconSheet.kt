@@ -37,9 +37,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -101,7 +102,9 @@ fun ChangeIconSheet(
         onPick(choice)
         onDismiss()
     }
-    val maxHeight = (LocalConfiguration.current.screenHeightDp * 0.8f).dp
+    val maxHeight = with(LocalDensity.current) {
+        (LocalWindowInfo.current.containerSize.height * 0.8f).toDp()
+    }
 
     NiagaraBottomSheet(onDismiss = onDismiss) {
         LazyVerticalGrid(
@@ -267,9 +270,8 @@ private fun IconCell(
     loader: (sizePx: Int, densityDpi: Int) -> ImageBitmap?,
     invertInLightSheet: Boolean,
 ) {
-    val context = LocalContext.current
     val sizePx = with(LocalDensity.current) { 40.dp.roundToPx() }
-    val densityDpi = context.resources.displayMetrics.densityDpi
+    val densityDpi = LocalResources.current.displayMetrics.densityDpi
     val bitmap by produceState<ImageBitmap?>(null, sizePx) {
         value = withContext(Dispatchers.IO) { runCatching { loader(sizePx, densityDpi) }.getOrNull() }
     }

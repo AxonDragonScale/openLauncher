@@ -42,5 +42,5 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-robolectric-
 
-      - name: Run unit tests & build debug APK
-        run: ./gradlew --no-daemon -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 :app:testDebugUnitTest :app:assembleDebug
+      - name: Run unit tests, lint & build debug APK
+        run: ./gradlew --no-daemon -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 :app:testDebugUnitTest :app:lintDebug :app:assembleDebug

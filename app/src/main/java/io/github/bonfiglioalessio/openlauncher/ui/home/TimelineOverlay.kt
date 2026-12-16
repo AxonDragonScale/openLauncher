@@ -456,12 +456,13 @@ fun TimelineOverlay(
         Spacer(modifier = Modifier.height(14.dp))
 
         val isViewingToday = ScheduleTime.isSameDay(selectedDayStartMillis, todayStartMillis)
-        val selectedDayHeader = remember(selectedDayStartMillis, isViewingToday, locale) {
+        val todayLabel = stringResource(R.string.timeline_today)
+        val selectedDayHeader = remember(selectedDayStartMillis, isViewingToday, locale, todayLabel) {
             val base = SimpleDateFormat("EEEE, MMM d", locale)
                 .format(Date(selectedDayStartMillis))
                 .uppercase(locale)
             if (isViewingToday) {
-                "${context.getString(R.string.timeline_today).uppercase(locale)}  ·  $base"
+                "${todayLabel.uppercase(locale)}  ·  $base"
             } else {
                 base
             }

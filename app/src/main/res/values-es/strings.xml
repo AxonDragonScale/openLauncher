@@ -48,6 +48,7 @@
     <string name="settings_manage_favorites">Gestiona y reordena tus favoritos</string>
     <plurals name="settings_favorites_count">
         <item quantity="one">%1$d elemento en Inicio</item>
+        <item quantity="many">%1$d elementos en Inicio</item>
         <item quantity="other">%1$d elementos en Inicio</item>
     </plurals>
     <string name="settings_show_favorite_labels">Mostrar nombres de apps</string>
@@ -103,6 +104,7 @@
     <string name="settings_hidden_apps_none">Ninguna. Mantén pulsada una app para ocultarla</string>
     <plurals name="settings_hidden_apps_count">
         <item quantity="one">%1$d app oculta del cajón</item>
+        <item quantity="many">%1$d apps ocultas del cajón</item>
         <item quantity="other">%1$d apps ocultas del cajón</item>
     </plurals>
     <string name="settings_hidden_apps_desc">Las apps ocultas no aparecen en el cajón ni en las instalaciones recientes. Para abrir una, busca su nombre completo. Los favoritos fijados siguen en Inicio. Toca una para volver a mostrarla.</string>
@@ -120,6 +122,7 @@
     <string name="settings_notif_badges_desc">Muestra solo el número de notificaciones (p. ej., 1), sin texto, por privacidad</string>
     <plurals name="notification_preview_count">
         <item quantity="one">%1$d notificación</item>
+        <item quantity="many">%1$d notificaciones</item>
         <item quantity="other">%1$d notificaciones</item>
     </plurals>
     <string name="settings_bottom_bar">Barra inferior en Inicio</string>
@@ -130,7 +133,6 @@
     <string name="bottom_bar_gemini_desc">Abre Gemini en texto, voz o Live</string>
     <string name="settings_web_search_engine">Buscador web</string>
     <string name="settings_enable_notif_access">Activar acceso a notificaciones</string>
-    <string name="settings_enable_notif_access_desc">Necesario para leer Spotify y los distintivos de notificaciones en Inicio</string>
     <string name="settings_icon_pack">Paquete de iconos</string>
     <string name="icon_pack_system_default">Predeterminado del sistema</string>
     <string name="icon_pack_builtin_outline">Contorno (integrado)</string>
@@ -188,7 +190,6 @@
     <string name="toast_cannot_uninstall">No se puede desinstalar la app</string>
     <string name="toast_cannot_open_launcher_settings">No se pueden abrir los ajustes del launcher</string>
     <string name="toast_gemini_not_found">No se encontró Gemini</string>
-    <string name="toast_enable_accessibility_lock">Activa OpenLauncher en Accesibilidad para bloquear la pantalla</string>
 
     <string name="settings_section_gestures">Gestos</string>
     <string name="settings_swipe_right">Deslizar a la derecha en Inicio</string>
@@ -240,7 +241,6 @@
     <string name="chip_torch_on">Linterna encendida</string>
     <string name="chip_search">Buscar</string>
     <string name="chip_settings">Ajustes</string>
-    <string name="chip_customize_cd">Personalizar accesos rápidos</string>
 
     <string name="todo_editor_new_title">Nueva tarea</string>
     <string name="todo_editor_edit_title">Editar tarea</string>
@@ -269,9 +269,7 @@
     <string name="timeline_month_short">MES</string>
     <string name="timeline_today">Hoy</string>
     <string name="timeline_empty_day">No hay nada programado para este día</string>
-    <string name="timeline_calendar_banner_title">Mostrar eventos de Google Calendar</string>
     <string name="timeline_calendar_banner_short">Conectar Google Calendar</string>
-    <string name="timeline_calendar_banner_desc">Acceso opcional de solo lectura para ver tus citas junto a las tareas</string>
     <string name="timeline_calendar_grant">Permitir</string>
     <string name="timeline_now_line">AHORA</string>
     <string name="timeline_prev_period_cd">Anterior</string>
@@ -328,14 +326,10 @@
     <string name="settings_show_home_widgets_desc">Banner de la próxima cita o tarea y lista compacta de tareas sobre los favoritos</string>
     <string name="settings_show_quick_chips">Mostrar barra de accesos rápidos</string>
     <string name="settings_show_quick_chips_desc">Acciones y atajos de apps desplazables sobre la barra inferior</string>
-    <string name="settings_customize_chips">Personalizar accesos rápidos</string>
     <string name="settings_quick_chips_title">Accesos rápidos</string>
-    <plurals name="settings_quick_chips_count">
-        <item quantity="one">%1$d acceso configurado</item>
-        <item quantity="other">%1$d accesos configurados</item>
-    </plurals>
     <plurals name="settings_quick_chips_on_summary">
         <item quantity="one">Activado · %1$d acceso</item>
+        <item quantity="many">Activado · %1$d accesos</item>
         <item quantity="other">Activado · %1$d accesos</item>
     </plurals>
     <string name="settings_calendar_access">Acceso a Google Calendar</string>
@@ -351,6 +345,7 @@
     <string name="settings_widget_carousel_empty">Ninguno · Toca para añadir widgets de Android</string>
     <plurals name="settings_widget_carousel_summary">
         <item quantity="one">%1$d widget · %2$s</item>
+        <item quantity="many">%1$d widgets · %2$s</item>
         <item quantity="other">%1$d widgets · %2$s</item>
     </plurals>
     <string name="edit_widgets_title">Widgets de Inicio</string>
@@ -358,7 +353,6 @@
     <string name="widget_height_compact">Compacto</string>
     <string name="widget_height_medium">Mediano</string>
     <string name="widget_height_large">Grande</string>
-    <string name="edit_widgets_active">Fijados en el carrusel</string>
     <string name="edit_widgets_empty">Fija widgets de Android en un carrusel limpio bajo el reloj.</string>
     <string name="edit_widgets_add">Añadir widget</string>
     <string name="edit_widgets_tip_long_press">Mantén pulsado cualquier widget en Inicio para personalizarlo</string>
@@ -391,6 +385,7 @@
     <string name="folder_search_apps_hint">Filtrar apps…</string>
     <plurals name="folder_apps_count">
         <item quantity="one">%1$d app</item>
+        <item quantity="many">%1$d apps</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
 

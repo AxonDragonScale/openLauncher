@@ -291,7 +291,13 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
                     removeCallbacks(longPressRunnable)
                 }
             }
-            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_UP -> {
+                removeCallbacks(longPressRunnable)
+                val consumed = longPressTriggered
+                longPressTriggered = false
+                if (consumed) return true
+                performClick()
+            }
             MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(longPressRunnable)
                 val consumed = longPressTriggered
@@ -301,6 +307,8 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
         }
         return if (longPressTriggered) true else super.onTouchEvent(ev)
     }
+
+    override fun performClick(): Boolean = super.performClick()
 
     override fun onDetachedFromWindow() {
         removeCallbacks(longPressRunnable)

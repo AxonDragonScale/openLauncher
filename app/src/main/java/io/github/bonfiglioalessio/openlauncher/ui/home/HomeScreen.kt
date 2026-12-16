@@ -60,6 +60,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -158,6 +159,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val density = LocalDensity.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -388,7 +390,7 @@ fun HomeScreen(
     LaunchedEffect(homeEntries, appIndex, activeIconPackKey) {
         if (homeEntries.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
         val sizePx = with(density) { 32.dp.roundToPx() }
-        val densityDpi = context.resources.displayMetrics.densityDpi
+        val densityDpi = resources.displayMetrics.densityDpi
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val packageManager = context.packageManager
         withContext(Dispatchers.IO) {
@@ -440,7 +442,7 @@ fun HomeScreen(
             if (fromSearch) viewModel.recordSearchLaunch(app)
             viewModel.returnHome()
         } else {
-            context.showToast(context.getString(R.string.app_not_found))
+            context.showToast(resources.getString(R.string.app_not_found))
         }
     }
 
@@ -456,7 +458,7 @@ fun HomeScreen(
                 runCatching { context.startActivity(fallbackIntent) }
                 viewModel.returnHome()
             } else {
-                context.showToast(context.getString(R.string.app_not_found))
+                context.showToast(resources.getString(R.string.app_not_found))
             }
         }
     }
@@ -506,7 +508,7 @@ fun HomeScreen(
                 if (target != null) {
                     launchApp(target, false)
                 } else {
-                    context.showToast(context.getString(R.string.app_not_found))
+                    context.showToast(resources.getString(R.string.app_not_found))
                 }
             }
             HomeSwipeAction.None,
@@ -934,7 +936,7 @@ fun HomeScreen(
                                         if (next != null) {
                                             isTorchOn = next
                                         } else {
-                                            context.showToast(context.getString(R.string.toast_no_torch))
+                                            context.showToast(resources.getString(R.string.toast_no_torch))
                                         }
                                     }
                                     QuickChipAction.SEARCH -> viewModel.openSearch()
@@ -1183,7 +1185,7 @@ fun HomeScreen(
                     onClearAll = { viewModel.dismissAllHubNotifications() },
                     onMutePackage = { pkg, appLabel ->
                         viewModel.setHubPackageMuted(pkg, muted = true)
-                        context.showToast(context.getString(R.string.hub_mute_toast, appLabel))
+                        context.showToast(resources.getString(R.string.hub_mute_toast, appLabel))
                     },
                     onUnmutePackage = { pkg -> viewModel.setHubPackageMuted(pkg, muted = false) },
                     onClose = { viewModel.returnHome() },
@@ -1526,6 +1528,7 @@ private fun HomeSearchLayer(
     onAppLongClick: (AppInfo) -> Unit,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val searchSuggestions by viewModel.searchSuggestions.collectAsStateWithLifecycle()
     val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
@@ -1543,7 +1546,7 @@ private fun HomeSearchLayer(
         filteredShortcuts = filteredShortcuts,
         onShortcutClick = { shortcut ->
             if (!viewModel.launchSearchShortcut(shortcut)) {
-                context.showToast(context.getString(R.string.shortcut_unavailable))
+                context.showToast(resources.getString(R.string.shortcut_unavailable))
             }
         },
         // The app's long-press menu lists its shortcuts, with + to put one on Home.
@@ -1553,7 +1556,7 @@ private fun HomeSearchLayer(
             if (viewModel.openSearchContact(contact)) {
                 viewModel.closeSearch()
             } else {
-                context.showToast(context.getString(R.string.search_contact_unavailable))
+                context.showToast(resources.getString(R.string.search_contact_unavailable))
             }
         },
         onClose = { viewModel.closeSearch() },

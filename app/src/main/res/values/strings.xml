@@ -131,7 +131,6 @@
     <string name="bottom_bar_gemini_desc">Opens Gemini text, voice, or Live</string>
     <string name="settings_web_search_engine">Web search engine</string>
     <string name="settings_enable_notif_access">Enable notification access</string>
-    <string name="settings_enable_notif_access_desc">Required to read Spotify and notification badges on Home</string>
     <string name="settings_icon_pack">Icon pack</string>
     <string name="icon_pack_system_default">System default</string>
     <string name="icon_pack_builtin_outline">Outline (built-in)</string>
@@ -189,7 +188,6 @@
     <string name="toast_cannot_uninstall">Cannot uninstall app</string>
     <string name="toast_cannot_open_launcher_settings">Cannot open launcher settings</string>
     <string name="toast_gemini_not_found">Gemini not found</string>
-    <string name="toast_enable_accessibility_lock">Enable OpenLauncher in Accessibility settings to lock screen</string>
 
     <string name="settings_section_gestures">Gestures</string>
     <string name="settings_swipe_right">Swipe right on Home</string>
@@ -241,7 +239,6 @@
     <string name="chip_torch_on">Torch On</string>
     <string name="chip_search">Search</string>
     <string name="chip_settings">Settings</string>
-    <string name="chip_customize_cd">Customize chips</string>
 
     <string name="todo_editor_new_title">New To-Do</string>
     <string name="todo_editor_edit_title">Edit To-Do</string>
@@ -270,9 +267,7 @@
     <string name="timeline_month_short">MO</string>
     <string name="timeline_today">Today</string>
     <string name="timeline_empty_day">Nothing scheduled for this day</string>
-    <string name="timeline_calendar_banner_title">Show Google Calendar events</string>
     <string name="timeline_calendar_banner_short">Connect Google Calendar</string>
-    <string name="timeline_calendar_banner_desc">Optional read-only access to see your appointments alongside To-Dos</string>
     <string name="timeline_calendar_grant">Allow</string>
     <string name="timeline_now_line">NOW</string>
     <string name="timeline_prev_period_cd">Previous</string>
@@ -328,12 +323,7 @@
     <string name="settings_show_home_widgets_desc">Upcoming calendar or to-do banner and compact task list above favorites</string>
     <string name="settings_show_quick_chips">Show quick chips bar</string>
     <string name="settings_show_quick_chips_desc">Scrollable actions and app shortcuts above the bottom bar</string>
-    <string name="settings_customize_chips">Customize quick chips</string>
     <string name="settings_quick_chips_title">Quick chips</string>
-    <plurals name="settings_quick_chips_count">
-        <item quantity="one">%1$d chip configured</item>
-        <item quantity="other">%1$d chips configured</item>
-    </plurals>
     <plurals name="settings_quick_chips_on_summary">
         <item quantity="one">On · %1$d chip</item>
         <item quantity="other">On · %1$d chips</item>
@@ -358,7 +348,6 @@
     <string name="widget_height_compact">Compact</string>
     <string name="widget_height_medium">Medium</string>
     <string name="widget_height_large">Large</string>
-    <string name="edit_widgets_active">Pinned in carousel</string>
     <string name="edit_widgets_empty">Pin Android widgets into a clean carousel under the clock.</string>
     <string name="edit_widgets_add">Add widget</string>
     <string name="edit_widgets_tip_long_press">Long-press any widget on Home to customize</string>

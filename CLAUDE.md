@@ -19,7 +19,8 @@ This file provides quick-reference instructions for Claude Code and other agents
 
 ## Key Commands
 
-- Unit tests (56 tests across 16 suites): `:app:testDebugUnitTest`
+- Unit tests (244 tests across 48 suites): `:app:testDebugUnitTest`
+- Android Lint: `:app:lintDebug`
 - R8 release APK (~1.7 MB, auto-uses `key.properties` or local debug keystore): `:app:assembleRelease`
 - Debug APK: `:app:assembleDebug`
 - Signed Play Store bundle: `:app:bundleRelease` (`app/build/outputs/bundle/release/app-release.aab`; mapping & baseline profile are embedded)

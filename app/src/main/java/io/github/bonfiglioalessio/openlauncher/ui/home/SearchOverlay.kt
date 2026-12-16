@@ -50,6 +50,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -131,7 +132,7 @@ fun SearchOverlay(
     var quickAddDateStartMillis by remember { mutableStateOf<Long?>(null) }
     var quickAddAllDay by remember { mutableStateOf(true) }
     var quickAddHour by remember { mutableStateOf<Int?>(null) }
-    var quickAddMinute by remember { mutableStateOf(0) }
+    var quickAddMinute by remember { mutableIntStateOf(0) }
     var showQuickAddDatePicker by remember { mutableStateOf(false) }
     var showQuickAddTimePicker by remember { mutableStateOf(false) }
     val todoPayload = remember(query) {

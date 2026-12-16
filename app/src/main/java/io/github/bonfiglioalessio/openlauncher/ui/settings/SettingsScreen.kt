@@ -49,6 +49,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -141,6 +142,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
+    val resources = LocalResources.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val widgetController = LocalWidgetActionController.current
@@ -367,10 +369,10 @@ fun SettingsScreen(
                 val res = importCustomFont(context, uri)
                 res.onSuccess { fileName ->
                     prefsRepository.setClockFont(ClockFontPreset.CUSTOM.id, fileName)
-                    context.showToast(context.getString(R.string.clock_font_applied, fileName))
+                    context.showToast(resources.getString(R.string.clock_font_applied, fileName))
                     showClockFontDialog = false
                 }.onFailure { err ->
-                    context.showToast(err.message ?: context.getString(R.string.clock_font_invalid))
+                    context.showToast(err.message ?: resources.getString(R.string.clock_font_invalid))
                 }
             }
         }
@@ -386,7 +388,7 @@ fun SettingsScreen(
             scope.launch {
                 val saved = backupRepository.export(uri, includeTodos = exportIncludeTodos)
                 context.showToast(
-                    context.getString(if (saved) R.string.backup_export_done else R.string.backup_export_failed),
+                    resources.getString(if (saved) R.string.backup_export_done else R.string.backup_export_failed),
                 )
             }
         }
@@ -399,11 +401,11 @@ fun SettingsScreen(
                 when (val result = backupRepository.read(uri)) {
                     is BackupReadResult.Valid -> pendingRestore = result.backup
                     BackupReadResult.NotABackup ->
-                        context.showToast(context.getString(R.string.backup_import_invalid))
+                        context.showToast(resources.getString(R.string.backup_import_invalid))
                     BackupReadResult.NewerVersion ->
-                        context.showToast(context.getString(R.string.backup_import_newer))
+                        context.showToast(resources.getString(R.string.backup_import_newer))
                     BackupReadResult.ReadFailed ->
-                        context.showToast(context.getString(R.string.backup_import_read_failed))
+                        context.showToast(resources.getString(R.string.backup_import_read_failed))
                 }
             }
         }
@@ -906,7 +908,7 @@ fun SettingsScreen(
                             appRepository.refreshApps()
                             appRepository.appList.value.size
                         }
-                        context.showToast(context.getString(R.string.toast_apps_refreshed, count))
+                        context.showToast(resources.getString(R.string.toast_apps_refreshed, count))
                     }
                 },
             )
@@ -1564,18 +1566,18 @@ fun SettingsScreen(
                 scope.launch {
                     val plan = runCatching { backupRepository.restore(backup, folderFallbackName) }
                         .getOrElse {
-                            context.showToast(context.getString(R.string.backup_restore_failed))
+                            context.showToast(resources.getString(R.string.backup_restore_failed))
                             return@launch
                         }
                     context.showToast(
                         if (plan.skippedApps > 0) {
-                            context.resources.getQuantityString(
+                            resources.getQuantityString(
                                 R.plurals.backup_restore_done_skipped,
                                 plan.skippedApps,
                                 plan.skippedApps,
                             )
                         } else {
-                            context.getString(R.string.backup_restore_done)
+                            resources.getString(R.string.backup_restore_done)
                         },
                     )
                     plan.language?.let(applyLanguage)

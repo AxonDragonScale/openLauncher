@@ -504,7 +504,6 @@ class HomeViewModel internal constructor(
     }
 
     override fun onCleared() {
-        super.onCleared()
         appRepository.unregisterCallback()
         mediaPlaybackMonitor.stop()
     }

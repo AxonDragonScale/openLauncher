@@ -40,9 +40,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -255,12 +255,12 @@ fun NiagaraWaveRail(
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
-    val configuration = LocalConfiguration.current
-    val screenHeightDp = configuration.screenHeightDp
-    val screenWidthPx = with(density) { configuration.screenWidthDp.dp.toPx() }
+    val windowSize = LocalWindowInfo.current.containerSize
+    val screenHeightDp = with(density) { windowSize.height.toDp().value }
+    val screenWidthPx = windowSize.width.toFloat()
     val metrics = computeRailMetrics(
         entryCount = entries.size,
-        screenHeightDp = screenHeightDp.toFloat(),
+        screenHeightDp = screenHeightDp,
         systemFontScale = density.fontScale,
         leftHandMode = leftHandMode,
     )
