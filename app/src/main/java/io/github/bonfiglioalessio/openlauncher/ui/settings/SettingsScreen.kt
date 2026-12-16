@@ -8,8 +8,6 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,13 +29,11 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,7 +43,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
@@ -56,62 +51,49 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
 import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
-import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppIcons
-import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.backup.BackupReadResult
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackup
-import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackupRepository
-import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
-import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
-import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
-import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
-import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
-import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
-import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
-import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
-import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
-import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclosureDialog
-import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
-import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditFavoritesSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditQuickChipsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditWidgetsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
-import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
-import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
-import io.github.bonfiglioalessio.openlauncher.util.customFontFile
 import io.github.bonfiglioalessio.openlauncher.util.importCustomFont
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
@@ -122,56 +104,31 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import java.util.Locale
 import kotlin.math.roundToInt
-import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
-import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
-import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
-import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 
 @Composable
 fun SettingsScreen(
-    prefsRepository: PrefsRepository,
-    favoriteDao: FavoriteDao,
-    folderDao: FolderDao,
-    homeFolderRepository: HomeFolderRepository,
-    appRepository: AppRepository,
-    widgetHostManager: HomeWidgetHostManager,
-    backupRepository: LauncherBackupRepository,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
     val widgetController = LocalWidgetActionController.current
+    val prefsRepository = viewModel.prefsRepository
+    val widgetHostManager = viewModel.widgetHostManager
+    val backupRepository = viewModel.backupRepository
 
-    val homePrefs by prefsRepository.homePrefs.collectAsState(initial = HomePrefs())
-    val favorites by favoriteDao.getAllFavorites().collectAsState(initial = emptyList())
-    val folders by folderDao.observeAllFolders().collectAsState(initial = emptyList())
-    val folderAppsList by folderDao.observeAllFolderApps().collectAsState(initial = emptyList())
-    val homeShortcutsFlow = remember(homeFolderRepository) { homeFolderRepository.observeHomeShortcuts() }
-    val homeShortcuts by homeShortcutsFlow.collectAsState(initial = emptyList())
-    val folderAppsByFolderId = remember(folderAppsList) {
-        folderAppsList.groupBy { it.folderId }
-    }
-    val rawAppList by appRepository.appList.collectAsState()
-    val customAppLabels by prefsRepository.customAppLabels.collectAsState(initial = emptyMap())
-    val customAppIcons by prefsRepository.customAppIcons.collectAsState(initial = emptyMap())
-    // Same names and icons as on Home, so pickers and the hidden-apps list match.
-    val appList = remember(rawAppList, customAppLabels, customAppIcons) {
-        applyCustomAppIcons(applyCustomAppLabels(rawAppList, customAppLabels), customAppIcons)
-    }
-    val hiddenAppKeys by prefsRepository.hiddenAppKeys.collectAsState(initial = emptySet())
-    // Only keys that still resolve to an installed app (uninstalled ones stay dormant in prefs).
-    val hiddenApps = remember(appList, hiddenAppKeys) {
-        if (hiddenAppKeys.isEmpty()) {
-            emptyList()
-        } else {
-            appList.filter { !it.isPrivateSpace && it.appKey in hiddenAppKeys }.sorted()
-        }
-    }
+    val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val folderAppsByFolderId by viewModel.folderAppsByFolderId.collectAsStateWithLifecycle()
+    val homeShortcuts by viewModel.homeShortcuts.collectAsStateWithLifecycle()
+    val appList by viewModel.appList.collectAsStateWithLifecycle()
+    val hiddenApps by viewModel.hiddenApps.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var showEditFavorites by remember { mutableStateOf(false) }
@@ -188,10 +145,10 @@ fun SettingsScreen(
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
-    val themeMode by prefsRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
+
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
     }
@@ -207,6 +164,7 @@ fun SettingsScreen(
     var wallpaperDimSlider by remember(homePrefs.wallpaperDimPercent) {
         mutableFloatStateOf(homePrefs.wallpaperDimPercent.toFloat())
     }
+
     var isNotifAccessEnabled by remember {
         mutableStateOf(MediaNotificationListener.isEnabled(context))
     }
@@ -260,6 +218,7 @@ fun SettingsScreen(
             }
         }
     }
+
     val installedIconPacks by produceState<List<IconPackInfo>>(
         initialValue = emptyList(),
         showIconPackDialog,
@@ -414,14 +373,7 @@ fun SettingsScreen(
     LaunchedEffect(showEditWidgets) {
         if (showEditWidgets) {
             isLoadingWidgetProviders = true
-            val (privateSerials, providers) = withContext(Dispatchers.IO) {
-                val priv = appRepository.privateProfileSerials()
-                val paused = appRepository.pausedProfileSerials()
-                priv to widgetHostManager.loadInstalledProviders(
-                    privateProfileSerials = priv,
-                    pausedProfileSerials = paused,
-                )
-            }
+            val (privateSerials, providers) = viewModel.loadWidgetProvidersWithPrivateSerials()
             widgetPrivateProfileSerials = privateSerials
             widgetProviders = providers
             isLoadingWidgetProviders = false
@@ -903,11 +855,7 @@ fun SettingsScreen(
                 subtitle = stringResource(R.string.settings_refresh_apps_desc),
                 onClick = {
                     scope.launch {
-                        val count = withContext(Dispatchers.IO) {
-                            AppIconCache.clear()
-                            appRepository.refreshApps()
-                            appRepository.appList.value.size
-                        }
+                        val count = viewModel.refreshAppsAndClearIconCache()
                         context.showToast(resources.getString(R.string.toast_apps_refreshed, count))
                     }
                 },
@@ -998,9 +946,6 @@ fun SettingsScreen(
 
     if (showEditFavorites) {
         val folderFallbackName = stringResource(R.string.folder_default_name)
-        val privateKeys = remember(appList) {
-            appList.filter { it.isPrivateSpace }.mapTo(HashSet()) { it.appKey }
-        }
         NiagaraBottomSheet(
             onDismiss = { showEditFavorites = false },
             sheetGesturesEnabled = false,
@@ -1019,13 +964,7 @@ fun SettingsScreen(
                         } ?: appList.firstOrNull { it.packageName == fav.packageName }
                     },
                     onSave = { draft ->
-                        scope.launch(Dispatchers.IO) {
-                            homeFolderRepository.saveHomeLayout(
-                                draft = draft,
-                                folderFallbackName = folderFallbackName,
-                                privateKeys = privateKeys,
-                            )
-                        }
+                        viewModel.saveHomeLayout(draft, folderFallbackName)
                         showEditFavorites = false
                     },
                     onDismiss = { showEditFavorites = false },
@@ -1049,12 +988,7 @@ fun SettingsScreen(
                         scope.launch { prefsRepository.setShowQuickChips(enabled) }
                     },
                     onSave = { updated ->
-                        val privateKeys = appList.asSequence()
-                            .filter { it.isPrivateSpace }
-                            .map { it.appKey }
-                            .toSet()
-                        val sanitized = updated.filterNot { it is QuickChip.App && it.appKey in privateKeys }
-                        scope.launch { prefsRepository.setQuickChips(sanitized) }
+                        viewModel.saveQuickChips(updated)
                         showEditQuickChips = false
                     },
                     onDismiss = { showEditQuickChips = false },
@@ -1085,18 +1019,9 @@ fun SettingsScreen(
                     onHeightChange = { preset ->
                         scope.launch { prefsRepository.setWidgetCarouselHeight(preset.id) }
                     },
-                    onReorder = { reordered ->
-                        scope.launch(Dispatchers.IO) {
-                            prefsRepository.setHomeWidgets(reordered)
-                        }
-                    },
+                    onReorder = viewModel::reorderHomeWidgets,
                     onReconfigure = { id -> widgetController?.reconfigureWidget(id) },
-                    onRemove = { id ->
-                        widgetHostManager.deleteAppWidgetId(id)
-                        scope.launch(Dispatchers.IO) {
-                            prefsRepository.removeHomeWidget(id)
-                        }
-                    },
+                    onRemove = viewModel::removeHomeWidget,
                     onAddWidget = { item -> widgetController?.addWidget(item) },
                     onDismiss = { showEditWidgets = false },
                     modifier = Modifier.fillMaxWidth(),
@@ -1106,380 +1031,109 @@ fun SettingsScreen(
     }
 
     if (showHiddenApps) {
-        NiagaraBottomSheet(onDismiss = { showHiddenApps = false }) {
-            CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 22.dp, vertical = 6.dp)
-                        .verticalScroll(rememberScrollState()),
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_hidden_apps),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = SheetInk,
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Text(
-                        text = stringResource(R.string.settings_hidden_apps_desc),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SheetInk.copy(alpha = 0.62f),
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                    if (hiddenApps.isEmpty()) {
-                        Text(
-                            text = stringResource(R.string.settings_hidden_apps_none),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = SheetInk.copy(alpha = 0.62f),
-                            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
-                        )
-                    }
-                    hiddenApps.forEach { app ->
-                        HiddenAppRow(
-                            app = app,
-                            onShow = { scope.launch { prefsRepository.setAppHidden(app.appKey, false) } },
-                        )
-                    }
-                }
-            }
-        }
+        HiddenAppsSheet(
+            iconPackPackage = homePrefs.iconPackPackage,
+            hiddenApps = hiddenApps,
+            onShowApp = { app -> scope.launch { prefsRepository.setAppHidden(app.appKey, false) } },
+            onDismiss = { showHiddenApps = false },
+        )
     }
 
     if (showIconPackDialog) {
-        NiagaraBottomSheet(onDismiss = { showIconPackDialog = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 6.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_icon_pack),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = SheetInk,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                PickerOptionRow(
-                    title = stringResource(R.string.icon_pack_system_default),
-                    selected = homePrefs.iconPackPackage == null,
-                    onClick = {
-                        scope.launch { prefsRepository.setIconPackPackage(null) }
-                        showIconPackDialog = false
-                    },
-                )
-                PickerOptionRow(
-                    title = stringResource(R.string.icon_pack_builtin_outline),
-                    subtitle = stringResource(R.string.icon_pack_builtin_outline_desc),
-                    selected = homePrefs.iconPackPackage == BUILTIN_OUTLINE_ICON_PACK,
-                    onClick = {
-                        scope.launch { prefsRepository.setIconPackPackage(BUILTIN_OUTLINE_ICON_PACK) }
-                        showIconPackDialog = false
-                    },
-                )
-                if (installedIconPacks.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.icon_pack_external_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = SheetInk.copy(alpha = 0.62f),
-                        modifier = Modifier.padding(vertical = 10.dp),
-                    )
-                } else {
-                    installedIconPacks.forEach { pack ->
-                        PickerOptionRow(
-                            title = pack.label,
-                            selected = homePrefs.iconPackPackage == pack.packageName,
-                            onClick = {
-                                scope.launch { prefsRepository.setIconPackPackage(pack.packageName) }
-                                showIconPackDialog = false
-                            },
-                        )
-                    }
-                }
-            }
-        }
+        IconPackPickerSheet(
+            selectedPackage = homePrefs.iconPackPackage,
+            installedIconPacks = installedIconPacks,
+            onSelect = { pkg ->
+                scope.launch { prefsRepository.setIconPackPackage(pkg) }
+                showIconPackDialog = false
+            },
+            onDismiss = { showIconPackDialog = false },
+        )
     }
 
     if (showClockStyleDialog) {
-        NiagaraBottomSheet(onDismiss = { showClockStyleDialog = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 6.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_clock_style),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = SheetInk,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                ClockStyle.entries.forEach { style ->
-                    PickerOptionRow(
-                        title = stringResource(style.labelRes),
-                        subtitle = stringResource(style.subtitleRes),
-                        selected = homePrefs.clockStyle == style.id,
-                        trailingContent = {
-                            ClockTimeText(
-                                hours = "12",
-                                minutes = "39",
-                                fontSpec = currentClockFontSpec,
-                                style = style,
-                                scale = 0.36f,
-                                clockFontPreset = homePrefs.clockFontPreset,
-                                clockFontCustomName = homePrefs.clockFontCustomName,
-                            )
-                        },
-                        onClick = {
-                            scope.launch { prefsRepository.setClockStyle(style.id) }
-                            showClockStyleDialog = false
-                        },
-                    )
-                }
-            }
-        }
+        ClockStylePickerSheet(
+            selectedStyleId = homePrefs.clockStyle,
+            currentClockFontSpec = currentClockFontSpec,
+            clockFontPreset = homePrefs.clockFontPreset,
+            clockFontCustomName = homePrefs.clockFontCustomName,
+            onSelect = { style ->
+                scope.launch { prefsRepository.setClockStyle(style.id) }
+                showClockStyleDialog = false
+            },
+            onDismiss = { showClockStyleDialog = false },
+        )
     }
 
     if (showClockFormatDialog) {
-        NiagaraBottomSheet(onDismiss = { showClockFormatDialog = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 6.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_clock_format),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = SheetInk,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                ClockFormat.entries.forEach { format ->
-                    val example = if (format.is24Hour(context)) "13:45" else "1:45"
-                    PickerOptionRow(
-                        title = stringResource(format.labelRes),
-                        subtitle = if (format == ClockFormat.SYSTEM) {
-                            stringResource(R.string.clock_format_system_desc, example)
-                        } else {
-                            example
-                        },
-                        selected = homePrefs.clockFormat == format.id,
-                        onClick = {
-                            scope.launch { prefsRepository.setClockFormat(format.id) }
-                            showClockFormatDialog = false
-                        },
-                    )
-                }
-            }
-        }
+        ClockFormatPickerSheet(
+            selectedFormatId = homePrefs.clockFormat,
+            onSelect = { format ->
+                scope.launch { prefsRepository.setClockFormat(format.id) }
+                showClockFormatDialog = false
+            },
+            onDismiss = { showClockFormatDialog = false },
+        )
     }
 
     if (showClockFontDialog) {
-        val hasImportedCustom = remember(showClockFontDialog, homePrefs.clockFontCustomName) {
-            customFontFile(context).isFile
-        }
-        NiagaraBottomSheet(onDismiss = { showClockFontDialog = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 6.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_clock_font),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = SheetInk,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                ClockFontPreset.entries
-                    .filterNot { it == ClockFontPreset.CUSTOM }
-                    .forEach { preset ->
-                        val previewSpec = remember(preset) {
-                            resolveClockFontSpec(context, preset.id)
-                        }
-                        PickerOptionRow(
-                            title = preset.label,
-                            selected = homePrefs.clockFontPreset == preset.id,
-                            trailingContent = {
-                                ClockTimeText(
-                                    hours = "12",
-                                    minutes = "39",
-                                    fontSpec = previewSpec,
-                                    style = selectedClockStyle,
-                                    scale = 0.36f,
-                                    clockFontPreset = preset.id,
-                                )
-                            },
-                            onClick = {
-                                scope.launch { prefsRepository.setClockFont(preset.id) }
-                                showClockFontDialog = false
-                            },
-                        )
-                    }
-                if (hasImportedCustom) {
-                    val customPreviewSpec = remember(homePrefs.clockFontCustomName) {
-                        resolveClockFontSpec(context, ClockFontPreset.CUSTOM.id)
-                    }
-                    PickerOptionRow(
-                        title = stringResource(
-                            R.string.clock_font_custom_named,
-                            homePrefs.clockFontCustomName ?: "font.ttf",
-                        ),
-                        selected = homePrefs.clockFontPreset == ClockFontPreset.CUSTOM.id,
-                        trailingContent = {
-                            ClockTimeText(
-                                hours = "12",
-                                minutes = "39",
-                                fontSpec = customPreviewSpec,
-                                style = selectedClockStyle,
-                                scale = 0.36f,
-                                clockFontPreset = ClockFontPreset.CUSTOM.id,
-                                clockFontCustomName = homePrefs.clockFontCustomName,
-                            )
-                        },
-                        onClick = {
-                            scope.launch {
-                                prefsRepository.setClockFont(
-                                    ClockFontPreset.CUSTOM.id,
-                                    homePrefs.clockFontCustomName,
-                                )
-                            }
-                            showClockFontDialog = false
-                        },
+        ClockFontPickerSheet(
+            selectedPresetId = homePrefs.clockFontPreset,
+            customFontName = homePrefs.clockFontCustomName,
+            selectedClockStyle = selectedClockStyle,
+            onSelectPreset = { preset ->
+                scope.launch { prefsRepository.setClockFont(preset.id) }
+                showClockFontDialog = false
+            },
+            onSelectCustom = {
+                scope.launch {
+                    prefsRepository.setClockFont(
+                        ClockFontPreset.CUSTOM.id,
+                        homePrefs.clockFontCustomName,
                     )
                 }
-                HorizontalDivider(
-                    color = SheetInk.copy(alpha = 0.10f),
-                    modifier = Modifier.padding(vertical = 8.dp),
+                showClockFontDialog = false
+            },
+            onImportFont = {
+                fontPickerLauncher.launch(
+                    arrayOf("font/*", "application/octet-stream", "*/*"),
                 )
-                Text(
-                    text = stringResource(R.string.clock_font_import),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = SheetInk,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
-                            fontPickerLauncher.launch(
-                                arrayOf("font/*", "application/octet-stream", "*/*"),
-                            )
-                        }
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
-                )
-            }
-        }
+            },
+            onDismiss = { showClockFontDialog = false },
+        )
     }
 
     if (showBottomBarDialog) {
-        NiagaraBottomSheet(onDismiss = { showBottomBarDialog = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 6.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_bottom_bar),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = SheetInk,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                PickerOptionRow(
-                    title = stringResource(R.string.bottom_bar_off),
-                    selected = selectedBottomBarMode == BottomBarMode.NONE,
-                    onClick = {
-                        scope.launch { prefsRepository.setBottomBarMode(BottomBarMode.NONE.id) }
-                        showBottomBarDialog = false
-                    },
-                )
-                PickerOptionRow(
-                    title = stringResource(R.string.bottom_bar_search),
-                    subtitle = stringResource(R.string.bottom_bar_search_desc),
-                    selected = selectedBottomBarMode == BottomBarMode.SEARCH,
-                    onClick = {
-                        scope.launch { prefsRepository.setBottomBarMode(BottomBarMode.SEARCH.id) }
-                        showBottomBarDialog = false
-                    },
-                )
-                PickerOptionRow(
-                    title = stringResource(R.string.bottom_bar_gemini),
-                    subtitle = stringResource(R.string.bottom_bar_gemini_desc),
-                    selected = selectedBottomBarMode == BottomBarMode.GEMINI,
-                    onClick = {
-                        scope.launch { prefsRepository.setBottomBarMode(BottomBarMode.GEMINI.id) }
-                        showBottomBarDialog = false
-                    },
-                )
-            }
-        }
+        BottomBarPickerSheet(
+            selectedMode = selectedBottomBarMode,
+            onSelect = { mode ->
+                scope.launch { prefsRepository.setBottomBarMode(mode.id) }
+                showBottomBarDialog = false
+            },
+            onDismiss = { showBottomBarDialog = false },
+        )
     }
 
     if (showThemeDialog) {
-        NiagaraBottomSheet(onDismiss = { showThemeDialog = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 6.dp),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_theme),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = SheetInk,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                ThemeMode.entries.forEach { mode ->
-                    PickerOptionRow(
-                        title = themeModeLabel(mode),
-                        selected = themeMode == mode,
-                        onClick = {
-                            scope.launch { prefsRepository.setThemeMode(mode) }
-                            showThemeDialog = false
-                        },
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.settings_theme_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SheetInk.copy(alpha = 0.62f),
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-        }
+        ThemePickerSheet(
+            selectedMode = themeMode,
+            onSelect = { mode ->
+                scope.launch { prefsRepository.setThemeMode(mode) }
+                showThemeDialog = false
+            },
+            onDismiss = { showThemeDialog = false },
+        )
     }
 
     if (showSearchEngineDialog) {
-        NiagaraBottomSheet(onDismiss = { showSearchEngineDialog = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 6.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_web_search_engine),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = SheetInk,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                WebSearchEngine.entries.forEach { engine ->
-                    PickerOptionRow(
-                        title = engine.label,
-                        selected = selectedWebSearchEngine == engine,
-                        onClick = {
-                            scope.launch { prefsRepository.setWebSearchEngine(engine.id) }
-                            showSearchEngineDialog = false
-                        },
-                    )
-                }
-            }
-        }
+        SearchEnginePickerSheet(
+            selectedEngine = selectedWebSearchEngine,
+            onSelect = { engine ->
+                scope.launch { prefsRepository.setWebSearchEngine(engine.id) }
+                showSearchEngineDialog = false
+            },
+            onDismiss = { showSearchEngineDialog = false },
+        )
     }
 
     val activeSwipeDirection = editingSwipeDirection
@@ -1514,35 +1168,13 @@ fun SettingsScreen(
     }
 
     if (showLanguageDialog) {
-        NiagaraBottomSheet(onDismiss = { showLanguageDialog = false }) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 6.dp)
-                    .verticalScroll(rememberScrollState()),
-            ) {
-                Text(
-                    text = stringResource(R.string.settings_language),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = SheetInk,
-                )
-                Spacer(modifier = Modifier.height(10.dp))
-                PickerOptionRow(
-                    title = languageSystemLabel,
-                    subtitle = stringResource(R.string.settings_language_system_desc),
-                    selected = appLanguageTag == AppLocale.SYSTEM,
-                    onClick = { applyLanguage(AppLocale.SYSTEM) },
-                )
-                languageTags.forEach { tag ->
-                    PickerOptionRow(
-                        title = AppLocale.languageName(tag),
-                        selected = appLanguageTag == tag,
-                        onClick = { applyLanguage(tag) },
-                    )
-                }
-            }
-        }
+        LanguagePickerSheet(
+            selectedTag = appLanguageTag,
+            systemLabel = languageSystemLabel,
+            languageTags = languageTags,
+            onSelect = applyLanguage,
+            onDismiss = { showLanguageDialog = false },
+        )
     }
 
     if (showExportBackup) {
@@ -1596,187 +1228,4 @@ fun SettingsScreen(
             onDismiss = { showAccessibilityDisclosure = false },
         )
     }
-}
-
-@Composable
-private fun PickerOptionRow(
-    title: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    subtitle: String? = null,
-    trailingContent: (@Composable () -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = SheetInk,
-            )
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SheetInk.copy(alpha = 0.62f),
-                )
-            }
-        }
-        if (trailingContent != null) {
-            trailingContent()
-            Spacer(modifier = Modifier.width(12.dp))
-        }
-        Text(
-            text = if (selected) "✓" else "",
-            style = MaterialTheme.typography.bodyLarge,
-            color = SheetInk,
-        )
-    }
-}
-
-@Composable
-private fun HiddenAppRow(
-    app: AppInfo,
-    onShow: () -> Unit,
-) {
-    val showLabel = stringResource(R.string.show_in_drawer)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClickLabel = showLabel, onClick = onShow)
-            .padding(vertical = 10.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        AppIcon(app = app, size = 32.dp)
-        Spacer(modifier = Modifier.width(14.dp))
-        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-            Text(
-                text = app.appLabel,
-                style = MaterialTheme.typography.bodyLarge,
-                color = SheetInk,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (app.isWorkProfile) {
-                Text(
-                    text = stringResource(R.string.work_section_title),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = SheetInk.copy(alpha = 0.62f),
-                )
-            }
-        }
-        Icon(
-            painter = painterResource(R.drawable.ic_visibility),
-            contentDescription = null,
-            tint = SheetInk.copy(alpha = 0.8f),
-            modifier = Modifier.size(22.dp),
-        )
-    }
-}
-
-@Composable
-private fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-    )
-}
-
-@Composable
-private fun SettingsToggle(
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable { onCheckedChange(!checked) }
-            .padding(vertical = 12.dp, horizontal = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
-    }
-}
-
-/** Slider for an app-name size in sp, previewing the size in its own label. */
-@Composable
-private fun TextSizeSpSlider(
-    title: String,
-    value: Float,
-    onValueChange: (Float) -> Unit,
-    onValueChangeFinished: () -> Unit,
-) {
-    val sp = value.roundToInt()
-    Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            Text(
-                text = stringResource(R.string.settings_text_size_sp_value, sp),
-                style = MaterialTheme.typography.bodyMedium.copy(fontSize = sp.sp, lineHeight = (sp + 6).sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Slider(
-            value = value,
-            onValueChange = onValueChange,
-            onValueChangeFinished = onValueChangeFinished,
-            valueRange = MIN_AREA_TEXT_SP.toFloat()..MAX_AREA_TEXT_SP.toFloat(),
-            steps = MAX_AREA_TEXT_SP - MIN_AREA_TEXT_SP - 1,
-        )
-    }
-}
-
-@Composable
-private fun SettingsAction(
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp, horizontal = 4.dp),
-    ) {
-        Text(text = title, style = MaterialTheme.typography.bodyLarge)
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
-@Composable
-private fun themeModeLabel(mode: ThemeMode): String = when (mode) {
-    ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
-    ThemeMode.DARK -> stringResource(R.string.theme_dark)
-    ThemeMode.LIGHT -> stringResource(R.string.theme_light)
 }

@@ -89,7 +89,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 ```
 
 - **Verification commands**:
-  - Unit tests (244 tests across 48 suites): `:app:testDebugUnitTest`
+  - Unit tests (248 tests across 50 suites): `:app:testDebugUnitTest`
   - Android Lint: `:app:lintDebug`
   - R8 release APK (~1.7 MB): `:app:assembleRelease` (`app/build/outputs/apk/release/app-release.apk`)
   - Debug APK: `:app:assembleDebug` (`app/build/outputs/apk/debug/app-debug.apk`)

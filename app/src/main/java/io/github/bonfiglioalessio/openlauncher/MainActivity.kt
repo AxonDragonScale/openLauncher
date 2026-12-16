@@ -23,12 +23,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackupRepository
-import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
-import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
-import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
-import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeShortcutRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
@@ -76,13 +71,8 @@ val LocalShortcutActionController = staticCompositionLocalOf<ShortcutActionContr
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    @Inject lateinit var appRepository: AppRepository
     @Inject lateinit var prefsRepository: PrefsRepository
-    @Inject lateinit var favoriteDao: FavoriteDao
-    @Inject lateinit var folderDao: FolderDao
-    @Inject lateinit var homeFolderRepository: HomeFolderRepository
     @Inject lateinit var widgetHostManager: HomeWidgetHostManager
-    @Inject lateinit var backupRepository: LauncherBackupRepository
     @Inject lateinit var shortcutRepository: HomeShortcutRepository
 
     companion object {
@@ -225,13 +215,6 @@ class MainActivity : ComponentActivity() {
                         }
                         composable("settings") {
                             SettingsScreen(
-                                prefsRepository = prefsRepository,
-                                favoriteDao = favoriteDao,
-                                folderDao = folderDao,
-                                homeFolderRepository = homeFolderRepository,
-                                appRepository = appRepository,
-                                widgetHostManager = widgetHostManager,
-                                backupRepository = backupRepository,
                                 onBack = { navController.popBackStack() },
                             )
                         }

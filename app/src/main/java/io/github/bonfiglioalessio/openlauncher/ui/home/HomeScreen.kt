@@ -40,7 +40,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,7 +75,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import io.github.bonfiglioalessio.openlauncher.LocalShortcutActionController
 import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
 import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
@@ -89,31 +87,22 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
-import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotifications
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
-import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
-import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclosureDialog
-import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
-import io.github.bonfiglioalessio.openlauncher.ui.components.HomeShortcutRow
-import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
-import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeIconSheet
-import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
-import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
-import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
+import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.GeminiBar
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeGlanceSection
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeSearchBar
+import io.github.bonfiglioalessio.openlauncher.ui.components.HomeShortcutRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeWidgetCarousel
+import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
-import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowBottomSheet
-import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
 import io.github.bonfiglioalessio.openlauncher.ui.theme.AreaTextScale
@@ -131,18 +120,14 @@ import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.expandNotificationDrawer
-import io.github.bonfiglioalessio.openlauncher.util.insertCalendarEvent
-import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiApp
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiText
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
-import io.github.bonfiglioalessio.openlauncher.util.openSearch
 import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.startSystemIntentSender
 import io.github.bonfiglioalessio.openlauncher.util.toggleTorch
-import io.github.bonfiglioalessio.openlauncher.util.uninstallApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -185,40 +170,13 @@ fun HomeScreen(
     val resolvedQuickChips by viewModel.resolvedQuickChips.collectAsStateWithLifecycle()
     val resolvedHomeWidgets by viewModel.resolvedHomeWidgets.collectAsStateWithLifecycle()
     val widgetController = LocalWidgetActionController.current
-    val shortcutController = LocalShortcutActionController.current
 
-    var modalApp by remember { mutableStateOf<AppInfo?>(null) }
-    var modalFolderContextId by remember { mutableStateOf<Long?>(null) }
-    var modalShortcut by remember { mutableStateOf<HomeEntry.Shortcut?>(null) }
-    var openFolderId by remember { mutableStateOf<Long?>(null) }
-    var editingFolderId by remember { mutableStateOf<Long?>(null) }
-    var addToFolderApp by remember { mutableStateOf<AppInfo?>(null) }
-    var renameApp by remember { mutableStateOf<AppInfo?>(null) }
-    var changeIconApp by remember { mutableStateOf<AppInfo?>(null) }
+    val modals = rememberHomeModalState()
     var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isTorchOn by remember { mutableStateOf(false) }
-    var showTodoEditor by remember { mutableStateOf(false) }
-    var editingTodoTask by remember { mutableStateOf<TodoTask?>(null) }
-    var todoInitialDayMillis by remember { mutableStateOf<Long?>(null) }
-    var todoEditorInitialKind by remember { mutableStateOf(EditorEntryKind.TODO) }
-    var showEditQuickChips by remember { mutableStateOf(false) }
-    var showEditWidgets by remember { mutableStateOf(false) }
-    var widgetProviders by remember { mutableStateOf<List<WidgetProviderItem>>(emptyList()) }
-    var widgetPrivateProfileSerials by remember { mutableStateOf<Set<Long>>(emptySet()) }
-    var isLoadingWidgetProviders by remember { mutableStateOf(false) }
     var carouselBounds by remember { mutableStateOf(Rect.Zero) }
-    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var expandedFavoriteKeys by remember { mutableStateOf(emptySet<String>()) }
-
-    LaunchedEffect(showEditWidgets) {
-        if (showEditWidgets) {
-            isLoadingWidgetProviders = true
-            widgetPrivateProfileSerials = viewModel.loadPrivateProfileSerials()
-            widgetProviders = viewModel.loadWidgetProviders()
-            isLoadingWidgetProviders = false
-        }
-    }
 
     LaunchedEffect(homePrefs.iconPackPackage) {
         val requested = homePrefs.iconPackPackage?.trim()?.takeIf { it.isNotEmpty() }
@@ -343,18 +301,7 @@ fun HomeScreen(
 
     LaunchedEffect(Unit) {
         MainActivity.homePressed.collect {
-            modalApp = null
-            modalFolderContextId = null
-            modalShortcut = null
-            openFolderId = null
-            editingFolderId = null
-            addToFolderApp = null
-            renameApp = null
-            changeIconApp = null
-            showTodoEditor = false
-            showEditQuickChips = false
-            showEditWidgets = false
-            showAccessibilityDisclosure = false
+            modals.dismissAll()
             keyboardController?.hide()
             viewModel.returnHome()
         }
@@ -648,7 +595,7 @@ fun HomeScreen(
                                     (carouselBounds == Rect.Zero || !carouselBounds.contains(tapOffset))
                                 ) {
                                     if (!ScreenLockAccessibilityService.lockScreen()) {
-                                        showAccessibilityDisclosure = true
+                                        modals.showAccessibilityDisclosure = true
                                     }
                                 }
                             },
@@ -743,18 +690,8 @@ fun HomeScreen(
                                 },
                                 onCompleteUpcomingTask = { task -> viewModel.toggleTodoTask(task) },
                                 onToggleTask = { task -> viewModel.toggleTodoTask(task) },
-                                onEditTask = { task ->
-                                    editingTodoTask = task
-                                    todoInitialDayMillis = null
-                                    todoEditorInitialKind = EditorEntryKind.TODO
-                                    showTodoEditor = true
-                                },
-                                onAddTask = {
-                                    editingTodoTask = null
-                                    todoInitialDayMillis = null
-                                    todoEditorInitialKind = EditorEntryKind.TODO
-                                    showTodoEditor = true
-                                },
+                                onEditTask = { task -> modals.openEditTodo(task) },
+                                onAddTask = { modals.openNewTodo() },
                                 onClearDoneTasks = { viewModel.clearDoneTodoTasks() },
                             )
                         },
@@ -762,7 +699,7 @@ fun HomeScreen(
                         hostManager = hostManager,
                         carouselHeight = carouselHeight,
                         monochromeTheme = homePrefs.widgetMonochromeTheme,
-                        onOpenWidgetManager = { showEditWidgets = true },
+                        onOpenWidgetManager = { modals.showEditWidgets = true },
                         onBoundsChanged = { carouselBounds = it },
                         dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),
                     )
@@ -784,18 +721,8 @@ fun HomeScreen(
                         },
                         onCompleteUpcomingTask = { task -> viewModel.toggleTodoTask(task) },
                         onToggleTask = { task -> viewModel.toggleTodoTask(task) },
-                        onEditTask = { task ->
-                            editingTodoTask = task
-                            todoInitialDayMillis = null
-                            todoEditorInitialKind = EditorEntryKind.TODO
-                            showTodoEditor = true
-                        },
-                        onAddTask = {
-                            editingTodoTask = null
-                            todoInitialDayMillis = null
-                            todoEditorInitialKind = EditorEntryKind.TODO
-                            showTodoEditor = true
-                        },
+                        onEditTask = { task -> modals.openEditTodo(task) },
+                        onAddTask = { modals.openNewTodo() },
                         onClearDoneTasks = { viewModel.clearDoneTodoTasks() },
                     )
                     Spacer(modifier = Modifier.height(14.dp))
@@ -854,12 +781,12 @@ fun HomeScreen(
                                         showLabel = homePrefs.showFavoriteLabels,
                                         onClick = { launchApp(resolved, false) },
                                         onLongClick = {
-                                            modalFolderContextId = null
-                                            modalApp = resolved
+                                            modals.modalFolderContextId = null
+                                            modals.modalApp = resolved
                                         },
                                         onSwipeAction = {
-                                            modalFolderContextId = null
-                                            modalApp = resolved
+                                            modals.modalFolderContextId = null
+                                            modals.modalApp = resolved
                                         },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     )
@@ -875,9 +802,9 @@ fun HomeScreen(
                                         folder = entry,
                                         notificationCount = folderNotifCount,
                                         showLabel = homePrefs.showFavoriteLabels,
-                                        onClick = { openFolderId = entry.id },
-                                        onLongClick = { editingFolderId = entry.id },
-                                        onSwipeAction = { editingFolderId = entry.id },
+                                        onClick = { modals.openFolderId = entry.id },
+                                        onLongClick = { modals.editingFolderId = entry.id },
+                                        onSwipeAction = { modals.editingFolderId = entry.id },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     )
                                 }
@@ -894,8 +821,8 @@ fun HomeScreen(
                                                 )
                                             }
                                         },
-                                        onLongClick = { modalShortcut = entry },
-                                        onSwipeAction = { modalShortcut = entry },
+                                        onLongClick = { modals.modalShortcut = entry },
+                                        onSwipeAction = { modals.modalShortcut = entry },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     )
                                 }
@@ -925,12 +852,7 @@ fun HomeScreen(
                                     QuickChipAction.ALL_APPS -> viewModel.openAlphabetList()
                                     QuickChipAction.TIMELINE -> viewModel.openTimeline()
                                     QuickChipAction.HUB -> viewModel.openNotificationHub()
-                                    QuickChipAction.ADD_TODO -> {
-                                        editingTodoTask = null
-                                        todoInitialDayMillis = null
-                                        todoEditorInitialKind = EditorEntryKind.TODO
-                                        showTodoEditor = true
-                                    }
+                                    QuickChipAction.ADD_TODO -> modals.openNewTodo()
                                     QuickChipAction.TORCH -> {
                                         val next = context.toggleTorch(!isTorchOn)
                                         if (next != null) {
@@ -947,7 +869,7 @@ fun HomeScreen(
                                 }
                             },
                             onAppClick = { app -> launchApp(app, false) },
-                            onCustomizeChips = { showEditQuickChips = true },
+                            onCustomizeChips = { modals.showEditQuickChips = true },
                         )
                     }
 
@@ -1016,7 +938,7 @@ fun HomeScreen(
                     inlineNotificationActions = inlineNotificationActions,
                     nowMillis = nowMillis,
                     onAppClick = { launchApp(it, false) },
-                    onAppLongClick = { modalApp = it },
+                    onAppLongClick = { modals.modalApp = it },
                     onOpenRecentInstalls = { viewModel.openRecentInstalls() },
                     onOpenSettings = {
                         viewModel.returnHome()
@@ -1095,7 +1017,7 @@ fun HomeScreen(
                     RecentInstallsOverlay(
                         recentApps = appIndex.recentInstalls,
                         onAppClick = { launchApp(it, false) },
-                        onAppLongClick = { modalApp = it },
+                        onAppLongClick = { modals.modalApp = it },
                         onBack = { viewModel.closeRecentInstalls() },
                     )
                 }
@@ -1123,7 +1045,7 @@ fun HomeScreen(
                         hiddenAppKeys = hiddenAppKeys,
                         webSearchEngine = webSearchEngine,
                         onLaunchApp = { launchApp(it, true) },
-                        onAppLongClick = { modalApp = it },
+                        onAppLongClick = { modals.modalApp = it },
                     )
                 }
             }
@@ -1147,18 +1069,8 @@ fun HomeScreen(
                     todoTasks = todoTasks,
                     calendarEvents = calendarEvents,
                     nowMillis = nowMillis,
-                    onAddTask = { dayMillis ->
-                        editingTodoTask = null
-                        todoInitialDayMillis = dayMillis
-                        todoEditorInitialKind = EditorEntryKind.EVENT
-                        showTodoEditor = true
-                    },
-                    onEditTask = { task ->
-                        editingTodoTask = task
-                        todoInitialDayMillis = null
-                        todoEditorInitialKind = EditorEntryKind.TODO
-                        showTodoEditor = true
-                    },
+                    onAddTask = { dayMillis -> modals.openNewTodo(dayMillis, EditorEntryKind.EVENT) },
+                    onEditTask = { task -> modals.openEditTodo(task) },
                 )
             }
         }
@@ -1193,417 +1105,25 @@ fun HomeScreen(
             }
         }
 
-        // 6. Shared Niagara-Style 3-Action App Modal
-        val activeModalApp = modalApp
-        if (activeModalApp != null) {
-            val activeContextFolderId = modalFolderContextId
-            AppActionModal(
-                app = activeModalApp,
-                isFavorite = activeModalApp.appKey in favoriteKeys,
-                onToggleFavorite = { viewModel.toggleFavorite(activeModalApp) },
-                isHidden = activeModalApp.appKey in hiddenAppKeys,
-                onToggleHidden = {
-                    viewModel.setAppHidden(
-                        app = activeModalApp,
-                        hidden = activeModalApp.appKey !in hiddenAppKeys,
-                    )
-                },
-                onAddToFolder = if (!activeModalApp.isPrivateSpace) {
-                    { addToFolderApp = activeModalApp }
-                } else {
-                    null
-                },
-                onRename = if (!activeModalApp.isPrivateSpace) {
-                    { renameApp = activeModalApp }
-                } else {
-                    null
-                },
-                onChangeIcon = if (!activeModalApp.isPrivateSpace) {
-                    { changeIconApp = activeModalApp }
-                } else {
-                    null
-                },
-                homeShortcutKeys = homeShortcutKeys,
-                onToggleShortcutOnHome = if (!activeModalApp.isPrivateSpace) {
-                    { shortcut -> viewModel.toggleShortcutOnHome(activeModalApp, shortcut.shortcutInfo) }
-                } else {
-                    null
-                },
-                onCreateShortcut = if (!activeModalApp.isPrivateSpace && shortcutController != null) {
-                    { item -> shortcutController.createShortcut(item) }
-                } else {
-                    null
-                },
-                onRemoveFromFolder = if (activeContextFolderId != null && !activeModalApp.isPrivateSpace) {
-                    { viewModel.removeAppFromFolder(activeContextFolderId, activeModalApp) }
-                } else {
-                    null
-                },
-                onAppInfo = {
-                    context.openAppInfo(
-                        packageName = activeModalApp.packageName,
-                        activityClassName = activeModalApp.activityClassName,
-                        userHandle = activeModalApp.userHandle,
-                    )
-                },
-                onUninstall = {
-                    context.uninstallApp(
-                        packageName = activeModalApp.packageName,
-                        userHandle = activeModalApp.userHandle,
-                    )
-                },
-                onDismiss = {
-                    modalApp = null
-                    modalFolderContextId = null
-                },
-            )
-        }
-
-        // 6a. Home shortcut long-press menu
-        val activeModalShortcut = modalShortcut
-        if (activeModalShortcut != null) {
-            ShortcutActionModal(
-                entry = activeModalShortcut,
-                onRemoveFromHome = { viewModel.removeHomeShortcut(activeModalShortcut.shortcut) },
-                onOpenApp = { launchApp(activeModalShortcut.app, false) },
-                onAppInfo = {
-                    context.openAppInfo(
-                        packageName = activeModalShortcut.app.packageName,
-                        activityClassName = activeModalShortcut.app.activityClassName,
-                        userHandle = activeModalShortcut.app.userHandle,
-                    )
-                },
-                onDismiss = { modalShortcut = null },
-            )
-        }
-
-        // 6b. Home Folder Popup Sheet
-        val activePopupFolder = openFolderId?.let { id ->
-            homeEntries.filterIsInstance<HomeEntry.Folder>().firstOrNull { it.id == id }
-        }
-        LaunchedEffect(openFolderId, activePopupFolder) {
-            if (openFolderId != null && activePopupFolder == null) {
-                openFolderId = null
-            }
-        }
-        // In-window sheet: ModalBottomSheet's per-open window cost a ~50 ms Binder call.
-        InWindowBottomSheet(
-            item = activePopupFolder,
-            onDismiss = { openFolderId = null },
-        ) { shownFolder ->
-            CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-                FolderPopupSheet(
-                    folder = shownFolder,
-                    notificationPreviews = notificationPreviews,
-                    showNotificationPreviews = homePrefs.showNotificationPreviews,
-                    inlineNotifications = inlineNotifications,
-                    inlineEnabled = homePrefs.inlineNotificationsFolders,
-                    nowMillis = nowMillis,
-                    inlineActions = remember(inlineNotificationActions) {
-                        InlineNotificationActions(
-                            onOpen = { item ->
-                                openFolderId = null
-                                inlineNotificationActions.onOpen(item)
-                            },
-                            onDismiss = inlineNotificationActions.onDismiss,
-                            onClearApp = inlineNotificationActions.onClearApp,
-                        )
-                    },
-                    onAppClick = { app ->
-                        openFolderId = null
-                        launchApp(app, false)
-                    },
-                    onAppLongClick = { app ->
-                        openFolderId = null
-                        modalFolderContextId = shownFolder.id
-                        modalApp = app
-                    },
-                    onEditFolder = {
-                        openFolderId = null
-                        editingFolderId = shownFolder.id
-                    },
-                    onDismiss = { openFolderId = null },
-                )
-            }
-        }
-
-        // 6c. Edit Folder Sheet
-        val activeEditingFolder = editingFolderId?.let { id ->
-            folders.firstOrNull { it.id == id }
-        }
-        LaunchedEffect(editingFolderId, activeEditingFolder) {
-            if (editingFolderId != null && activeEditingFolder == null) {
-                editingFolderId = null
-            }
-        }
-        if (activeEditingFolder != null) {
-            val folderFallbackName = stringResource(R.string.folder_default_name)
-            val rawFolderApps = folderAppsByFolderId[activeEditingFolder.id].orEmpty()
-            NiagaraBottomSheet(
-                onDismiss = { editingFolderId = null },
-                sheetGesturesEnabled = false,
-            ) {
-                CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-                    key(activeEditingFolder.id) {
-                        EditFolderSheet(
-                            isNewFolder = false,
-                            initialName = activeEditingFolder.name,
-                            initialApps = rawFolderApps,
-                            allApps = allApps,
-                            onSave = { name, apps ->
-                                viewModel.updateFolder(
-                                    folderId = activeEditingFolder.id,
-                                    name = name,
-                                    apps = apps,
-                                    fallbackName = folderFallbackName,
-                                )
-                                editingFolderId = null
-                            },
-                            onUngroup = {
-                                viewModel.ungroupFolder(activeEditingFolder.id)
-                                editingFolderId = null
-                            },
-                            onDelete = {
-                                viewModel.deleteFolder(activeEditingFolder.id)
-                                editingFolderId = null
-                            },
-                            onDismiss = { editingFolderId = null },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            }
-        }
-
-        // 6c'. Rename App Sheet
-        val activeRenameApp = renameApp
-        if (activeRenameApp != null) {
-            RenameAppSheet(
-                app = activeRenameApp,
-                onSave = { label -> viewModel.setCustomAppLabel(activeRenameApp, label) },
-                onDismiss = { renameApp = null },
-            )
-        }
-
-        // 6c''. Change Icon Sheet
-        val activeChangeIconApp = changeIconApp
-        if (activeChangeIconApp != null) {
-            ChangeIconSheet(
-                app = activeChangeIconApp,
-                iconPackKey = activeIconPackKey,
-                onPick = { choice -> viewModel.setCustomAppIcon(activeChangeIconApp, choice) },
-                onDismiss = { changeIconApp = null },
-            )
-        }
-
-        // 6d. Add App to Folder Sheet
-        val activeAddToFolderApp = addToFolderApp
-        if (activeAddToFolderApp != null) {
-            val folderFallbackName = stringResource(R.string.folder_default_name)
-            val folderAppCounts = remember(folderAppsByFolderId) {
-                folderAppsByFolderId.mapValues { it.value.size }
-            }
-            NiagaraBottomSheet(onDismiss = { addToFolderApp = null }) {
-                CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-                    AddToFolderSheet(
-                        app = activeAddToFolderApp,
-                        folders = folders,
-                        memberFolderIds = folderIdsByAppKey[activeAddToFolderApp.appKey].orEmpty(),
-                        folderAppCounts = folderAppCounts,
-                        onToggleFolder = { folderId ->
-                            viewModel.toggleAppInFolder(activeAddToFolderApp, folderId)
-                        },
-                        onCreateFolderWithApp = { name ->
-                            viewModel.createFolder(
-                                name = name,
-                                initialApps = listOf(activeAddToFolderApp),
-                                fallbackName = folderFallbackName,
-                            )
-                            addToFolderApp = null
-                        },
-                        onDismiss = { addToFolderApp = null },
-                    )
-                }
-            }
-        }
-
-        // 7. Event / To-Do Editor Bottom Sheet
-        if (showTodoEditor) {
-            NiagaraBottomSheet(onDismiss = { showTodoEditor = false }) {
-                TodoEditorSheet(
-                    existingTask = editingTodoTask,
-                    initialDayMillis = todoInitialDayMillis,
-                    initialKind = todoEditorInitialKind,
-                    onSaveNew = { rawText, scheduledAt, allDay ->
-                        viewModel.addTodoTask(
-                            rawInput = rawText,
-                            scheduledAt = scheduledAt,
-                            allDay = allDay,
-                        )
-                    },
-                    onUpdateExisting = { updated -> viewModel.updateTodoTask(updated) },
-                    onDeleteExisting = { id -> viewModel.deleteTodoTask(id) },
-                    onOpenGoogleCalendarInsert = { startMillis, endMillis, allDay, title ->
-                        context.insertCalendarEvent(
-                            startMillis = startMillis,
-                            endMillis = endMillis,
-                            allDay = allDay,
-                            title = title,
-                        )
-                    },
-                    onDismiss = { showTodoEditor = false },
-                )
-            }
-        }
-
-        // 8. Customize Quick Chips Bottom Sheet
-        if (showEditQuickChips) {
-            NiagaraBottomSheet(
-                onDismiss = { showEditQuickChips = false },
-                sheetGesturesEnabled = false,
-            ) {
-                CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-                    EditQuickChipsSheet(
-                        currentChips = homePrefs.quickChips,
-                        allApps = allApps,
-                        onSave = { updated ->
-                            viewModel.saveQuickChips(updated)
-                            showEditQuickChips = false
-                        },
-                        onDismiss = { showEditQuickChips = false },
-                    )
-                }
-            }
-        }
-
-        // 9. Customize Home Widget Carousel Bottom Sheet
-        val hostMgr = viewModel.widgetHostManager
-        if (showEditWidgets && hostMgr != null) {
-            NiagaraBottomSheet(
-                onDismiss = { showEditWidgets = false },
-                sheetGesturesEnabled = false,
-            ) {
-                CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-                    EditWidgetsSheet(
-                        activeWidgets = homePrefs.homeWidgets,
-                        carouselHeight = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight),
-                        monochromeTheme = homePrefs.widgetMonochromeTheme,
-                        onMonochromeThemeChange = { viewModel.setWidgetMonochromeTheme(it) },
-                        hostManager = hostMgr,
-                        allApps = allApps,
-                        providers = widgetProviders,
-                        isLoadingProviders = isLoadingWidgetProviders,
-                        privateProfileSerials = widgetPrivateProfileSerials,
-                        onHeightChange = { preset -> viewModel.setWidgetCarouselHeight(preset.id) },
-                        onReorder = { reordered -> viewModel.reorderHomeWidgets(reordered) },
-                        onReconfigure = { id -> widgetController?.reconfigureWidget(id) },
-                        onRemove = { id -> viewModel.removeHomeWidget(id) },
-                        onAddWidget = { item -> widgetController?.addWidget(item) },
-                        onDismiss = { showEditWidgets = false },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-            }
-        }
-
-        if (showAccessibilityDisclosure) {
-            AccessibilityDisclosureDialog(
-                onConfirm = {
-                    showAccessibilityDisclosure = false
-                    ScreenLockAccessibilityService.openSettings(context)
-                },
-                onDismiss = { showAccessibilityDisclosure = false },
-            )
-        }
+        HomeModalsHost(
+            modals = modals,
+            viewModel = viewModel,
+            homeEntries = homeEntries,
+            folders = folders,
+            folderAppsByFolderId = folderAppsByFolderId,
+            folderIdsByAppKey = folderIdsByAppKey,
+            favoriteKeys = favoriteKeys,
+            hiddenAppKeys = hiddenAppKeys,
+            homeShortcutKeys = homeShortcutKeys,
+            homePrefs = homePrefs,
+            allApps = allApps,
+            activeIconPackKey = activeIconPackKey,
+            notificationPreviews = notificationPreviews,
+            inlineNotifications = inlineNotifications,
+            inlineNotificationActions = inlineNotificationActions,
+            nowMillis = nowMillis,
+            onLaunchApp = launchApp,
+        )
         }
     }
-}
-
-@Composable
-private fun HomeSearchLayer(
-    viewModel: HomeViewModel,
-    hiddenAppKeys: Set<String>,
-    webSearchEngine: WebSearchEngine,
-    onLaunchApp: (AppInfo) -> Unit,
-    onAppLongClick: (AppInfo) -> Unit,
-) {
-    val context = LocalContext.current
-    val resources = LocalResources.current
-    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val searchSuggestions by viewModel.searchSuggestions.collectAsStateWithLifecycle()
-    val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
-    val filteredShortcuts by viewModel.filteredShortcuts.collectAsStateWithLifecycle()
-    val filteredContacts by viewModel.filteredContacts.collectAsStateWithLifecycle()
-
-    SearchOverlay(
-        query = searchQuery,
-        suggestions = searchSuggestions,
-        filteredApps = filteredApps,
-        hiddenAppKeys = hiddenAppKeys,
-        onQueryChange = { viewModel.updateSearchQuery(it) },
-        onAppClick = onLaunchApp,
-        onAppLongClick = onAppLongClick,
-        filteredShortcuts = filteredShortcuts,
-        onShortcutClick = { shortcut ->
-            if (!viewModel.launchSearchShortcut(shortcut)) {
-                context.showToast(resources.getString(R.string.shortcut_unavailable))
-            }
-        },
-        // The app's long-press menu lists its shortcuts, with + to put one on Home.
-        onShortcutLongClick = { onAppLongClick(it.app) },
-        filteredContacts = filteredContacts,
-        onContactClick = { contact ->
-            if (viewModel.openSearchContact(contact)) {
-                viewModel.closeSearch()
-            } else {
-                context.showToast(resources.getString(R.string.search_contact_unavailable))
-            }
-        },
-        onClose = { viewModel.closeSearch() },
-        webSearchEngineLabel = webSearchEngine.label,
-        onWebSearch = { q ->
-            context.openSearch(q, webSearchEngine)
-            viewModel.closeSearch()
-        },
-        onQuickAddTodo = { rawTodo, scheduledAt, allDay ->
-            viewModel.addTodoTask(rawTodo, scheduledAt, allDay)
-            viewModel.closeSearch()
-        },
-    )
-}
-
-@Composable
-private fun HomeTimelineLayer(
-    viewModel: HomeViewModel,
-    todoTasks: List<TodoTask>,
-    calendarEvents: List<io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarEvent>,
-    nowMillis: Long,
-    onAddTask: (Long?) -> Unit,
-    onEditTask: (TodoTask) -> Unit,
-) {
-    val context = LocalContext.current
-    val hasCalendarPermission by viewModel.hasCalendarPermission.collectAsStateWithLifecycle()
-
-    TimelineOverlay(
-        todoTasks = todoTasks,
-        calendarEvents = calendarEvents,
-        hasCalendarPermission = hasCalendarPermission,
-        nowMillis = nowMillis,
-        onCalendarPermissionGranted = {
-            viewModel.startCalendarObserver()
-            viewModel.refreshCalendar()
-        },
-        onEnsureWindow = { start, end -> viewModel.ensureCalendarWindow(start, end) },
-        onAddTask = onAddTask,
-        onToggleTask = { task -> viewModel.toggleTodoTask(task) },
-        onEditTask = onEditTask,
-        onOpenCalendarEvent = { event ->
-            context.openCalendarEvent(
-                eventId = event.eventId,
-                startMillis = event.startMillis,
-                endMillis = event.endMillis,
-            )
-        },
-        onClose = { viewModel.returnHome() },
-    )
 }
