@@ -14,12 +14,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  deploy-fdroid-repo:
-    name: Build & Deploy F-Droid Repository
+  build-fdroid-repo:
+    name: Build F-Droid Repository
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
 
     steps:
       - name: Checkout repository
@@ -205,13 +202,22 @@ jobs:
         run: rm -rf /tmp/fdroid-keystore.p12 /tmp/fdroid-work/config.yml
 
       - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Upload Pages artifact
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: /tmp/public
 
+  deploy-fdroid-repo:
+    name: Deploy F-Droid Repository
+    needs: build-fdroid-repo
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
