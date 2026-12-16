@@ -20,6 +20,7 @@ import androidx.core.content.ContextCompat
 import io.github.bonfiglioalessio.openlauncher.data.backup.ProfileSerials
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
+import io.github.bonfiglioalessio.openlauncher.data.db.HomeShortcutDao
 import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
@@ -76,6 +77,7 @@ class AppRepository @Inject constructor(
     private val favoriteDao: FavoriteDao,
     private val folderDao: FolderDao,
     private val searchHistoryDao: SearchHistoryDao,
+    private val homeShortcutDao: HomeShortcutDao,
 ) {
     private val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
@@ -173,6 +175,7 @@ class AppRepository @Inject constructor(
         favoriteDao.deleteByPackageAndUser(packageName, serialStr)
         folderDao.deleteAppsByPackageAndUser(packageName, serialStr)
         searchHistoryDao.deleteByPackageAndUser(packageName, serialStr)
+        homeShortcutDao.deleteByPackageAndUser(packageName, serialStr)
     }
 
     private fun removePackageFromMemory(packageName: String, serial: Long) {
@@ -369,9 +372,9 @@ class AppRepository @Inject constructor(
         return runCatching { userManager.requestQuietModeEnabled(locked, profile) }.getOrDefault(false)
     }
 
-    /** System Private Space settings entry point (API 35+). */
+    /** System Private Space settings entry point (API 36+). */
     fun privateSpaceSettingsIntent(): IntentSender? {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return null
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return null
         return runCatching { launcherApps.privateSpaceSettingsIntent }.getOrNull()
     }
 

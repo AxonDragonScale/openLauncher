@@ -35,6 +35,13 @@ android {
         localeFilters += listOf("it", "en", "es")
     }
 
+    bundle {
+        language {
+            // Keep all shipped locales in Play Store AAB installs so the in-app language picker works.
+            enableSplit = false
+        }
+    }
+
     signingConfigs {
         create("release") {
             if (keystorePropertiesFile.exists()) {

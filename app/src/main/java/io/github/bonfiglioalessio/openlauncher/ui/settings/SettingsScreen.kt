@@ -8,6 +8,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -109,6 +110,7 @@ import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.customFontFile
 import io.github.bonfiglioalessio.openlauncher.util.importCustomFont
+import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
@@ -215,11 +217,25 @@ fun SettingsScreen(
                 PackageManager.PERMISSION_GRANTED
         )
     }
+    var pendingEnableContacts by remember { mutableStateOf(false) }
     val contactsPermLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         isContactsGranted = granted
-        if (granted) scope.launch { prefsRepository.setSearchContacts(true) }
+        if (granted) {
+            pendingEnableContacts = false
+            scope.launch { prefsRepository.setSearchContacts(true) }
+        } else {
+            val activity = context as? Activity
+            if (activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(
+                    activity,
+                    Manifest.permission.READ_CONTACTS,
+                )
+            ) {
+                pendingEnableContacts = true
+                context.openAppInfo(context.packageName)
+            }
+        }
     }
     var isAccessibilityEnabled by remember {
         mutableStateOf(ScreenLockAccessibilityService.isEnabled(context))
@@ -228,6 +244,16 @@ fun SettingsScreen(
         contract = ActivityResultContracts.RequestPermission(),
     ) { granted ->
         isCalendarGranted = granted
+        if (!granted) {
+            val activity = context as? Activity
+            if (activity != null && !ActivityCompat.shouldShowRequestPermissionRationale(
+                    activity,
+                    Manifest.permission.READ_CALENDAR,
+                )
+            ) {
+                context.openAppInfo(context.packageName)
+            }
+        }
     }
     val installedIconPacks = remember(showIconPackDialog, homePrefs.iconPackPackage) {
         IconPackManager.queryInstalledIconPacks(context.packageManager)
@@ -398,6 +424,12 @@ fun SettingsScreen(
                     context,
                     Manifest.permission.READ_CONTACTS,
                 ) == PackageManager.PERMISSION_GRANTED
+                if (pendingEnableContacts) {
+                    pendingEnableContacts = false
+                    if (isContactsGranted) {
+                        scope.launch { prefsRepository.setSearchContacts(true) }
+                    }
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)

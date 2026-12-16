@@ -5,6 +5,7 @@ import android.content.pm.LauncherApps
 import android.os.UserManager
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
+import io.github.bonfiglioalessio.openlauncher.data.db.HomeShortcutDao
 import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.mockk.coVerify
 import io.mockk.every
@@ -25,12 +26,14 @@ class AppRepositoryCleanupTest {
         val favoriteDao = mockk<FavoriteDao>(relaxed = true)
         val folderDao = mockk<FolderDao>(relaxed = true)
         val searchHistoryDao = mockk<SearchHistoryDao>(relaxed = true)
+        val homeShortcutDao = mockk<HomeShortcutDao>(relaxed = true)
 
         val repo = AppRepository(
             context = context,
             favoriteDao = favoriteDao,
             folderDao = folderDao,
             searchHistoryDao = searchHistoryDao,
+            homeShortcutDao = homeShortcutDao,
         )
 
         repo.cleanupRemovedPackageData("com.example.app", 10L)
@@ -38,5 +41,6 @@ class AppRepositoryCleanupTest {
         coVerify(exactly = 1) { favoriteDao.deleteByPackageAndUser("com.example.app", "10") }
         coVerify(exactly = 1) { folderDao.deleteAppsByPackageAndUser("com.example.app", "10") }
         coVerify(exactly = 1) { searchHistoryDao.deleteByPackageAndUser("com.example.app", "10") }
+        coVerify(exactly = 1) { homeShortcutDao.deleteByPackageAndUser("com.example.app", "10") }
     }
 }

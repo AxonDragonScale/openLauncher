@@ -347,12 +347,16 @@ fun HomeScreen(
         MainActivity.homePressed.collect {
             modalApp = null
             modalFolderContextId = null
+            modalShortcut = null
             openFolderId = null
             editingFolderId = null
             addToFolderApp = null
+            renameApp = null
+            changeIconApp = null
             showTodoEditor = false
             showEditQuickChips = false
             showEditWidgets = false
+            showAccessibilityDisclosure = false
             keyboardController?.hide()
             viewModel.returnHome()
         }
@@ -554,7 +558,7 @@ fun HomeScreen(
     val bottomBarMode = BottomBarMode.fromId(homePrefs.bottomBarMode)
     val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
     val homeDarkText = LocalHomeDarkText.current
-    val use24hClock = remember(homePrefs.clockFormat, context) {
+    val use24hClock = remember(homePrefs.clockFormat, nowMillis, context) {
         ClockFormat.fromId(homePrefs.clockFormat).is24Hour(context)
     }
     CompositionLocalProvider(

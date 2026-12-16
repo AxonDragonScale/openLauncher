@@ -25,6 +25,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -50,6 +52,7 @@ class HomeShortcutRepository @Inject constructor(
     private val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val pinSyncMutex = Mutex()
 
     private val _changes = MutableStateFlow(0)
 
@@ -79,7 +82,9 @@ class HomeShortcutRepository @Inject constructor(
         // changes trigger it: a shortcut an app asked to pin exists only while pinned, so syncing on
         // the system's own change callback could unpin it before its row is written.
         scope.launch {
-            shortcuts.distinctUntilChanged().collectLatest { rows -> syncPinnedShortcuts(rows) }
+            shortcuts.distinctUntilChanged().collectLatest { rows ->
+                pinSyncMutex.withLock { syncPinnedShortcuts(rows) }
+            }
         }
     }
 
@@ -219,25 +224,27 @@ class HomeShortcutRepository @Inject constructor(
         if (serial < 0L) return@withContext PinShortcutResult.FAILED
         // Private Space data is never persisted.
         if (serial in appRepository.privateProfileSerials()) return@withContext PinShortcutResult.PRIVATE_SPACE
-        // Store the row before accepting, so a pinned-set sync never sees the new pin without it.
-        val added = homeFolderRepository.addHomeShortcut(
-            HomeShortcut(
-                position = 0,
-                packageName = info.`package`,
-                shortcutId = info.id,
-                label = info.displayLabel().orEmpty(),
-                userHandleString = serial.toString(),
+        pinSyncMutex.withLock {
+            // Store the row before accepting, so a pinned-set sync never sees the new pin without it.
+            val added = homeFolderRepository.addHomeShortcut(
+                HomeShortcut(
+                    position = 0,
+                    packageName = info.`package`,
+                    shortcutId = info.id,
+                    label = info.displayLabel().orEmpty(),
+                    userHandleString = serial.toString(),
+                )
             )
-        )
-        if (!added) return@withContext PinShortcutResult.ALREADY_ON_HOME
-        val accepted = runCatching { request.accept() }
-            .onFailure { AppLogger.e(TAG, "accept pin request failed: ${info.`package`}", it) }
-            .getOrDefault(false)
-        if (!accepted) {
-            homeFolderRepository.removeHomeShortcut(info.`package`, info.id, serial.toString())
-            return@withContext PinShortcutResult.FAILED
+            if (!added) return@withLock PinShortcutResult.ALREADY_ON_HOME
+            val accepted = runCatching { request.accept() }
+                .onFailure { AppLogger.e(TAG, "accept pin request failed: ${info.`package`}", it) }
+                .getOrDefault(false)
+            if (!accepted) {
+                homeFolderRepository.removeHomeShortcut(info.`package`, info.id, serial.toString())
+                return@withLock PinShortcutResult.FAILED
+            }
+            PinShortcutResult.ADDED
         }
-        PinShortcutResult.ADDED
     }
 
     fun launch(shortcut: HomeShortcut, user: UserHandle): Boolean =
