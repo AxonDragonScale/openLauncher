@@ -175,15 +175,9 @@ fun HomeScreen(
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
     val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
     val notificationPreviews by viewModel.notificationPreviews.collectAsStateWithLifecycle()
-    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
-    val searchSuggestions by viewModel.searchSuggestions.collectAsStateWithLifecycle()
-    val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
-    val filteredShortcuts by viewModel.filteredShortcuts.collectAsStateWithLifecycle()
-    val filteredContacts by viewModel.filteredContacts.collectAsStateWithLifecycle()
     val allApps by viewModel.allApps.collectAsStateWithLifecycle()
     val todoTasks by viewModel.todoTasks.collectAsStateWithLifecycle()
     val calendarEvents by viewModel.calendarEvents.collectAsStateWithLifecycle()
-    val hasCalendarPermission by viewModel.hasCalendarPermission.collectAsStateWithLifecycle()
     val hubNotifications by viewModel.hubNotifications.collectAsStateWithLifecycle()
     val inlineNotifications by viewModel.inlineNotifications.collectAsStateWithLifecycle()
     val resolvedQuickChips by viewModel.resolvedQuickChips.collectAsStateWithLifecycle()
@@ -209,6 +203,7 @@ fun HomeScreen(
     var showEditQuickChips by remember { mutableStateOf(false) }
     var showEditWidgets by remember { mutableStateOf(false) }
     var widgetProviders by remember { mutableStateOf<List<WidgetProviderItem>>(emptyList()) }
+    var widgetPrivateProfileSerials by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
     var carouselBounds by remember { mutableStateOf(Rect.Zero) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
@@ -217,6 +212,7 @@ fun HomeScreen(
     LaunchedEffect(showEditWidgets) {
         if (showEditWidgets) {
             isLoadingWidgetProviders = true
+            widgetPrivateProfileSerials = viewModel.loadPrivateProfileSerials()
             widgetProviders = viewModel.loadWidgetProviders()
             isLoadingWidgetProviders = false
         }
@@ -1120,40 +1116,12 @@ fun HomeScreen(
                 LocalInvertOutlineIcons provides false,
             ) {
                 AreaTextScale(homePrefs.drawerTextScale) {
-                    SearchOverlay(
-                        query = searchQuery,
-                        suggestions = searchSuggestions,
-                        filteredApps = filteredApps,
+                    HomeSearchLayer(
+                        viewModel = viewModel,
                         hiddenAppKeys = hiddenAppKeys,
-                        onQueryChange = { viewModel.updateSearchQuery(it) },
-                        onAppClick = { launchApp(it, true) },
+                        webSearchEngine = webSearchEngine,
+                        onLaunchApp = { launchApp(it, true) },
                         onAppLongClick = { modalApp = it },
-                        filteredShortcuts = filteredShortcuts,
-                        onShortcutClick = { shortcut ->
-                            if (!viewModel.launchSearchShortcut(shortcut)) {
-                                context.showToast(context.getString(R.string.shortcut_unavailable))
-                            }
-                        },
-                        // The app's long-press menu lists its shortcuts, with + to put one on Home.
-                        onShortcutLongClick = { modalApp = it.app },
-                        filteredContacts = filteredContacts,
-                        onContactClick = { contact ->
-                            if (viewModel.openSearchContact(contact)) {
-                                viewModel.closeSearch()
-                            } else {
-                                context.showToast(context.getString(R.string.search_contact_unavailable))
-                            }
-                        },
-                        onClose = { viewModel.closeSearch() },
-                        webSearchEngineLabel = webSearchEngine.label,
-                        onWebSearch = { q ->
-                            context.openSearch(q, webSearchEngine)
-                            viewModel.closeSearch()
-                        },
-                        onQuickAddTodo = { rawTodo, scheduledAt, allDay ->
-                            viewModel.addTodoTask(rawTodo, scheduledAt, allDay)
-                            viewModel.closeSearch()
-                        },
                     )
                 }
             }
@@ -1172,37 +1140,23 @@ fun HomeScreen(
                 LocalOverlayText provides WallpaperOverlayText,
                 LocalInvertOutlineIcons provides false,
             ) {
-                TimelineOverlay(
+                HomeTimelineLayer(
+                    viewModel = viewModel,
                     todoTasks = todoTasks,
                     calendarEvents = calendarEvents,
-                    hasCalendarPermission = hasCalendarPermission,
                     nowMillis = nowMillis,
-                    onCalendarPermissionGranted = {
-                        viewModel.startCalendarObserver()
-                        viewModel.refreshCalendar()
-                    },
-                    onEnsureWindow = { start, end -> viewModel.ensureCalendarWindow(start, end) },
                     onAddTask = { dayMillis ->
                         editingTodoTask = null
                         todoInitialDayMillis = dayMillis
                         todoEditorInitialKind = EditorEntryKind.EVENT
                         showTodoEditor = true
                     },
-                    onToggleTask = { task -> viewModel.toggleTodoTask(task) },
                     onEditTask = { task ->
                         editingTodoTask = task
                         todoInitialDayMillis = null
                         todoEditorInitialKind = EditorEntryKind.TODO
                         showTodoEditor = true
                     },
-                    onOpenCalendarEvent = { event ->
-                        context.openCalendarEvent(
-                            eventId = event.eventId,
-                            startMillis = event.startMillis,
-                            endMillis = event.endMillis,
-                        )
-                    },
-                    onClose = { viewModel.returnHome() },
                 )
             }
         }
@@ -1537,7 +1491,7 @@ fun HomeScreen(
                         allApps = allApps,
                         providers = widgetProviders,
                         isLoadingProviders = isLoadingWidgetProviders,
-                        privateProfileSerials = emptySet(),
+                        privateProfileSerials = widgetPrivateProfileSerials,
                         onHeightChange = { preset -> viewModel.setWidgetCarouselHeight(preset.id) },
                         onReorder = { reordered -> viewModel.reorderHomeWidgets(reordered) },
                         onReconfigure = { id -> widgetController?.reconfigureWidget(id) },
@@ -1561,4 +1515,92 @@ fun HomeScreen(
         }
         }
     }
+}
+
+@Composable
+private fun HomeSearchLayer(
+    viewModel: HomeViewModel,
+    hiddenAppKeys: Set<String>,
+    webSearchEngine: WebSearchEngine,
+    onLaunchApp: (AppInfo) -> Unit,
+    onAppLongClick: (AppInfo) -> Unit,
+) {
+    val context = LocalContext.current
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val searchSuggestions by viewModel.searchSuggestions.collectAsStateWithLifecycle()
+    val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
+    val filteredShortcuts by viewModel.filteredShortcuts.collectAsStateWithLifecycle()
+    val filteredContacts by viewModel.filteredContacts.collectAsStateWithLifecycle()
+
+    SearchOverlay(
+        query = searchQuery,
+        suggestions = searchSuggestions,
+        filteredApps = filteredApps,
+        hiddenAppKeys = hiddenAppKeys,
+        onQueryChange = { viewModel.updateSearchQuery(it) },
+        onAppClick = onLaunchApp,
+        onAppLongClick = onAppLongClick,
+        filteredShortcuts = filteredShortcuts,
+        onShortcutClick = { shortcut ->
+            if (!viewModel.launchSearchShortcut(shortcut)) {
+                context.showToast(context.getString(R.string.shortcut_unavailable))
+            }
+        },
+        // The app's long-press menu lists its shortcuts, with + to put one on Home.
+        onShortcutLongClick = { onAppLongClick(it.app) },
+        filteredContacts = filteredContacts,
+        onContactClick = { contact ->
+            if (viewModel.openSearchContact(contact)) {
+                viewModel.closeSearch()
+            } else {
+                context.showToast(context.getString(R.string.search_contact_unavailable))
+            }
+        },
+        onClose = { viewModel.closeSearch() },
+        webSearchEngineLabel = webSearchEngine.label,
+        onWebSearch = { q ->
+            context.openSearch(q, webSearchEngine)
+            viewModel.closeSearch()
+        },
+        onQuickAddTodo = { rawTodo, scheduledAt, allDay ->
+            viewModel.addTodoTask(rawTodo, scheduledAt, allDay)
+            viewModel.closeSearch()
+        },
+    )
+}
+
+@Composable
+private fun HomeTimelineLayer(
+    viewModel: HomeViewModel,
+    todoTasks: List<TodoTask>,
+    calendarEvents: List<io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarEvent>,
+    nowMillis: Long,
+    onAddTask: (Long?) -> Unit,
+    onEditTask: (TodoTask) -> Unit,
+) {
+    val context = LocalContext.current
+    val hasCalendarPermission by viewModel.hasCalendarPermission.collectAsStateWithLifecycle()
+
+    TimelineOverlay(
+        todoTasks = todoTasks,
+        calendarEvents = calendarEvents,
+        hasCalendarPermission = hasCalendarPermission,
+        nowMillis = nowMillis,
+        onCalendarPermissionGranted = {
+            viewModel.startCalendarObserver()
+            viewModel.refreshCalendar()
+        },
+        onEnsureWindow = { start, end -> viewModel.ensureCalendarWindow(start, end) },
+        onAddTask = onAddTask,
+        onToggleTask = { task -> viewModel.toggleTodoTask(task) },
+        onEditTask = onEditTask,
+        onOpenCalendarEvent = { event ->
+            context.openCalendarEvent(
+                eventId = event.eventId,
+                startMillis = event.startMillis,
+                endMillis = event.endMillis,
+            )
+        },
+        onClose = { viewModel.returnHome() },
+    )
 }

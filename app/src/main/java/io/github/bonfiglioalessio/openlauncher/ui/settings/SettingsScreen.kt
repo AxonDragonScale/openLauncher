@@ -41,6 +41,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -106,6 +107,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
+import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.customFontFile
@@ -174,6 +176,7 @@ fun SettingsScreen(
     var showEditQuickChips by remember { mutableStateOf(false) }
     var showEditWidgets by remember { mutableStateOf(false) }
     var widgetProviders by remember { mutableStateOf<List<WidgetProviderItem>>(emptyList()) }
+    var widgetPrivateProfileSerials by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
     var showHiddenApps by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
@@ -255,8 +258,14 @@ fun SettingsScreen(
             }
         }
     }
-    val installedIconPacks = remember(showIconPackDialog, homePrefs.iconPackPackage) {
-        IconPackManager.queryInstalledIconPacks(context.packageManager)
+    val installedIconPacks by produceState<List<IconPackInfo>>(
+        initialValue = emptyList(),
+        showIconPackDialog,
+        homePrefs.iconPackPackage,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            IconPackManager.queryInstalledIconPacks(context.packageManager)
+        }
     }
     val systemDefaultLabel = stringResource(R.string.icon_pack_system_default)
     val builtInOutlineLabel = stringResource(R.string.icon_pack_builtin_outline)
@@ -403,10 +412,16 @@ fun SettingsScreen(
     LaunchedEffect(showEditWidgets) {
         if (showEditWidgets) {
             isLoadingWidgetProviders = true
-            widgetProviders = widgetHostManager.loadInstalledProviders(
-                privateProfileSerials = appRepository.privateProfileSerials(),
-                pausedProfileSerials = appRepository.pausedProfileSerials(),
-            )
+            val (privateSerials, providers) = withContext(Dispatchers.IO) {
+                val priv = appRepository.privateProfileSerials()
+                val paused = appRepository.pausedProfileSerials()
+                priv to widgetHostManager.loadInstalledProviders(
+                    privateProfileSerials = priv,
+                    pausedProfileSerials = paused,
+                )
+            }
+            widgetPrivateProfileSerials = privateSerials
+            widgetProviders = providers
             isLoadingWidgetProviders = false
         }
     }
@@ -1064,7 +1079,7 @@ fun SettingsScreen(
                     allApps = appList,
                     providers = widgetProviders,
                     isLoadingProviders = isLoadingWidgetProviders,
-                    privateProfileSerials = appRepository.privateProfileSerials(),
+                    privateProfileSerials = widgetPrivateProfileSerials,
                     onHeightChange = { preset ->
                         scope.launch { prefsRepository.setWidgetCarouselHeight(preset.id) }
                     },

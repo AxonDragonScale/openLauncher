@@ -6,7 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import android.os.Handler
-import android.os.Looper
+import android.os.HandlerThread
 import android.os.PowerManager
 import android.os.UserManager
 import android.provider.Settings
@@ -27,12 +27,15 @@ import java.util.concurrent.ConcurrentHashMap
  */
 class MediaNotificationListener : NotificationListenerService() {
 
-    private val mainHandler = Handler(Looper.getMainLooper())
+    private val syncThread = HandlerThread("MediaNotificationSync").apply { start() }
+    private val syncHandler = Handler(syncThread.looper)
     private val syncRunnable = Runnable { syncActiveNotifications() }
     private val appLabelCache = ConcurrentHashMap<String, String>()
 
-    private var localizedResourcesTag: String? = null
-    private var localizedResources: Resources? = null
+    private data class LocalizedResourcesCache(val tag: String, val resources: Resources)
+
+    @Volatile
+    private var localizedResourcesCache: LocalizedResourcesCache? = null
 
     /**
      * The service context is not wrapped with the saved language, so resolve
@@ -40,21 +43,20 @@ class MediaNotificationListener : NotificationListenerService() {
      */
     private fun localizedResources(): Resources {
         val tag = AppLocale.selectedTag(this)
-        val cached = localizedResources
-        if (cached != null && tag == localizedResourcesTag) return cached
+        val cached = localizedResourcesCache
+        if (cached != null && tag == cached.tag) return cached.resources
         val resources = AppLocale.wrap(this).resources
-        localizedResourcesTag = tag
-        localizedResources = resources
+        localizedResourcesCache = LocalizedResourcesCache(tag, resources)
         return resources
     }
 
     private fun scheduleSync(immediate: Boolean = false) {
-        mainHandler.removeCallbacks(syncRunnable)
+        syncHandler.removeCallbacks(syncRunnable)
         if (!NotificationPreviewStore.shouldSyncLive) return
         if (immediate) {
-            mainHandler.post(syncRunnable)
+            syncHandler.post(syncRunnable)
         } else {
-            mainHandler.postDelayed(syncRunnable, SYNC_DEBOUNCE_MS)
+            syncHandler.postDelayed(syncRunnable, SYNC_DEBOUNCE_MS)
         }
     }
 
@@ -83,20 +85,19 @@ class MediaNotificationListener : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
-        mainHandler.removeCallbacks(syncRunnable)
+        syncHandler.removeCallbacks(syncRunnable)
         appLabelCache.clear()
-        localizedResourcesTag = null
-        localizedResources = null
+        localizedResourcesCache = null
         NotificationPreviewStore.registerRefreshHook(null)
         NotificationPreviewStore.registerDismissHook(null)
         NotificationPreviewStore.clear()
     }
 
     override fun onDestroy() {
-        mainHandler.removeCallbacks(syncRunnable)
+        syncHandler.removeCallbacks(syncRunnable)
         appLabelCache.clear()
-        localizedResourcesTag = null
-        localizedResources = null
+        localizedResourcesCache = null
+        syncThread.quitSafely()
         super.onDestroy()
     }
 

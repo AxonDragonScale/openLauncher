@@ -72,6 +72,7 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 sealed interface HomeUiMode {
@@ -289,15 +290,15 @@ class HomeViewModel internal constructor(
     private val _widgetRefreshTick = MutableStateFlow(0)
 
     val resolvedHomeWidgets: StateFlow<List<ResolvedHomeWidget>> = combine(
-        homePrefs,
-        labeledApps,
+        homePrefs.map { it.homeWidgets }.distinctUntilChanged(),
+        appRepository.appList,
         _widgetRefreshTick,
-    ) { prefs, _, _ ->
+    ) { widgets, _, _ ->
         val host = widgetHostManager ?: return@combine emptyList()
-        if (prefs.homeWidgets.isEmpty()) return@combine emptyList()
+        if (widgets.isEmpty()) return@combine emptyList()
         val paused = appRepository.pausedProfileSerials()
         val priv = appRepository.privateProfileSerials()
-        prefs.homeWidgets.mapNotNull { stored ->
+        widgets.mapNotNull { stored ->
             if (stored.userSerialNumber in paused || stored.userSerialNumber in priv) {
                 return@mapNotNull null
             }
@@ -308,7 +309,9 @@ class HomeViewModel internal constructor(
                 isReconfigurable = host.isReconfigurable(info),
             )
         }
-    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+    }
+        .flowOn(ioDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val allApps: StateFlow<List<AppInfo>> = labeledApps
 
@@ -965,12 +968,16 @@ class HomeViewModel internal constructor(
         }
     }
 
-    suspend fun loadWidgetProviders(): List<WidgetProviderItem> {
-        val host = widgetHostManager ?: return emptyList()
-        return host.loadInstalledProviders(
+    suspend fun loadWidgetProviders(): List<WidgetProviderItem> = withContext(ioDispatcher) {
+        val host = widgetHostManager ?: return@withContext emptyList()
+        host.loadInstalledProviders(
             privateProfileSerials = appRepository.privateProfileSerials(),
             pausedProfileSerials = appRepository.pausedProfileSerials(),
         )
+    }
+
+    suspend fun loadPrivateProfileSerials(): Set<Long> = withContext(ioDispatcher) {
+        appRepository.privateProfileSerials()
     }
 
     private fun normalizedFavoriteKey(favorite: FavoriteApp): String =

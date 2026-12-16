@@ -244,4 +244,17 @@ class HomeViewModelWidgetTest {
 
             verify(exactly = 0) { widgetHostManager.deleteOrphanedHostIds(any()) }
         }
+
+    @Test
+    fun `resolvedHomeWidgets ignores unrelated HomePrefs changes`() =
+        runTest {
+            val widget = StoredHomeWidget(71, "com.clock", 0L)
+            every { widgetHostManager.getAppWidgetInfo(71) } returns providerInfo("com.clock")
+            homePrefsFlow.value = HomePrefs(homeWidgets = listOf(widget), wallpaperDimPercent = 0)
+            assertEquals(listOf(71), viewModel.resolvedHomeWidgets.value.map { it.stored.appWidgetId })
+
+            homePrefsFlow.value = HomePrefs(homeWidgets = listOf(widget), wallpaperDimPercent = 40)
+
+            verify(exactly = 1) { widgetHostManager.getAppWidgetInfo(71) }
+        }
 }
