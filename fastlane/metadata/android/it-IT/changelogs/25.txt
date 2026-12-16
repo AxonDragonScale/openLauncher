@@ -1,0 +1,6 @@
+• Scegli formato orario 12 ore, 24 ore o di sistema per Home, Timeline e Ricerca
+• Calcolatrice integrata nella Ricerca (tocca o premi Cerca per copiare)
+• Contatti facoltativi nella Ricerca (solo in RAM, mai salvati)
+• Tutte le lingue incluse negli App Bundle Play Store per il selettore in-app
+• Ricerca più reattiva e Impostazioni più fluide con caricamento in background
+• Pulizia scorciatoie disinstallate, reset modali in Home e permessi negati

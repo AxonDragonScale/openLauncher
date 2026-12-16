@@ -1,0 +1,6 @@
+• Choose 12-hour, 24-hour or system clock format for Home, Timeline and Search
+• Built-in calculator in Search (tap or press Search to copy)
+• Optional contacts in Search (in memory only, never saved)
+• Keep all languages in Play Store installs so the in-app language picker works
+• Faster Search and smoother Settings with background loading
+• Fix uninstalled shortcuts cleanup, Home modal reset and denied permissions
