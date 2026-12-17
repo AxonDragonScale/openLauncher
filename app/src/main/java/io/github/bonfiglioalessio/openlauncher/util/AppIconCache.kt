@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.UserHandle
 import android.util.LruCache
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
@@ -14,12 +15,30 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
 
+internal fun iconBitmapSizeKb(bitmap: ImageBitmap): Int {
+    val bytes = runCatching { bitmap.asAndroidBitmap().allocationByteCount }
+        .getOrElse { bitmap.width * bitmap.height * 4 }
+    return maxOf(1, (bytes + 1023) / 1024)
+}
+
+internal fun shouldContinuePrewarm(
+    currentSizeKb: Int,
+    incomingSizeKb: Int = 0,
+    budgetKb: Int = AppIconCache.PREWARM_BUDGET_KB,
+): Boolean = if (incomingSizeKb <= 0) {
+    currentSizeKb < budgetKb
+} else {
+    currentSizeKb + incomingSizeKb <= budgetKb
+}
+
 /**
  * Process-wide byte-bounded LRU cache for rasterized app icon bitmaps (capped at 3 MB).
  * Keyed by "packageName|userSerialNumber|sizePx" so Personal and Work/Private profiles never collide.
  */
 object AppIconCache {
     private const val MAX_SIZE_KB = 3072 // 3 MB
+    // Keep 20% headroom so background prewarm never evicts already-warmed Home favorites on large app lists.
+    internal const val PREWARM_BUDGET_KB = (MAX_SIZE_KB * 80) / 100
 
     @Volatile
     private var activeIconPack: LoadedIconPack? = null
@@ -31,9 +50,7 @@ object AppIconCache {
     private var packGeneration: Int = 0
 
     private val cache = object : LruCache<String, ImageBitmap>(MAX_SIZE_KB) {
-        override fun sizeOf(key: String, value: ImageBitmap): Int {
-            return maxOf(1, (value.width * value.height * 4) / 1024)
-        }
+        override fun sizeOf(key: String, value: ImageBitmap): Int = iconBitmapSizeKb(value)
     }
 
     fun setActiveIconPack(pack: LoadedIconPack?) {
@@ -222,14 +239,14 @@ object AppIconCache {
             .filter { it.iconOverrideId == null && getIfCached(it.packageName, it.userSerialNumber, sizePx) == null }
             .groupBy { it.userHandle }
 
-        for ((userHandle, userApps) in uncachedByUser) {
-            if (packGeneration != startGen || cache.size() >= MAX_SIZE_KB - 64) break
+        prewarmLoop@ for ((userHandle, userApps) in uncachedByUser) {
+            if (packGeneration != startGen || !shouldContinuePrewarm(cache.size())) break@prewarmLoop
             var exactMap: HashMap<Pair<String, String>, LauncherActivityInfo>? = null
             var pkgFallbackMap: HashMap<String, LauncherActivityInfo>? = null
             var ipcLoaded = false
 
             for (app in userApps) {
-                if (packGeneration != startGen || cache.size() >= MAX_SIZE_KB - 64) break
+                if (packGeneration != startGen || !shouldContinuePrewarm(cache.size())) break@prewarmLoop
                 val cacheKey = key(app.packageName, app.userSerialNumber, sizePx)
                 if (cache[cacheKey] != null) continue
 
@@ -243,6 +260,9 @@ object AppIconCache {
                             sizePx = sizePx,
                         )
                         if (rendered != null && packGeneration == startGen) {
+                            if (!shouldContinuePrewarm(cache.size(), iconBitmapSizeKb(rendered))) {
+                                break@prewarmLoop
+                            }
                             cache.put(cacheKey, rendered)
                         }
                         yield()
@@ -256,7 +276,12 @@ object AppIconCache {
                         densityDpi = densityDpi,
                     )
                     if (themed != null) {
-                        if (packGeneration == startGen) cache.put(cacheKey, themed)
+                        if (packGeneration == startGen) {
+                            if (!shouldContinuePrewarm(cache.size(), iconBitmapSizeKb(themed))) {
+                                break@prewarmLoop
+                            }
+                            cache.put(cacheKey, themed)
+                        }
                         yield()
                         continue
                     }
@@ -295,6 +320,9 @@ object AppIconCache {
                             .asImageBitmap()
                     }
                     if (bitmap != null && packGeneration == startGen) {
+                        if (!shouldContinuePrewarm(cache.size(), iconBitmapSizeKb(bitmap))) {
+                            break@prewarmLoop
+                        }
                         cache.put(cacheKey, bitmap)
                     }
                 } catch (_: Exception) {

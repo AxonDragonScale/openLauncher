@@ -4,6 +4,7 @@ import android.content.ComponentCallbacks2
 import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -59,5 +60,31 @@ class AppIconCacheTest {
             AppIconCache.putForTest("com.big.$idx", 0L, 512, testBitmap(512, 512))
         }
         assertTrue("sizeKb=${AppIconCache.sizeKb()} exceeded 3072", AppIconCache.sizeKb() <= 3072)
+    }
+
+    @Test
+    fun `iconBitmapSizeKb reflects allocationByteCount across bitmap configs`() {
+        val argb = Bitmap.createBitmap(128, 128, Bitmap.Config.ARGB_8888).asImageBitmap()
+        val rgb565 = Bitmap.createBitmap(128, 128, Bitmap.Config.RGB_565).asImageBitmap()
+
+        assertEquals(64, iconBitmapSizeKb(argb))
+        assertEquals(32, iconBitmapSizeKb(rgb565))
+    }
+
+    @Test
+    fun `shouldContinuePrewarm stops before exceeding budget and preserves warm favorites`() {
+        assertTrue(shouldContinuePrewarm(currentSizeKb = 2000, incomingSizeKb = 457))
+        assertFalse(shouldContinuePrewarm(currentSizeKb = 2000, incomingSizeKb = 458))
+        assertFalse(shouldContinuePrewarm(currentSizeKb = AppIconCache.PREWARM_BUDGET_KB))
+
+        // Warm a favorite first, then simulate prewarm loop inserting 512 KB entries up to budget
+        AppIconCache.putForTest("com.fav.app", 0L, 256, testBitmap(256, 256)) // 256 KB
+        var idx = 0
+        while (shouldContinuePrewarm(AppIconCache.sizeKb(), 512)) {
+            AppIconCache.putForTest("com.drawer.$idx", 0L, 362, testBitmap(362, 362)) // ~512 KB
+            idx++
+        }
+        assertNotNull(AppIconCache.getIfCached("com.fav.app", 0L, 256))
+        assertTrue(AppIconCache.sizeKb() <= AppIconCache.PREWARM_BUDGET_KB)
     }
 }

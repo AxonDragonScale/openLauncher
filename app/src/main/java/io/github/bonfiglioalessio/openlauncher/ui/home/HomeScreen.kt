@@ -116,6 +116,8 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
+import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
+import io.github.bonfiglioalessio.openlauncher.util.LocalIsHomeSurface
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -383,8 +385,17 @@ fun HomeScreen(
         }
     }
 
+    val transitionHost = LocalIconTransitionHost.current
     val launchApp: (AppInfo, Boolean) -> Unit = { app, fromSearch ->
-        val ok = AppLauncher.launch(context, app.packageName, app.activityClassName, app.userHandle)
+        val preferHome = !fromSearch && uiMode is HomeUiMode.Home && modals.openFolderId == null
+        val transition = transitionHost?.buildTransitionFor(app, preferHome = preferHome)
+        val ok = AppLauncher.launch(
+            context = context,
+            packageName = app.packageName,
+            activityClassName = app.activityClassName,
+            userHandle = app.userHandle,
+            transition = transition,
+        )
         if (ok) {
             if (fromSearch) viewModel.recordSearchLaunch(app)
             viewModel.returnHome()
@@ -745,12 +756,13 @@ fun HomeScreen(
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 } else {
-                    LazyColumn(
-                        contentPadding = PaddingValues(bottom = bottomListPadding),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .nestedScroll(homeNestedScroll),
-                    ) {
+                    CompositionLocalProvider(LocalIsHomeSurface provides true) {
+                        LazyColumn(
+                            contentPadding = PaddingValues(bottom = bottomListPadding),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .nestedScroll(homeNestedScroll),
+                        ) {
                         items(
                             items = homeEntries,
                             key = { it.stableKey },
@@ -827,6 +839,7 @@ fun HomeScreen(
                                     )
                                 }
                             }
+                        }
                         }
                     }
                 }

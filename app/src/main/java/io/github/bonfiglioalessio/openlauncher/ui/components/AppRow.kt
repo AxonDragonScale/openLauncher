@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.pm.LauncherApps
 import android.view.HapticFeedbackConstants
@@ -31,6 +32,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -46,9 +48,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
@@ -71,7 +76,11 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
+import io.github.bonfiglioalessio.openlauncher.util.IconBoundsTarget
+import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
+import io.github.bonfiglioalessio.openlauncher.util.LocalIsHomeSurface
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 val LocalIconPackKey = compositionLocalOf<String?> { null }
 
@@ -243,6 +252,43 @@ fun AppRow(
     val badgeLabel = formatNotificationBadge(notificationCount)
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
     val iconOnly = !showLabel && subtitle.isNullOrBlank()
+    val transitionHost = LocalIconTransitionHost.current
+    val isHomeSurface = LocalIsHomeSurface.current
+    val hostView = LocalView.current
+    val density = LocalDensity.current
+    val iconOverrideId = app.iconOverrideId
+    val currentThumbnailProvider by rememberUpdatedState {
+        val sizePx = with(density) { iconSize.roundToPx() }
+        AppIconCache.getIfCached(
+            packageName = app.packageName,
+            userSerialNumber = app.userSerialNumber,
+            sizePx = sizePx,
+            iconOverrideId = AppIconOverride.parse(iconOverrideId)?.id,
+        )?.asAndroidBitmap()
+    }
+    val iconTarget = remember(transitionHost, app.appKey, isHomeSurface, hostView) {
+        if (transitionHost == null || app.isPrivateSpace) {
+            null
+        } else {
+            IconBoundsTarget(
+                appKeys = setOf(app.appKey),
+                components = listOfNotNull(
+                    app.activityClassName?.let { ComponentName(app.packageName, it) },
+                ),
+                userHandle = app.userHandle,
+                isHomeSurface = isHomeSurface,
+                isFolder = false,
+                view = hostView,
+                thumbnailProvider = { currentThumbnailProvider() },
+            )
+        }
+    }
+    if (transitionHost != null && iconTarget != null) {
+        DisposableEffect(transitionHost, iconTarget) {
+            transitionHost.register(iconTarget)
+            onDispose { transitionHost.unregister(iconTarget) }
+        }
+    }
 
     Row(
         modifier = modifier
@@ -267,7 +313,22 @@ fun AppRow(
             .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = if (iconTarget != null) {
+                Modifier.onGloballyPositioned { coords ->
+                    val rect = coords.boundsInWindow()
+                    iconTarget.boundsInWindow.set(
+                        rect.left.roundToInt(),
+                        rect.top.roundToInt(),
+                        rect.right.roundToInt(),
+                        rect.bottom.roundToInt(),
+                    )
+                }
+            } else {
+                Modifier
+            },
+        ) {
             AppIcon(app = app, size = iconSize)
             if (badgeLabel != null) {
                 NotificationCountBadge(

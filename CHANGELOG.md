@@ -8,6 +8,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+
+- **Icon Launch & Gesture-Return Transitions**: Launching an app from Home, folders, the A–Z drawer, or Search now animates from its icon bounds with Android 13+ icon splash styling (`SPLASH_SCREEN_STYLE_ICON`), and returning Home via Android 11+ gesture navigation reports the matching Home icon bounds and surface so closing apps settle into their icon (Private Space icons excluded).
+- **Icon Cache Headroom & Accounting**: `AppIconCache` now measures bitmap bytes via `allocationByteCount` and reserves a 20% headroom budget during background `prewarmAll` so large app lists no longer evict already-warmed Home favorites.
+- **Uncompressed Bundled Fonts**: Kept `.ttf` font resources uncompressed in APKs (`noCompress += "ttf"`) so Android memory-maps them directly without UI-thread decompression.
+
+### Fixed
+
+- **Android 14–16 Widget Configuration & Sizing**: Added `MODE_BACKGROUND_ACTIVITY_START_*` launch options when starting widget configuration activities, updated widget sizes directly via `AppWidgetManager.updateAppWidgetOptions` without platform default padding subtraction, and cleared padding whenever `AppWidgetHostView.setAppWidget` runs.
+
 ---
 
 ## [1.5.0] - 2026-12-16

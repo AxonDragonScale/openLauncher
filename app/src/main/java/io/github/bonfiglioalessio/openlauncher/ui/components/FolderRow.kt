@@ -1,5 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import android.content.ComponentName
+import android.os.Process
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -29,6 +32,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -44,6 +50,10 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificat
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.util.IconBoundsTarget
+import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
+import io.github.bonfiglioalessio.openlauncher.util.LocalIsHomeSurface
+import kotlin.math.roundToInt
 
 @Composable
 fun FolderPreviewIcon(
@@ -137,6 +147,32 @@ fun FolderRow(
     val badgeLabel = formatNotificationBadge(notificationCount)
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
     val iconOnly = !showLabel
+    val transitionHost = LocalIconTransitionHost.current
+    val isHomeSurface = LocalIsHomeSurface.current
+    val hostView = LocalView.current
+    val publicFolderApps = remember(folder.apps) { folder.apps.filterNot { it.isPrivateSpace } }
+    val folderTarget = remember(transitionHost, folder.id, publicFolderApps, isHomeSurface, hostView) {
+        if (transitionHost == null || publicFolderApps.isEmpty()) {
+            null
+        } else {
+            IconBoundsTarget(
+                appKeys = publicFolderApps.map { it.appKey }.toSet(),
+                components = publicFolderApps.mapNotNull { app ->
+                    app.activityClassName?.let { ComponentName(app.packageName, it) }
+                },
+                userHandle = Process.myUserHandle(),
+                isHomeSurface = isHomeSurface,
+                isFolder = true,
+                view = hostView,
+            )
+        }
+    }
+    if (transitionHost != null && folderTarget != null) {
+        DisposableEffect(transitionHost, folderTarget) {
+            transitionHost.register(folderTarget)
+            onDispose { transitionHost.unregister(folderTarget) }
+        }
+    }
 
     Row(
         modifier = modifier
@@ -160,7 +196,22 @@ fun FolderRow(
             .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(contentAlignment = Alignment.Center) {
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = if (folderTarget != null) {
+                Modifier.onGloballyPositioned { coords ->
+                    val rect = coords.boundsInWindow()
+                    folderTarget.boundsInWindow.set(
+                        rect.left.roundToInt(),
+                        rect.top.roundToInt(),
+                        rect.right.roundToInt(),
+                        rect.bottom.roundToInt(),
+                    )
+                }
+            } else {
+                Modifier
+            },
+        ) {
             FolderPreviewIcon(
                 apps = folder.apps,
                 boxSize = 38.dp,

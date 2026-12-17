@@ -1,6 +1,8 @@
 package io.github.bonfiglioalessio.openlauncher.data.widget
 
+import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.ActivityOptions
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
@@ -153,6 +155,45 @@ internal fun filterWidgetProviders(
 
 internal fun canStartAddWidget(hasPendingOp: Boolean, currentWidgetCount: Int): Boolean =
     !hasPendingOp && currentWidgetCount < MAX_HOME_WIDGETS
+
+@SuppressLint("NewApi")
+internal fun buildWidgetConfigureOptions(sdkInt: Int = Build.VERSION.SDK_INT): Bundle? {
+    if (sdkInt < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
+    val options = ActivityOptions.makeBasic()
+    if (sdkInt >= 36) {
+        options.setPendingIntentBackgroundActivityStartMode(
+            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE,
+        )
+    } else {
+        @Suppress("DEPRECATION")
+        options.setPendingIntentBackgroundActivityStartMode(
+            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+        )
+    }
+    return options.toBundle()
+}
+
+internal fun buildWidgetSizeOptions(
+    widthDp: Int,
+    heightDp: Int,
+    sdkInt: Int = Build.VERSION.SDK_INT,
+): Bundle {
+    val w = widthDp.coerceAtLeast(1)
+    val h = heightDp.coerceAtLeast(1)
+    return Bundle().apply {
+        putInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY, AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN)
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, w)
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, h)
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, w)
+        putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, h)
+        if (sdkInt >= Build.VERSION_CODES.S) {
+            putParcelableArrayList(
+                AppWidgetManager.OPTION_APPWIDGET_SIZES,
+                arrayListOf(SizeF(w.toFloat(), h.toFloat())),
+            )
+        }
+    }
+}
 
 internal fun buildOpenLauncherMonochromeColorMatrix(): ColorMatrix {
     val sat = ColorMatrix().apply { setSaturation(0f) }
@@ -308,6 +349,11 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
         return if (longPressTriggered) true else super.onTouchEvent(ev)
     }
 
+    override fun setAppWidget(appWidgetId: Int, info: AppWidgetProviderInfo?) {
+        super.setAppWidget(appWidgetId, info)
+        setPadding(0, 0, 0, 0)
+    }
+
     override fun performClick(): Boolean = super.performClick()
 
     override fun onDetachedFromWindow() {
@@ -456,7 +502,7 @@ open class HomeWidgetHostManager @Inject constructor(
                 appWidgetId,
                 0,
                 REQUEST_CONFIGURE_WIDGET,
-                null,
+                buildWidgetConfigureOptions(),
             )
             true
         }.getOrDefault(false)
@@ -553,14 +599,14 @@ open class HomeWidgetHostManager @Inject constructor(
 
     open fun updateHostViewSize(view: AppWidgetHostView, widthDp: Int, heightDp: Int) {
         if (!shouldApplyHostViewSize(view.appWidgetId, widthDp, heightDp)) return
-        val w = widthDp.toFloat()
-        val h = heightDp.toFloat()
+        val mgr = appWidgetManager ?: return
+        val options = buildWidgetSizeOptions(widthDp, heightDp)
         runCatching {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                view.updateAppWidgetSize(Bundle.EMPTY, listOf(SizeF(w, h)))
-            } else {
-                @Suppress("DEPRECATION")
-                view.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
+            val previous = mgr.getAppWidgetOptions(view.appWidgetId)
+            @Suppress("DEPRECATION")
+            val changed = previous == null || options.keySet().any { options.get(it) != previous.get(it) }
+            if (changed) {
+                mgr.updateAppWidgetOptions(view.appWidgetId, options)
             }
         }
     }

@@ -36,6 +36,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
+import io.github.bonfiglioalessio.openlauncher.util.HomeIconTransitionHost
+import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.ShortcutConfigItem
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import dagger.hilt.android.AndroidEntryPoint
@@ -84,6 +86,8 @@ class MainActivity : ComponentActivity() {
 
     @Volatile
     private var currentWidgetCount: Int = 0
+
+    private lateinit var iconTransitionHost: HomeIconTransitionHost
 
     private val bindWidgetLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -142,6 +146,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        iconTransitionHost = HomeIconTransitionHost(this)
         lifecycleScope.launch {
             prefsRepository.homePrefs.collect { prefs ->
                 currentWidgetCount = prefs.homeWidgets.size
@@ -188,6 +193,7 @@ class MainActivity : ComponentActivity() {
                     LocalShortcutActionController provides shortcutController,
                     LocalHomeDarkText provides homeDarkText,
                     LocalAppLocale provides appLocale,
+                    LocalIconTransitionHost provides iconTransitionHost,
                 ) {
                     val navController = rememberNavController()
 
@@ -356,6 +362,16 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (::iconTransitionHost.isInitialized) {
+            iconTransitionHost.onHomeIntent(intent)
+        }
         _homePressed.tryEmit(Unit)
+    }
+
+    override fun onDestroy() {
+        if (::iconTransitionHost.isInitialized) {
+            iconTransitionHost.release()
+        }
+        super.onDestroy()
     }
 }

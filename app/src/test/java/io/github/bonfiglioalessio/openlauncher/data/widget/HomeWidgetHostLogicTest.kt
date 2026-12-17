@@ -1,10 +1,12 @@
 package io.github.bonfiglioalessio.openlauncher.data.widget
 
+import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
 import android.os.Build
 import android.os.Looper
 import android.os.Process
+import android.util.SizeF
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -22,6 +24,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
+import org.robolectric.annotation.Config
 import java.time.Duration
 
 @RunWith(RobolectricTestRunner::class)
@@ -432,5 +435,48 @@ class HomeWidgetHostLogicTest {
             Duration.ofMillis(ViewConfiguration.getLongPressTimeout().toLong() + 200L)
         )
         assertEquals(1, fireCount)
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun `buildWidgetConfigureOptions returns null below API 34 and bundles start mode on API 34+`() {
+        assertNull(buildWidgetConfigureOptions(sdkInt = Build.VERSION_CODES.TIRAMISU))
+        assertTrue(buildWidgetConfigureOptions(sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE) != null)
+        assertTrue(buildWidgetConfigureOptions(sdkInt = 36) != null)
+    }
+
+    @Test
+    fun `buildWidgetSizeOptions populates bounds and includes SizeF list on API 31+`() {
+        val legacy = buildWidgetSizeOptions(widthDp = 300, heightDp = 180, sdkInt = Build.VERSION_CODES.R)
+        assertEquals(
+            AppWidgetProviderInfo.WIDGET_CATEGORY_HOME_SCREEN,
+            legacy.getInt(AppWidgetManager.OPTION_APPWIDGET_HOST_CATEGORY),
+        )
+        assertEquals(300, legacy.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH))
+        assertEquals(180, legacy.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
+        assertEquals(300, legacy.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH))
+        assertEquals(180, legacy.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT))
+        assertFalse(legacy.containsKey(AppWidgetManager.OPTION_APPWIDGET_SIZES))
+
+        val modern = buildWidgetSizeOptions(widthDp = 0, heightDp = -10, sdkInt = Build.VERSION_CODES.S)
+        assertEquals(1, modern.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH))
+        assertEquals(1, modern.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT))
+        @Suppress("DEPRECATION")
+        val sizes = modern.getParcelableArrayList<SizeF>(AppWidgetManager.OPTION_APPWIDGET_SIZES)
+        assertEquals(listOf(SizeF(1f, 1f)), sizes)
+    }
+
+    @Test
+    fun `setAppWidget clears platform padding on host view`() {
+        val context = RuntimeEnvironment.getApplication()
+        val hostView = OpenLauncherAppWidgetHostView(context)
+        hostView.setPadding(24, 16, 24, 16)
+
+        hostView.setAppWidget(42, null)
+
+        assertEquals(0, hostView.paddingLeft)
+        assertEquals(0, hostView.paddingTop)
+        assertEquals(0, hostView.paddingRight)
+        assertEquals(0, hostView.paddingBottom)
     }
 }
