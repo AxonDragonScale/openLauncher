@@ -4,53 +4,44 @@ import android.Manifest
 import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -66,8 +57,6 @@ import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.backup.BackupReadResult
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackup
-import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
-import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
@@ -80,7 +69,6 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditFavoritesSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditQuickChipsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditWidgetsSheet
-import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
@@ -104,7 +92,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
-import kotlin.math.roundToInt
 
 @Composable
 fun SettingsScreen(
@@ -131,6 +118,11 @@ fun SettingsScreen(
     val hiddenApps by viewModel.hiddenApps.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
+    var selectedCategory by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
+    BackHandler(enabled = selectedCategory != null) {
+        selectedCategory = null
+    }
+
     var showEditFavorites by remember { mutableStateOf(false) }
     var showEditQuickChips by remember { mutableStateOf(false) }
     var showEditWidgets by remember { mutableStateOf(false) }
@@ -139,9 +131,8 @@ fun SettingsScreen(
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
     var showHiddenApps by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
-    var showClockStyleDialog by remember { mutableStateOf(false) }
-    var showClockFormatDialog by remember { mutableStateOf(false) }
-    var showClockFontDialog by remember { mutableStateOf(false) }
+    var showClockDialog by remember { mutableStateOf(false) }
+    var showInlineNotificationsDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
@@ -149,22 +140,6 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
-
-    var textScaleSlider by remember(homePrefs.textSizeScale) {
-        mutableFloatStateOf(homePrefs.textSizeScale)
-    }
-    var homeTextSpSlider by remember(homePrefs.homeTextSizeSp) {
-        mutableFloatStateOf(homePrefs.homeTextSizeSp.toFloat())
-    }
-    var drawerTextSpSlider by remember(homePrefs.drawerTextSizeSp) {
-        mutableFloatStateOf(homePrefs.drawerTextSizeSp.toFloat())
-    }
-    var alphabetPosSlider by remember(homePrefs.alphabetRailPositionPercent) {
-        mutableFloatStateOf(homePrefs.alphabetRailPositionPercent.toFloat())
-    }
-    var wallpaperDimSlider by remember(homePrefs.wallpaperDimPercent) {
-        mutableFloatStateOf(homePrefs.wallpaperDimPercent.toFloat())
-    }
 
     var isNotifAccessEnabled by remember {
         mutableStateOf(MediaNotificationListener.isEnabled(context))
@@ -245,6 +220,9 @@ fun SettingsScreen(
     }
     val selectedClockStyle = remember(homePrefs.clockStyle) {
         ClockStyle.fromId(homePrefs.clockStyle)
+    }
+    val selectedClockFormat = remember(homePrefs.clockFormat) {
+        ClockFormat.fromId(homePrefs.clockFormat)
     }
     val currentClockFontSpec = remember(homePrefs.clockFontPreset, homePrefs.clockFontCustomName) {
         resolveClockFontSpec(context, homePrefs.clockFontPreset)
@@ -330,7 +308,6 @@ fun SettingsScreen(
                 res.onSuccess { fileName ->
                     prefsRepository.setClockFont(ClockFontPreset.CUSTOM.id, fileName)
                     context.showToast(resources.getString(R.string.clock_font_applied, fileName))
-                    showClockFontDialog = false
                 }.onFailure { err ->
                     context.showToast(err.message ?: resources.getString(R.string.clock_font_invalid))
                 }
@@ -406,6 +383,16 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
+    val hasHubChip = homePrefs.showQuickChips &&
+        homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) }
+    val needsNotifAccess = homePrefs.showMediaWidget || homePrefs.showNotificationPreviews ||
+        hasHubChip || homePrefs.anyInlineNotifications
+    val notifAccessMissing = needsNotifAccess && !isNotifAccessEnabled
+    val accessibilityMissing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+        homePrefs.doubleTapToLock &&
+        !isAccessibilityEnabled
+    val contactsPermissionMissing = homePrefs.searchContacts && !isContactsGranted
+
     // Restore system bars while inside Settings, with icons that contrast with its themed
     // background; on leave, hand back Home's wallpaper-driven icon color.
     val lightSettingsBackground = LocalSheetColors.current.isLight
@@ -430,523 +417,175 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .navigationBarsPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 16.dp),
+                .navigationBarsPadding(),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                IconButton(onClick = onBack) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_arrow_back),
-                        contentDescription = stringResource(R.string.action_back),
-                        modifier = Modifier.size(22.dp),
-                    )
-                }
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = stringResource(R.string.settings),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-            SectionHeader(stringResource(R.string.settings_section_favorites))
-            val homeItemsCount = favorites.size + folders.size + homeShortcuts.size
-            SettingsAction(
-                title = stringResource(R.string.settings_manage_favorites),
-                subtitle = pluralStringResource(
-                    R.plurals.settings_favorites_count,
-                    homeItemsCount,
-                    homeItemsCount,
-                ),
-                onClick = { showEditFavorites = true },
-            )
-            val favoritesDisplayMode = homePrefs.resolvedFavoritesDisplayMode
-            SettingsAction(
-                title = stringResource(R.string.settings_favorites_display_mode),
-                subtitle = favoritesDisplayModeLabel(favoritesDisplayMode),
-                onClick = { showFavoritesDisplayModeDialog = true },
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-            SectionHeader(stringResource(R.string.settings_section_drawer))
-            SettingsAction(
-                title = stringResource(R.string.settings_hidden_apps),
-                subtitle = if (hiddenApps.isEmpty()) {
-                    stringResource(R.string.settings_hidden_apps_none)
-                } else {
-                    pluralStringResource(
-                        R.plurals.settings_hidden_apps_count,
-                        hiddenApps.size,
-                        hiddenApps.size,
-                    )
-                },
-                onClick = { showHiddenApps = true },
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-            SectionHeader(stringResource(R.string.settings_section_appearance))
-
-            SettingsAction(
-                title = stringResource(R.string.settings_theme),
-                subtitle = themeModeLabel(themeMode),
-                onClick = { showThemeDialog = true },
-            )
-
-            SettingsToggle(
-                title = stringResource(R.string.settings_hide_status_bar),
-                subtitle = stringResource(R.string.settings_hide_status_bar_desc),
-                checked = homePrefs.hideStatusBar,
-                onCheckedChange = { scope.launch { prefsRepository.setHideStatusBar(it) } },
-            )
-            SettingsToggle(
-                title = stringResource(R.string.settings_hide_nav_bar),
-                subtitle = stringResource(R.string.settings_hide_nav_bar_desc),
-                checked = homePrefs.hideNavBar,
-                onCheckedChange = { scope.launch { prefsRepository.setHideNavBar(it) } },
-            )
-            SettingsToggle(
-                title = stringResource(R.string.settings_left_hand_mode),
-                subtitle = stringResource(R.string.settings_left_hand_mode_desc),
-                checked = homePrefs.leftHandMode,
-                onCheckedChange = { scope.launch { prefsRepository.setLeftHandMode(it) } },
-            )
-            SettingsToggle(
-                title = stringResource(R.string.settings_alphabet_both_sides),
-                subtitle = stringResource(R.string.settings_alphabet_both_sides_desc),
-                checked = homePrefs.alphabetOnBothSides,
-                onCheckedChange = { scope.launch { prefsRepository.setAlphabetOnBothSides(it) } },
-            )
-            SettingsToggle(
-                title = stringResource(R.string.settings_show_alphabet_home),
-                subtitle = stringResource(R.string.settings_show_alphabet_home_desc),
-                checked = homePrefs.showAlphabetOnHome,
-                onCheckedChange = { scope.launch { prefsRepository.setShowAlphabetOnHome(it) } },
-            )
-            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
-                val posRounded = alphabetPosSlider.roundToInt()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_alphabet_position),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        text = "$posRounded%",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.settings_alphabet_position_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Slider(
-                    value = alphabetPosSlider,
-                    onValueChange = { alphabetPosSlider = it },
-                    onValueChangeFinished = {
-                        scope.launch {
-                            prefsRepository.setAlphabetRailPositionPercent(alphabetPosSlider.roundToInt())
-                        }
-                    },
-                    valueRange = 0f..100f,
-                    steps = 19,
-                )
-            }
-            SettingsToggle(
-                title = stringResource(R.string.settings_media_widget),
-                subtitle = stringResource(R.string.settings_media_widget_desc),
-                checked = homePrefs.showMediaWidget,
-                onCheckedChange = { scope.launch { prefsRepository.setShowMediaWidget(it) } },
-            )
-            SettingsAction(
-                title = stringResource(R.string.settings_bottom_bar),
-                subtitle = when (selectedBottomBarMode) {
-                    BottomBarMode.NONE -> stringResource(R.string.bottom_bar_off)
-                    BottomBarMode.SEARCH -> stringResource(R.string.bottom_bar_search)
-                    BottomBarMode.GEMINI -> stringResource(R.string.bottom_bar_gemini)
-                },
-                onClick = { showBottomBarDialog = true },
-            )
-            SettingsAction(
-                title = stringResource(R.string.settings_web_search_engine),
-                subtitle = selectedWebSearchEngine.label,
-                onClick = { showSearchEngineDialog = true },
-            )
-            SettingsToggle(
-                title = stringResource(R.string.settings_search_contacts),
-                subtitle = stringResource(
-                    if (homePrefs.searchContacts && !isContactsGranted) {
-                        R.string.settings_search_contacts_needs_permission
+            SettingsTopBar(
+                title = stringResource(selectedCategory?.titleRes ?: R.string.settings),
+                onBack = {
+                    if (selectedCategory != null) {
+                        selectedCategory = null
                     } else {
-                        R.string.settings_search_contacts_desc
-                    }
-                ),
-                checked = homePrefs.searchContacts && isContactsGranted,
-                onCheckedChange = { enabled ->
-                    if (enabled && !isContactsGranted) {
-                        contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS)
-                    } else {
-                        scope.launch { prefsRepository.setSearchContacts(enabled) }
+                        onBack()
                     }
                 },
+                modifier = Modifier.padding(start = 12.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
             )
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-            SectionHeader(stringResource(R.string.settings_section_notifications))
-            SettingsToggle(
-                title = stringResource(R.string.settings_notif_badges),
-                subtitle = stringResource(R.string.settings_notif_badges_desc),
-                checked = homePrefs.showNotificationPreviews,
-                onCheckedChange = { scope.launch { prefsRepository.setShowNotificationPreviews(it) } },
-            )
-            Column(modifier = Modifier.padding(top = 12.dp, bottom = 2.dp, start = 4.dp, end = 4.dp)) {
-                Text(
-                    text = stringResource(R.string.settings_inline_notif_where),
-                    style = MaterialTheme.typography.bodyLarge,
-                )
-                Text(
-                    text = stringResource(R.string.settings_inline_notif_where_desc),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            SettingsToggle(
-                title = stringResource(R.string.settings_inline_notif_favorites),
-                subtitle = stringResource(R.string.settings_inline_notif_favorites_desc),
-                checked = homePrefs.inlineNotificationsFavorites,
-                onCheckedChange = { scope.launch { prefsRepository.setInlineNotificationsFavorites(it) } },
-            )
-            SettingsToggle(
-                title = stringResource(R.string.settings_inline_notif_folders),
-                subtitle = stringResource(R.string.settings_inline_notif_folders_desc),
-                checked = homePrefs.inlineNotificationsFolders,
-                onCheckedChange = { scope.launch { prefsRepository.setInlineNotificationsFolders(it) } },
-            )
-            SettingsToggle(
-                title = stringResource(R.string.settings_inline_notif_app_list),
-                subtitle = stringResource(R.string.settings_inline_notif_app_list_desc),
-                checked = homePrefs.inlineNotificationsAppList,
-                onCheckedChange = { scope.launch { prefsRepository.setInlineNotificationsAppList(it) } },
-            )
-            val hasHubChip = homePrefs.showQuickChips &&
-                homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) }
-            val needsNotifAccess = homePrefs.showMediaWidget || homePrefs.showNotificationPreviews ||
-                hasHubChip || homePrefs.anyInlineNotifications
-            if (needsNotifAccess && !isNotifAccessEnabled) {
-                SettingsAction(
-                    title = stringResource(R.string.settings_enable_notif_access),
-                    subtitle = stringResource(R.string.settings_enable_notif_access_hub_desc),
-                    onClick = { MediaNotificationListener.openSettings(context) },
-                )
-            }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-            SectionHeader(stringResource(R.string.settings_section_home_widgets))
-            SettingsToggle(
-                title = stringResource(R.string.settings_show_home_widgets),
-                subtitle = stringResource(R.string.settings_show_home_widgets_desc),
-                checked = homePrefs.showHomeWidgets,
-                onCheckedChange = { scope.launch { prefsRepository.setShowHomeWidgets(it) } },
-            )
-            val carouselHeightPreset = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight)
-            val carouselHeightLabel = stringResource(widgetHeightLabelRes(carouselHeightPreset))
-            SettingsAction(
-                title = stringResource(R.string.settings_widget_carousel),
-                subtitle = if (homePrefs.homeWidgets.isEmpty()) {
-                    stringResource(R.string.settings_widget_carousel_empty)
-                } else {
-                    pluralStringResource(
-                        R.plurals.settings_widget_carousel_summary,
-                        homePrefs.homeWidgets.size,
-                        homePrefs.homeWidgets.size,
-                        carouselHeightLabel,
-                    )
-                },
-                onClick = { showEditWidgets = true },
-            )
-            SettingsAction(
-                title = stringResource(R.string.settings_quick_chips_title),
-                subtitle = if (!homePrefs.showQuickChips) {
-                    stringResource(R.string.settings_off)
-                } else {
-                    pluralStringResource(
-                        R.plurals.settings_quick_chips_on_summary,
-                        homePrefs.quickChips.size,
-                        homePrefs.quickChips.size,
-                    )
-                },
-                onClick = { showEditQuickChips = true },
-            )
-            SettingsAction(
-                title = stringResource(R.string.settings_calendar_access),
-                subtitle = stringResource(
-                    if (isCalendarGranted) R.string.settings_calendar_granted else R.string.settings_calendar_not_granted
-                ),
-                onClick = {
-                    if (!isCalendarGranted) {
-                        calendarPermLauncher.launch(Manifest.permission.READ_CALENDAR)
-                    }
-                },
-            )
-            SettingsAction(
-                title = stringResource(R.string.settings_icon_pack),
-                subtitle = selectedPackLabel,
-                onClick = { showIconPackDialog = true },
-            )
-            SettingsAction(
-                title = stringResource(R.string.settings_clock_style),
-                subtitle = stringResource(selectedClockStyle.labelRes),
-                onClick = { showClockStyleDialog = true },
-            )
-            SettingsAction(
-                title = stringResource(R.string.settings_clock_format),
-                subtitle = stringResource(ClockFormat.fromId(homePrefs.clockFormat).labelRes),
-                onClick = { showClockFormatDialog = true },
-            )
-            SettingsAction(
-                title = stringResource(R.string.settings_clock_font),
-                subtitle = selectedClockFontLabel,
-                onClick = { showClockFontDialog = true },
-            )
-
-            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_text_size),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        text = "${(textScaleSlider * 100).roundToInt()}%",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Slider(
-                    value = textScaleSlider,
-                    onValueChange = { textScaleSlider = it },
-                    onValueChangeFinished = {
-                        scope.launch {
-                            prefsRepository.setTextSizeScale((textScaleSlider * 100).roundToInt())
-                        }
-                    },
-                    valueRange = MIN_TEXT_SCALE_PERCENT / 100f..MAX_TEXT_SCALE_PERCENT / 100f,
-                    steps = (MAX_TEXT_SCALE_PERCENT - MIN_TEXT_SCALE_PERCENT) / 5 - 1,
-                )
-            }
-
-            SettingsToggle(
-                title = stringResource(R.string.settings_separate_text_sizes),
-                subtitle = stringResource(R.string.settings_separate_text_sizes_desc),
-                checked = homePrefs.separateTextSizes,
-                onCheckedChange = { scope.launch { prefsRepository.setSeparateTextSizes(it) } },
-            )
-            if (homePrefs.separateTextSizes) {
-                TextSizeSpSlider(
-                    title = stringResource(R.string.settings_home_text_size),
-                    value = homeTextSpSlider,
-                    onValueChange = { homeTextSpSlider = it },
-                    onValueChangeFinished = {
-                        scope.launch { prefsRepository.setHomeTextSizeSp(homeTextSpSlider.roundToInt()) }
-                    },
-                )
-                TextSizeSpSlider(
-                    title = stringResource(R.string.settings_drawer_text_size),
-                    value = drawerTextSpSlider,
-                    onValueChange = { drawerTextSpSlider = it },
-                    onValueChangeFinished = {
-                        scope.launch { prefsRepository.setDrawerTextSizeSp(drawerTextSpSlider.roundToInt()) }
-                    },
-                )
-            }
-
-            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
-                val dimRounded = wallpaperDimSlider.roundToInt()
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(R.string.settings_wallpaper_dim),
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        text = if (dimRounded == 0) stringResource(R.string.settings_off) else "$dimRounded%",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                Text(
-                    text = stringResource(R.string.settings_wallpaper_dim_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Slider(
-                    value = wallpaperDimSlider,
-                    onValueChange = { wallpaperDimSlider = it },
-                    onValueChangeFinished = {
-                        scope.launch {
-                            prefsRepository.setWallpaperDimPercent(wallpaperDimSlider.roundToInt())
-                        }
-                    },
-                    valueRange = 0f..70f,
-                    steps = 13,
-                )
-            }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-            SectionHeader(stringResource(R.string.settings_section_gestures))
-            SettingsAction(
-                title = stringResource(R.string.settings_swipe_right),
-                subtitle = formatSwipeSubtitle(resolvedSwipeRight),
-                onClick = { editingSwipeDirection = HorizontalSwipeDirection.RIGHT },
-            )
-            SettingsAction(
-                title = stringResource(R.string.settings_swipe_left),
-                subtitle = formatSwipeSubtitle(resolvedSwipeLeft),
-                onClick = { editingSwipeDirection = HorizontalSwipeDirection.LEFT },
-            )
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                SettingsToggle(
-                    title = stringResource(R.string.settings_double_tap_lock),
-                    subtitle = stringResource(R.string.settings_double_tap_lock_desc),
-                    checked = homePrefs.doubleTapToLock,
-                    onCheckedChange = { enabled ->
-                        scope.launch { prefsRepository.setDoubleTapToLock(enabled) }
-                        if (enabled && !isAccessibilityEnabled) {
-                            showAccessibilityDisclosure = true
-                        }
-                    },
-                )
-                if (homePrefs.doubleTapToLock && !isAccessibilityEnabled) {
-                    SettingsAction(
-                        title = stringResource(R.string.settings_enable_accessibility),
-                        subtitle = stringResource(R.string.settings_enable_accessibility_desc),
-                        onClick = { showAccessibilityDisclosure = true },
-                    )
-                }
-            }
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-            SectionHeader(stringResource(R.string.settings_section_backup))
-            SettingsAction(
-                title = stringResource(R.string.settings_backup_export),
-                subtitle = stringResource(R.string.settings_backup_export_desc),
-                onClick = { showExportBackup = true },
-            )
-            SettingsAction(
-                title = stringResource(R.string.settings_backup_import),
-                subtitle = stringResource(R.string.settings_backup_import_desc),
-                // Some file managers label .json files as plain text or binary.
-                onClick = {
-                    importLauncher.launch(
-                        arrayOf("application/json", "text/plain", "application/octet-stream"),
-                    )
-                },
-            )
-
-            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
-            SectionHeader(stringResource(R.string.settings_section_system))
-            SettingsAction(
-                title = stringResource(R.string.settings_refresh_apps),
-                subtitle = stringResource(R.string.settings_refresh_apps_desc),
-                onClick = {
-                    scope.launch {
-                        val count = viewModel.refreshAppsAndClearIconCache()
-                        context.showToast(resources.getString(R.string.toast_apps_refreshed, count))
-                    }
-                },
-            )
-            SettingsAction(
-                title = stringResource(R.string.settings_default_launcher),
-                subtitle = stringResource(R.string.settings_default_launcher_desc),
-                onClick = { context.openDefaultLauncherSettings() },
-            )
-            SettingsAction(
-                title = stringResource(R.string.settings_language),
-                subtitle = selectedLanguageLabel,
-                onClick = { showLanguageDialog = true },
-            )
-
-            val appVersion = remember(context) {
-                runCatching {
-                    context.packageManager.getPackageInfo(context.packageName, 0).versionName
-                }.getOrNull().orEmpty().ifBlank { "1.0.0" }
-            }
-            Spacer(modifier = Modifier.height(28.dp))
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            )
-            Spacer(modifier = Modifier.height(20.dp))
-            Column(
+            AnimatedContent(
+                targetState = selectedCategory,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 12.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    text = stringResource(
-                        R.string.settings_footer_version,
-                        stringResource(R.string.app_name),
-                        appVersion,
-                    ),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(R.string.settings_footer_license),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
-                    textAlign = TextAlign.Center,
-                )
-                Text(
-                    text = stringResource(R.string.settings_footer_repo),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
+                    .weight(1f)
+                    .fillMaxWidth(),
+                transitionSpec = {
+                    val enteringSubScreen = initialState == null && targetState != null
+                    val offsetSpec = tween<IntOffset>(durationMillis = 200)
+                    val fadeSpec = tween<Float>(durationMillis = 200)
+                    if (enteringSubScreen) {
+                        (slideInHorizontally(offsetSpec) { it / 4 } + fadeIn(fadeSpec)) togetherWith
+                            (slideOutHorizontally(offsetSpec) { -it / 4 } + fadeOut(fadeSpec))
+                    } else {
+                        (slideInHorizontally(offsetSpec) { -it / 4 } + fadeIn(fadeSpec)) togetherWith
+                            (slideOutHorizontally(offsetSpec) { it / 4 } + fadeOut(fadeSpec))
+                    }
+                },
+                label = "settings_category",
+            ) { category ->
+                Column(
                     modifier = Modifier
-                        .clickable {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse("https://github.com/bonfiglioalessio/openLauncher"),
-                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                ) {
+                    when (category) {
+                        null -> SettingsHubContent(
+                            notifAccessMissing = notifAccessMissing,
+                            accessibilityMissing = accessibilityMissing,
+                            contactsPermissionMissing = contactsPermissionMissing,
+                            onSelectCategory = { selectedCategory = it },
+                        )
+
+                        SettingsCategory.APPEARANCE -> AppearanceSettingsContent(
+                            homePrefs = homePrefs,
+                            themeMode = themeMode,
+                            selectedPackLabel = selectedPackLabel,
+                            selectedClockStyle = selectedClockStyle,
+                            selectedClockFontLabel = selectedClockFontLabel,
+                            selectedClockFormat = selectedClockFormat,
+                            onOpenThemeDialog = { showThemeDialog = true },
+                            onOpenIconPackDialog = { showIconPackDialog = true },
+                            onOpenClockDialog = { showClockDialog = true },
+                            onTextScaleChangeFinished = { percent ->
+                                scope.launch { prefsRepository.setTextSizeScale(percent) }
+                            },
+                            onSeparateTextSizesChange = { enabled ->
+                                scope.launch { prefsRepository.setSeparateTextSizes(enabled) }
+                            },
+                            onHomeTextSpChangeFinished = { sp ->
+                                scope.launch { prefsRepository.setHomeTextSizeSp(sp) }
+                            },
+                            onDrawerTextSpChangeFinished = { sp ->
+                                scope.launch { prefsRepository.setDrawerTextSizeSp(sp) }
+                            },
+                            onWallpaperDimChangeFinished = { percent ->
+                                scope.launch { prefsRepository.setWallpaperDimPercent(percent) }
+                            },
+                            onHideStatusBarChange = { enabled ->
+                                scope.launch { prefsRepository.setHideStatusBar(enabled) }
+                            },
+                            onHideNavBarChange = { enabled ->
+                                scope.launch { prefsRepository.setHideNavBar(enabled) }
+                            },
+                        )
+
+                        SettingsCategory.HOME -> HomeSettingsContent(
+                            homePrefs = homePrefs,
+                            homeItemsCount = favorites.size + folders.size + homeShortcuts.size,
+                            notifAccessMissing = notifAccessMissing,
+                            isCalendarGranted = isCalendarGranted,
+                            onOpenEditFavorites = { showEditFavorites = true },
+                            onOpenFavoritesDisplayModeDialog = { showFavoritesDisplayModeDialog = true },
+                            onShowHomeWidgetsChange = { enabled ->
+                                scope.launch { prefsRepository.setShowHomeWidgets(enabled) }
+                            },
+                            onOpenEditWidgets = { showEditWidgets = true },
+                            onOpenEditQuickChips = { showEditQuickChips = true },
+                            onShowMediaWidgetChange = { enabled ->
+                                scope.launch { prefsRepository.setShowMediaWidget(enabled) }
+                            },
+                            onRequestCalendarAccess = {
+                                calendarPermLauncher.launch(Manifest.permission.READ_CALENDAR)
+                            },
+                            onOpenNotifAccess = { MediaNotificationListener.openSettings(context) },
+                            onShowNotificationPreviewsChange = { enabled ->
+                                scope.launch { prefsRepository.setShowNotificationPreviews(enabled) }
+                            },
+                            onOpenInlineNotificationsDialog = {
+                                showInlineNotificationsDialog = true
+                            },
+                        )
+
+                        SettingsCategory.NAVIGATION_AND_SEARCH -> NavigationAndSearchSettingsContent(
+                            homePrefs = homePrefs,
+                            selectedBottomBarMode = selectedBottomBarMode,
+                            selectedWebSearchEngine = selectedWebSearchEngine,
+                            isContactsGranted = isContactsGranted,
+                            swipeRightSubtitle = formatSwipeSubtitle(resolvedSwipeRight),
+                            swipeLeftSubtitle = formatSwipeSubtitle(resolvedSwipeLeft),
+                            isAccessibilityEnabled = isAccessibilityEnabled,
+                            hiddenAppsCount = hiddenApps.size,
+                            onOpenBottomBarDialog = { showBottomBarDialog = true },
+                            onOpenSearchEngineDialog = { showSearchEngineDialog = true },
+                            onSearchContactsChange = { enabled ->
+                                if (enabled && !isContactsGranted) {
+                                    contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS)
+                                } else {
+                                    scope.launch { prefsRepository.setSearchContacts(enabled) }
+                                }
+                            },
+                            onEditSwipeRight = { editingSwipeDirection = HorizontalSwipeDirection.RIGHT },
+                            onEditSwipeLeft = { editingSwipeDirection = HorizontalSwipeDirection.LEFT },
+                            onDoubleTapToLockChange = { enabled ->
+                                scope.launch { prefsRepository.setDoubleTapToLock(enabled) }
+                                if (enabled && !isAccessibilityEnabled) {
+                                    showAccessibilityDisclosure = true
+                                }
+                            },
+                            onOpenAccessibilityDisclosure = { showAccessibilityDisclosure = true },
+                            onOpenHiddenApps = { showHiddenApps = true },
+                            onLeftHandModeChange = { enabled ->
+                                scope.launch { prefsRepository.setLeftHandMode(enabled) }
+                            },
+                            onAlphabetOnBothSidesChange = { enabled ->
+                                scope.launch { prefsRepository.setAlphabetOnBothSides(enabled) }
+                            },
+                            onShowAlphabetOnHomeChange = { enabled ->
+                                scope.launch { prefsRepository.setShowAlphabetOnHome(enabled) }
+                            },
+                            onAlphabetPosChangeFinished = { percent ->
+                                scope.launch { prefsRepository.setAlphabetRailPositionPercent(percent) }
+                            },
+                        )
+
+                        SettingsCategory.SYSTEM_AND_BACKUP -> SystemAndBackupSettingsContent(
+                            selectedLanguageLabel = selectedLanguageLabel,
+                            onExportBackup = { showExportBackup = true },
+                            onImportBackup = {
+                                // Some file managers label .json files as plain text or binary.
+                                importLauncher.launch(
+                                    arrayOf("application/json", "text/plain", "application/octet-stream"),
                                 )
-                            }
-                        }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                )
-                Text(
-                    text = stringResource(R.string.settings_footer_privacy),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier
-                        .clickable {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(
-                                        Intent.ACTION_VIEW,
-                                        Uri.parse("https://bonfiglioalessio.github.io/openLauncher/privacy-policy.html"),
-                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                                )
-                            }
-                        }
-                        .padding(horizontal = 8.dp, vertical = 4.dp),
-                )
+                            },
+                            onRefreshApps = {
+                                scope.launch {
+                                    val count = viewModel.refreshAppsAndClearIconCache()
+                                    context.showToast(resources.getString(R.string.toast_apps_refreshed, count))
+                                }
+                            },
+                            onOpenDefaultLauncher = { context.openDefaultLauncherSettings() },
+                            onOpenLanguageDialog = { showLanguageDialog = true },
+                        )
+                    }
+                }
             }
         }
     }
@@ -1062,39 +701,21 @@ fun SettingsScreen(
         )
     }
 
-    if (showClockStyleDialog) {
-        ClockStylePickerSheet(
-            selectedStyleId = homePrefs.clockStyle,
-            currentClockFontSpec = currentClockFontSpec,
-            clockFontPreset = homePrefs.clockFontPreset,
-            clockFontCustomName = homePrefs.clockFontCustomName,
-            onSelect = { style ->
-                scope.launch { prefsRepository.setClockStyle(style.id) }
-                showClockStyleDialog = false
-            },
-            onDismiss = { showClockStyleDialog = false },
-        )
-    }
-
-    if (showClockFormatDialog) {
-        ClockFormatPickerSheet(
-            selectedFormatId = homePrefs.clockFormat,
-            onSelect = { format ->
-                scope.launch { prefsRepository.setClockFormat(format.id) }
-                showClockFormatDialog = false
-            },
-            onDismiss = { showClockFormatDialog = false },
-        )
-    }
-
-    if (showClockFontDialog) {
-        ClockFontPickerSheet(
+    if (showClockDialog) {
+        ClockSettingsSheet(
+            selectedStyle = selectedClockStyle,
+            selectedFormat = selectedClockFormat,
             selectedPresetId = homePrefs.clockFontPreset,
+            currentClockFontSpec = currentClockFontSpec,
             customFontName = homePrefs.clockFontCustomName,
-            selectedClockStyle = selectedClockStyle,
+            onSelectStyle = { style ->
+                scope.launch { prefsRepository.setClockStyle(style.id) }
+            },
+            onSelectFormat = { format ->
+                scope.launch { prefsRepository.setClockFormat(format.id) }
+            },
             onSelectPreset = { preset ->
                 scope.launch { prefsRepository.setClockFont(preset.id) }
-                showClockFontDialog = false
             },
             onSelectCustom = {
                 scope.launch {
@@ -1103,14 +724,31 @@ fun SettingsScreen(
                         homePrefs.clockFontCustomName,
                     )
                 }
-                showClockFontDialog = false
             },
             onImportFont = {
                 fontPickerLauncher.launch(
                     arrayOf("font/*", "application/octet-stream", "*/*"),
                 )
             },
-            onDismiss = { showClockFontDialog = false },
+            onDismiss = { showClockDialog = false },
+        )
+    }
+
+    if (showInlineNotificationsDialog) {
+        InlineNotificationsSheet(
+            favorites = homePrefs.inlineNotificationsFavorites,
+            folders = homePrefs.inlineNotificationsFolders,
+            appList = homePrefs.inlineNotificationsAppList,
+            onFavoritesChange = { enabled ->
+                scope.launch { prefsRepository.setInlineNotificationsFavorites(enabled) }
+            },
+            onFoldersChange = { enabled ->
+                scope.launch { prefsRepository.setInlineNotificationsFolders(enabled) }
+            },
+            onAppListChange = { enabled ->
+                scope.launch { prefsRepository.setInlineNotificationsAppList(enabled) }
+            },
+            onDismiss = { showInlineNotificationsDialog = false },
         )
     }
 

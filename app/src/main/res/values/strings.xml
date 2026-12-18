@@ -106,7 +106,7 @@
     <string name="change_icon_outline">Outline</string>
     <string name="change_icon_search_hint">Search icons</string>
     <string name="hidden_app_label">Hidden</string>
-    <string name="settings_section_drawer">Drawer</string>
+    <string name="settings_section_drawer">App list &amp; Alphabet</string>
     <string name="settings_hidden_apps">Hidden apps</string>
     <string name="settings_hidden_apps_none">None. Long-press an app to hide it</string>
     <plurals name="settings_hidden_apps_count">
@@ -429,4 +429,19 @@
     <string name="shortcut_unavailable">This shortcut isn\'t available</string>
     <string name="shortcut_pin_title">Add shortcut to Home?</string>
     <string name="shortcut_pin_from_app">From %1$s</string>
+
+    <!-- Settings categories and subsections -->
+    <string name="settings_category_home">Home &amp; Notifications</string>
+    <string name="settings_category_navigation_search">Navigation &amp; Search</string>
+    <string name="settings_category_system_backup">System &amp; Backup</string>
+    <string name="settings_category_appearance_desc">Theme, icon pack, clock, text size, display</string>
+    <string name="settings_category_home_desc">Favorites, widgets, quick chips, media, notifications</string>
+    <string name="settings_category_navigation_search_desc">Search, gestures, hidden apps, alphabet rail</string>
+    <string name="settings_category_system_backup_desc">Export, import, refresh apps, default launcher, language</string>
+    <string name="settings_subsection_style">Style</string>
+    <string name="settings_clock_title">Clock</string>
+    <string name="settings_inline_notif_title">Inline notifications</string>
+    <string name="settings_subsection_text">Text</string>
+    <string name="settings_subsection_screen">Display</string>
+    <string name="settings_subsection_search">Search</string>
 </resources>

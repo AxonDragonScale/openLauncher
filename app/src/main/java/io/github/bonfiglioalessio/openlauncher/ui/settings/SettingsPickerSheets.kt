@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.settings
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -139,94 +141,14 @@ internal fun IconPackPickerSheet(
 }
 
 @Composable
-internal fun ClockStylePickerSheet(
-    selectedStyleId: String,
-    currentClockFontSpec: ClockFontSpec,
-    clockFontPreset: String,
-    clockFontCustomName: String?,
-    onSelect: (ClockStyle) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    NiagaraBottomSheet(onDismiss = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 6.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_clock_style),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = SheetInk,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            ClockStyle.entries.forEach { style ->
-                PickerOptionRow(
-                    title = stringResource(style.labelRes),
-                    subtitle = stringResource(style.subtitleRes),
-                    selected = selectedStyleId == style.id,
-                    trailingContent = {
-                        ClockTimeText(
-                            hours = "12",
-                            minutes = "39",
-                            fontSpec = currentClockFontSpec,
-                            style = style,
-                            scale = 0.36f,
-                            clockFontPreset = clockFontPreset,
-                            clockFontCustomName = clockFontCustomName,
-                        )
-                    },
-                    onClick = { onSelect(style) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ClockFormatPickerSheet(
-    selectedFormatId: String,
-    onSelect: (ClockFormat) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val context = LocalContext.current
-    NiagaraBottomSheet(onDismiss = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 22.dp, vertical = 6.dp)
-                .verticalScroll(rememberScrollState()),
-        ) {
-            Text(
-                text = stringResource(R.string.settings_clock_format),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = SheetInk,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            ClockFormat.entries.forEach { format ->
-                val example = if (format.is24Hour(context)) "13:45" else "1:45"
-                PickerOptionRow(
-                    title = stringResource(format.labelRes),
-                    subtitle = if (format == ClockFormat.SYSTEM) {
-                        stringResource(R.string.clock_format_system_desc, example)
-                    } else {
-                        example
-                    },
-                    selected = selectedFormatId == format.id,
-                    onClick = { onSelect(format) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun ClockFontPickerSheet(
+internal fun ClockSettingsSheet(
+    selectedStyle: ClockStyle,
+    selectedFormat: ClockFormat,
     selectedPresetId: String,
+    currentClockFontSpec: ClockFontSpec,
     customFontName: String?,
-    selectedClockStyle: ClockStyle,
+    onSelectStyle: (ClockStyle) -> Unit,
+    onSelectFormat: (ClockFormat) -> Unit,
     onSelectPreset: (ClockFontPreset) -> Unit,
     onSelectCustom: () -> Unit,
     onImportFont: () -> Unit,
@@ -244,12 +166,58 @@ internal fun ClockFontPickerSheet(
                 .verticalScroll(rememberScrollState()),
         ) {
             Text(
-                text = stringResource(R.string.settings_clock_font),
+                text = stringResource(R.string.settings_clock_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = SheetInk,
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                ClockTimeText(
+                    hours = if (selectedFormat.is24Hour(context)) "13" else "1",
+                    minutes = "45",
+                    fontSpec = currentClockFontSpec,
+                    style = selectedStyle,
+                    scale = 0.72f,
+                    clockFontPreset = selectedPresetId,
+                    clockFontCustomName = customFontName,
+                )
+            }
+
+            HorizontalDivider(
+                color = SheetInk.copy(alpha = 0.10f),
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            SheetSectionHeader(stringResource(R.string.settings_clock_style))
+            ClockStyle.entries.forEach { style ->
+                PickerOptionRow(
+                    title = stringResource(style.labelRes),
+                    subtitle = stringResource(style.subtitleRes),
+                    selected = selectedStyle == style,
+                    trailingContent = {
+                        ClockTimeText(
+                            hours = "12",
+                            minutes = "39",
+                            fontSpec = currentClockFontSpec,
+                            style = style,
+                            scale = 0.36f,
+                            clockFontPreset = selectedPresetId,
+                            clockFontCustomName = customFontName,
+                        )
+                    },
+                    onClick = { onSelectStyle(style) },
+                )
+            }
+
+            HorizontalDivider(
+                color = SheetInk.copy(alpha = 0.10f),
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            SheetSectionHeader(stringResource(R.string.settings_clock_font))
             ClockFontPreset.entries
                 .filterNot { it == ClockFontPreset.CUSTOM }
                 .forEach { preset ->
@@ -264,7 +232,7 @@ internal fun ClockFontPickerSheet(
                                 hours = "12",
                                 minutes = "39",
                                 fontSpec = previewSpec,
-                                style = selectedClockStyle,
+                                style = selectedStyle,
                                 scale = 0.36f,
                                 clockFontPreset = preset.id,
                             )
@@ -287,7 +255,7 @@ internal fun ClockFontPickerSheet(
                             hours = "12",
                             minutes = "39",
                             fontSpec = customPreviewSpec,
-                            style = selectedClockStyle,
+                            style = selectedStyle,
                             scale = 0.36f,
                             clockFontPreset = ClockFontPreset.CUSTOM.id,
                             clockFontCustomName = customFontName,
@@ -296,10 +264,6 @@ internal fun ClockFontPickerSheet(
                     onClick = onSelectCustom,
                 )
             }
-            HorizontalDivider(
-                color = SheetInk.copy(alpha = 0.10f),
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
             Text(
                 text = stringResource(R.string.clock_font_import),
                 style = MaterialTheme.typography.bodyLarge,
@@ -309,6 +273,77 @@ internal fun ClockFontPickerSheet(
                     .fillMaxWidth()
                     .clickable(onClick = onImportFont)
                     .padding(vertical = 12.dp, horizontal = 4.dp),
+            )
+
+            HorizontalDivider(
+                color = SheetInk.copy(alpha = 0.10f),
+                modifier = Modifier.padding(vertical = 8.dp),
+            )
+            SheetSectionHeader(stringResource(R.string.settings_clock_format))
+            ClockFormat.entries.forEach { format ->
+                val example = if (format.is24Hour(context)) "13:45" else "1:45"
+                PickerOptionRow(
+                    title = stringResource(format.labelRes),
+                    subtitle = if (format == ClockFormat.SYSTEM) {
+                        stringResource(R.string.clock_format_system_desc, example)
+                    } else {
+                        example
+                    },
+                    selected = selectedFormat == format,
+                    onClick = { onSelectFormat(format) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun InlineNotificationsSheet(
+    favorites: Boolean,
+    folders: Boolean,
+    appList: Boolean,
+    onFavoritesChange: (Boolean) -> Unit,
+    onFoldersChange: (Boolean) -> Unit,
+    onAppListChange: (Boolean) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_inline_notif_where),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.settings_inline_notif_where_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = SheetInk.copy(alpha = 0.62f),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            SheetToggleRow(
+                title = stringResource(R.string.settings_inline_notif_favorites),
+                subtitle = stringResource(R.string.settings_inline_notif_favorites_desc),
+                checked = favorites,
+                onCheckedChange = onFavoritesChange,
+            )
+            SheetToggleRow(
+                title = stringResource(R.string.settings_inline_notif_folders),
+                subtitle = stringResource(R.string.settings_inline_notif_folders_desc),
+                checked = folders,
+                onCheckedChange = onFoldersChange,
+            )
+            SheetToggleRow(
+                title = stringResource(R.string.settings_inline_notif_app_list),
+                subtitle = stringResource(R.string.settings_inline_notif_app_list_desc),
+                checked = appList,
+                onCheckedChange = onAppListChange,
             )
         }
     }

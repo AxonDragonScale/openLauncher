@@ -106,7 +106,7 @@
     <string name="change_icon_outline">Outline</string>
     <string name="change_icon_search_hint">Buscar iconos</string>
     <string name="hidden_app_label">Oculta</string>
-    <string name="settings_section_drawer">Cajón de apps</string>
+    <string name="settings_section_drawer">Lista de apps y alfabeto</string>
     <string name="settings_hidden_apps">Apps ocultas</string>
     <string name="settings_hidden_apps_none">Ninguna. Mantén pulsada una app para ocultarla</string>
     <plurals name="settings_hidden_apps_count">
@@ -436,4 +436,19 @@
     <string name="shortcut_unavailable">Este acceso directo no está disponible</string>
     <string name="shortcut_pin_title">¿Añadir el acceso directo a Inicio?</string>
     <string name="shortcut_pin_from_app">De %1$s</string>
+
+    <!-- Categorías y subsecciones de Ajustes -->
+    <string name="settings_category_home">Inicio y notificaciones</string>
+    <string name="settings_category_navigation_search">Navegación y búsqueda</string>
+    <string name="settings_category_system_backup">Sistema y copia</string>
+    <string name="settings_category_appearance_desc">Tema, iconos, reloj, tamaño de texto, pantalla</string>
+    <string name="settings_category_home_desc">Favoritos, widgets, chips rápidos, multimedia, notificaciones</string>
+    <string name="settings_category_navigation_search_desc">Búsqueda, gestos, apps ocultas, barra alfabética</string>
+    <string name="settings_category_system_backup_desc">Exportar, importar, actualizar apps, launcher predeterminado, idioma</string>
+    <string name="settings_subsection_style">Estilo</string>
+    <string name="settings_clock_title">Reloj</string>
+    <string name="settings_inline_notif_title">Notificaciones en línea</string>
+    <string name="settings_subsection_text">Texto</string>
+    <string name="settings_subsection_screen">Pantalla</string>
+    <string name="settings_subsection_search">Búsqueda</string>
 </resources>
