@@ -52,11 +52,18 @@ fun MediaPlayerWidget(
 ) {
     val cardShape = RoundedCornerShape(22.dp)
     Row(
+        // Whole card opens the app; the transport controls keep their own taps.
         modifier = modifier
             .fillMaxWidth()
             .clip(cardShape)
             .background(Color(0xCC16161A))
             .border(1.dp, Color.White.copy(alpha = 0.14f), cardShape)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = true, color = HomeTextColor.copy(alpha = 0.18f)),
+                onClickLabel = stringResource(R.string.media_open_app),
+                onClick = onOpenApp,
+            )
             .padding(all = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -66,14 +73,13 @@ fun MediaPlayerWidget(
                 .size(52.dp)
                 .clip(artShape)
                 .background(Color(0xCC1C1C20))
-                .border(0.75.dp, Color.White.copy(alpha = 0.14f), artShape)
-                .clickable(onClick = onOpenApp),
+                .border(0.75.dp, Color.White.copy(alpha = 0.14f), artShape),
             contentAlignment = Alignment.Center,
         ) {
             if (state.artwork != null) {
                 Image(
                     bitmap = state.artwork,
-                    contentDescription = state.title,
+                    contentDescription = null,
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.size(52.dp),
                 )
@@ -89,15 +95,7 @@ fun MediaPlayerWidget(
 
         Spacer(modifier = Modifier.width(12.dp))
 
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onOpenApp,
-                ),
-        ) {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = state.title,
                 style = MaterialTheme.typography.titleMedium.copy(

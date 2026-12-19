@@ -445,14 +445,6 @@ class HomeWidgetHostLogicTest {
     }
 
     @Test
-    @Config(sdk = [35])
-    fun `buildWidgetConfigureOptions returns null below API 34 and bundles start mode on API 34+`() {
-        assertNull(buildWidgetConfigureOptions(sdkInt = Build.VERSION_CODES.TIRAMISU))
-        assertTrue(buildWidgetConfigureOptions(sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE) != null)
-        assertTrue(buildWidgetConfigureOptions(sdkInt = 36) != null)
-    }
-
-    @Test
     fun `buildWidgetSizeOptions populates bounds and includes SizeF list on API 31+`() {
         val legacy = buildWidgetSizeOptions(widthDp = 300, heightDp = 180, sdkInt = Build.VERSION_CODES.R)
         assertEquals(

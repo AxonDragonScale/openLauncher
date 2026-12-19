@@ -27,6 +27,7 @@
     <string name="media_pause">Pausar</string>
     <string name="media_play">Reproducir</string>
     <string name="media_next">Siguiente</string>
+    <string name="media_open_app">Abrir la app multimedia</string>
 
     <string name="gemini_ask">Pregunta a Gemini</string>
     <string name="gemini_voice_cd">Voz de Gemini</string>

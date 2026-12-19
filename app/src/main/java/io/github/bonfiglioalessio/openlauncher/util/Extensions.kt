@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
+import android.annotation.SuppressLint
 import android.app.ActivityOptions
 import android.content.ComponentName
 import android.content.ContentUris
@@ -11,6 +12,7 @@ import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
 import android.provider.CalendarContract
@@ -124,29 +126,35 @@ fun Context.openDefaultLauncherSettings() {
 }
 
 /**
+ * Launch options for starting another app's PendingIntent or IntentSender from the foreground
+ * launcher. API 34+ blocks the start without this opt-in while `PendingIntent.send()` still
+ * returns normally.
+ */
+@SuppressLint("NewApi")
+internal fun pendingIntentStartOptions(sdkInt: Int = Build.VERSION.SDK_INT): Bundle? {
+    if (sdkInt < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
+    val options = ActivityOptions.makeBasic()
+    if (sdkInt >= Build.VERSION_CODES.BAKLAVA) {
+        options.setPendingIntentBackgroundActivityStartMode(
+            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE,
+        )
+    } else {
+        @Suppress("DEPRECATION")
+        options.setPendingIntentBackgroundActivityStartMode(
+            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
+        )
+    }
+    return options.toBundle()
+}
+
+/**
  * Starts a system-provided [IntentSender] (e.g. `LauncherApps.getPrivateSpaceSettingsIntent()`)
  * from the foreground launcher, opting in to the sender's activity-start privileges on API 34+.
  */
 fun Context.startSystemIntentSender(sender: IntentSender?): Boolean {
     if (sender == null) return false
     return try {
-        val options = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
-            ActivityOptions.makeBasic()
-                .setPendingIntentBackgroundActivityStartMode(
-                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE
-                )
-                .toBundle()
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            @Suppress("DEPRECATION")
-            ActivityOptions.makeBasic()
-                .setPendingIntentBackgroundActivityStartMode(
-                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
-                )
-                .toBundle()
-        } else {
-            null
-        }
-        startIntentSender(sender, null, 0, 0, 0, options)
+        startIntentSender(sender, null, 0, 0, 0, pendingIntentStartOptions())
         true
     } catch (_: Exception) {
         false

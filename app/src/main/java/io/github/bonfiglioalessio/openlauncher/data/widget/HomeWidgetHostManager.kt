@@ -1,8 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.data.widget
 
-import android.annotation.SuppressLint
 import android.app.Activity
-import android.app.ActivityOptions
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
@@ -47,6 +45,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.clampWidgetCornerRadiu
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.repository.ProfileKind
 import io.github.bonfiglioalessio.openlauncher.data.repository.resolveProfileKind
+import io.github.bonfiglioalessio.openlauncher.util.pendingIntentStartOptions
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -164,23 +163,6 @@ internal fun filterWidgetProviders(
 
 internal fun canStartAddWidget(hasPendingOp: Boolean, currentWidgetCount: Int): Boolean =
     !hasPendingOp && currentWidgetCount < MAX_HOME_WIDGETS
-
-@SuppressLint("NewApi")
-internal fun buildWidgetConfigureOptions(sdkInt: Int = Build.VERSION.SDK_INT): Bundle? {
-    if (sdkInt < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return null
-    val options = ActivityOptions.makeBasic()
-    if (sdkInt >= 36) {
-        options.setPendingIntentBackgroundActivityStartMode(
-            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE,
-        )
-    } else {
-        @Suppress("DEPRECATION")
-        options.setPendingIntentBackgroundActivityStartMode(
-            ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
-        )
-    }
-    return options.toBundle()
-}
 
 internal fun buildWidgetSizeOptions(
     widthDp: Int,
@@ -699,7 +681,7 @@ open class HomeWidgetHostManager @Inject constructor(
                 appWidgetId,
                 0,
                 REQUEST_CONFIGURE_WIDGET,
-                buildWidgetConfigureOptions(),
+                pendingIntentStartOptions(),
             )
             true
         }.getOrDefault(false)
