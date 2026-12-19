@@ -97,7 +97,7 @@ androidResources {
 }
 ```
 
-Use the base language code (`pt` for `values-pt-rBR`). Without this line, Gradle strips the translation from release builds even though debug builds show it.
+Match the folder's Android resource qualifier (`pt-rBR` for `values-pt-rBR`, `b+sr+Latn` for `values-b+sr+Latn`) — using only the base code `pt` causes `aapt2` to strip `values-pt-rBR` from release builds. Without this line, Gradle strips the translation from release builds even though debug builds show it.
 
 The fork also builds locally with `rain`, which packages every `values-*` folder and ignores `localeFilters`. Keep the Gradle entry anyway: the upstream author, CI and F-Droid ship with Gradle, so `rain` alone would hide the problem.
 
