@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.service
 
 import android.app.Notification
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -18,6 +19,7 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.buildHubNotific
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.notification.buildNotificationPreviews
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
+import io.github.bonfiglioalessio.openlauncher.util.sendPendingIntent
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -66,6 +68,9 @@ class MediaNotificationListener : NotificationListenerService() {
         NotificationPreviewStore.registerDismissHook { key ->
             runCatching { cancelNotification(key) }
         }
+        NotificationPreviewStore.registerOpenHook { context, key ->
+            openNotification(context, key)
+        }
         if (NotificationPreviewStore.shouldSyncLive) {
             scheduleSync(immediate = true)
         }
@@ -90,6 +95,7 @@ class MediaNotificationListener : NotificationListenerService() {
         localizedResourcesCache = null
         NotificationPreviewStore.registerRefreshHook(null)
         NotificationPreviewStore.registerDismissHook(null)
+        NotificationPreviewStore.registerOpenHook(null)
         NotificationPreviewStore.clear()
     }
 
@@ -97,8 +103,19 @@ class MediaNotificationListener : NotificationListenerService() {
         syncHandler.removeCallbacks(syncRunnable)
         appLabelCache.clear()
         localizedResourcesCache = null
+        NotificationPreviewStore.registerRefreshHook(null)
+        NotificationPreviewStore.registerDismissHook(null)
+        NotificationPreviewStore.registerOpenHook(null)
         syncThread.quitSafely()
         super.onDestroy()
+    }
+
+    private fun openNotification(context: Context, key: String): Boolean {
+        val notifications = runCatching { activeNotifications }
+            .getOrNull()
+            ?.toList()
+            .orEmpty()
+        return context.sendPendingIntent(resolveNotificationContentIntent(key, notifications))
     }
 
     private fun resolveAppLabel(pkg: String): String {
@@ -194,4 +211,17 @@ class MediaNotificationListener : NotificationListenerService() {
             }
         }
     }
+}
+
+/**
+ * Returns the live notification's fresh `contentIntent` for [key] (the key shown in the Hub or
+ * inline lists), or null when [key] is blank or the notification is no longer active. Callers
+ * send it immediately and never retain the PendingIntent.
+ */
+internal fun resolveNotificationContentIntent(
+    key: String,
+    notifications: List<StatusBarNotification>,
+): PendingIntent? {
+    if (key.isBlank()) return null
+    return notifications.firstOrNull { it.key == key }?.notification?.contentIntent
 }
