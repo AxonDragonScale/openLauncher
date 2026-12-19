@@ -249,11 +249,6 @@ object NotificationPreviewStore {
         openHook = hook
     }
 
-    /**
-     * Asks the connected listener to open the live notification for [key] on its own
-     * `contentIntent`, read fresh at tap time and never retained. Returns false when no listener
-     * is connected or the notification cannot be opened, so callers fall back to the app.
-     */
     fun openNotification(context: Context, key: String): Boolean {
         if (key.isBlank()) return false
         return openHook?.invoke(context, key) ?: false
