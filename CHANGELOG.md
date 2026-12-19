@@ -8,10 +8,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+---
+
+## [1.6.0] - 2026-12-19
+
 ### Added
 
-- **Brazilian Portuguese Localization**: Complete `values-pt-rBR` translation covering Home, the A–Z drawer, Search, Settings, Timeline, notifications, widgets, folders, backup/restore and app shortcuts, registered in `localeFilters` so it ships in release builds and appears in the in-app language picker.
-- **Alphabet Scroll on Both Sides** (#28): Added `Settings → Alphabet scroll on both sides` to keep A–Z edge scrolling active on both the left and right edges simultaneously so either thumb can open and scrub the app list; scrubbing shows and clears padding on the side being used, while single-hand settings and backups preserve the toggle state.
+- **Brazilian Portuguese Localization** (#37): Complete `values-pt-rBR` translation covering Home, the A–Z drawer, Search, Settings, Timeline, notifications, widgets, folders, backup/restore and app shortcuts, registered in `localeFilters` so it ships in release builds and appears in the in-app language picker.
+- **Alphabet Scroll on Both Sides** (#28): Added `Settings → Alphabet scroll on both sides` to keep A–Z edge scrolling active on both the left and right edges simultaneously so either thumb can open and scrub the app list; on Home only the preferred side renders visibly while the opposite edge stays an invisible touch zone, scrubbing shows and clears padding on the side being used, and single-hand settings and backups preserve the toggle state.
 - **Favorites Display Mode** (#27): Replaced the **Show app names** toggle under `Settings → Favorites` with a 3-option **Favorites display mode** selector (**Default**, **Icons only**, **Names only**), migrating existing preferences cleanly and including the setting in backups.
 
 ### Changed

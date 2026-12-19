@@ -1,0 +1,6 @@
+• Impostazioni riorganizzate in un hub a 4 categorie con pannello Orologio unificato
+• Traduzione completa in portoghese brasiliano (pt-BR)
+• Scorrimento alfabetico su entrambi i lati e modalità di visualizzazione Preferiti
+• Animazioni di apertura e chiusura app sull'icona (Android 11–16)
+• Raggio angoli uniforme per i widget e scorrimento Home unificato con protezione ai bordi
+• Fix tap sul widget media su Android 14+ e posizione scroll in Ricerca durante la digitazione
