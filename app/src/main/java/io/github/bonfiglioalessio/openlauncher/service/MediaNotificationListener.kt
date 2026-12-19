@@ -111,8 +111,7 @@ class MediaNotificationListener : NotificationListenerService() {
 
     private fun openNotification(context: Context, key: String): Boolean {
         val notifications = runCatching { activeNotifications }.getOrNull()?.toList().orEmpty()
-        val sbn = notifications.firstOrNull { it.key == key } ?: return false
-        val notification = sbn.notification
+        val notification = notifications.firstOrNull { it.key == key }?.notification ?: return false
         if (!context.sendPendingIntent(notification.contentIntent)) return false
         if (shouldCancelAfterOpen(notification)) {
             runCatching { cancelNotification(key) }
