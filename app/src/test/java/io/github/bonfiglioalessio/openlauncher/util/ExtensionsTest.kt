@@ -4,17 +4,29 @@ import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageInfo
 import android.content.pm.ResolveInfo
+import android.os.Build
 import android.os.Process
 import android.os.UserHandle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class ExtensionsTest {
+
+    @Test
+    @Config(sdk = [35])
+    fun `pendingIntentStartOptions returns null below API 34 and bundles the start mode on API 34+`() {
+        assertNull(pendingIntentStartOptions(sdkInt = Build.VERSION_CODES.TIRAMISU))
+        assertTrue(pendingIntentStartOptions(sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE) != null)
+        assertTrue(pendingIntentStartOptions(sdkInt = Build.VERSION_CODES.BAKLAVA) != null)
+    }
 
     @Test
     fun `uninstallApp attaches EXTRA_USER for target UserHandle`() {
