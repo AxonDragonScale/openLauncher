@@ -1,6 +1,8 @@
 package io.github.bonfiglioalessio.openlauncher.data.notification
 
+import android.app.Notification
 import android.content.Context
+import io.github.bonfiglioalessio.openlauncher.service.shouldCancelAfterOpen
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -46,5 +48,28 @@ class NotificationOpenLogicTest {
         } finally {
             NotificationPreviewStore.registerOpenHook(null)
         }
+    }
+
+    @Test
+    fun `shouldCancelAfterOpen dismisses only clearable auto-cancel notifications`() {
+        fun notification(flags: Int) = Notification().apply { this.flags = flags }
+
+        assertTrue(shouldCancelAfterOpen(notification(Notification.FLAG_AUTO_CANCEL)))
+        assertFalse(shouldCancelAfterOpen(notification(0)))
+        assertFalse(
+            shouldCancelAfterOpen(
+                notification(Notification.FLAG_AUTO_CANCEL or Notification.FLAG_NO_CLEAR),
+            ),
+        )
+        assertFalse(
+            shouldCancelAfterOpen(
+                notification(Notification.FLAG_AUTO_CANCEL or Notification.FLAG_ONGOING_EVENT),
+            ),
+        )
+        assertFalse(
+            shouldCancelAfterOpen(
+                notification(Notification.FLAG_AUTO_CANCEL or Notification.FLAG_FOREGROUND_SERVICE),
+            ),
+        )
     }
 }

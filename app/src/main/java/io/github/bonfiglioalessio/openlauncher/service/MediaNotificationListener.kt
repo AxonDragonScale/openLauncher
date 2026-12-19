@@ -111,8 +111,13 @@ class MediaNotificationListener : NotificationListenerService() {
 
     private fun openNotification(context: Context, key: String): Boolean {
         val notifications = runCatching { activeNotifications }.getOrNull()?.toList().orEmpty()
-        val contentIntent = notifications.firstOrNull { it.key == key }?.notification?.contentIntent
-        return context.sendPendingIntent(contentIntent)
+        val sbn = notifications.firstOrNull { it.key == key } ?: return false
+        val notification = sbn.notification
+        if (!context.sendPendingIntent(notification.contentIntent)) return false
+        if (shouldCancelAfterOpen(notification)) {
+            runCatching { cancelNotification(key) }
+        }
+        return true
     }
 
     private fun resolveAppLabel(pkg: String): String {
@@ -208,4 +213,17 @@ class MediaNotificationListener : NotificationListenerService() {
             }
         }
     }
+}
+
+/**
+ * Whether opening [notification] should also dismiss it, mirroring a SystemUI tap:
+ * only notifications the app marked auto-cancel and left clearable.
+ */
+internal fun shouldCancelAfterOpen(notification: Notification): Boolean {
+    val flags = notification.flags
+    if ((flags and Notification.FLAG_AUTO_CANCEL) == 0) return false
+    if ((flags and Notification.FLAG_NO_CLEAR) != 0) return false
+    if ((flags and Notification.FLAG_ONGOING_EVENT) != 0) return false
+    if ((flags and Notification.FLAG_FOREGROUND_SERVICE) != 0) return false
+    return true
 }
