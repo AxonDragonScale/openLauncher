@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Questions & Help (Q&A)
+    url: https://github.com/bonfiglioalessio/openLauncher/discussions/categories/q-a
+    about: Ask how a feature works, icon packs, backups, or setup questions.
+  - name: Ideas & Home Setups (Discussions)
+    url: https://github.com/bonfiglioalessio/openLauncher/discussions
+    about: Brainstorm broader ideas, vote on proposals, or share your Home screen setup.
