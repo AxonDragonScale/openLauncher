@@ -11,7 +11,7 @@ All contributions are reviewed before merging. Only repository maintainers can m
 - **Report bugs & edge cases**: Open a [Bug Report](.github/ISSUE_TEMPLATE/bug_report.md) with device model, Android version, and clear reproduction steps.
 - **Propose features**: Open a [Feature Request](.github/ISSUE_TEMPLATE/feature_request.md) describing the use case before starting large changes so we keep the launcher fast and focused.
 - **Add or refine translations**:
-  - Strings live in [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml) (English default) and [`app/src/main/res/values-it/strings.xml`](app/src/main/res/values-it/strings.xml) (Italian).
+  - Strings live in [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml) (English default), [`app/src/main/res/values-it/strings.xml`](app/src/main/res/values-it/strings.xml) (Italian), [`app/src/main/res/values-es/strings.xml`](app/src/main/res/values-es/strings.xml) (Spanish) and [`app/src/main/res/values-pt-rBR/strings.xml`](app/src/main/res/values-pt-rBR/strings.xml) (Brazilian Portuguese).
   - New language folders (`values-<lang>/strings.xml`) are very welcome! Follow the step-by-step [`translate-guide.md`](translate-guide.md), set `language_supported` to `true` in that file, and add the locale code to `androidResources.localeFilters` in [`app/build.gradle.kts`](app/build.gradle.kts) so Gradle packages it into release builds.
 - **Improve built-in Outline icon coverage**: Add clean vector mappings in [`BuiltInOutlineIcons.kt`](app/src/main/java/io/github/bonfiglioalessio/openlauncher/util/BuiltInOutlineIcons.kt).
 - **Submit code & UI improvements**: Fix bugs, add unit tests, or refine animations while preserving the project's architecture invariants below.
@@ -52,7 +52,7 @@ Please keep these core principles intact in every Pull Request:
    - Keep scrub/transition state reads inside `graphicsLayer { }` lambdas so gestures avoid unnecessary recompositions.
    - Do not wrap full-screen `LazyColumn` layers in `CompositingStrategy.Offscreen`.
    - Preserve Android system Back gesture compatibility along the edge.
-4. **Bilingual Strings**: Keep `res/values/strings.xml` (EN) and `res/values-it/strings.xml` (IT) in sync for any new user-facing text.
+4. **Localized Strings**: Keep `res/values/strings.xml` (EN), `res/values-it/strings.xml` (IT), `res/values-es/strings.xml` (ES) and `res/values-pt-rBR/strings.xml` (PT-BR) in sync for any new user-facing text.
 5. **Work Profile / Private Space & Room DB**: Scope app/favorite queries with `userSerialNumber` / `userHandleString`, and include an explicit Room `Migration` + Robolectric test for any schema change.
 
 ---
