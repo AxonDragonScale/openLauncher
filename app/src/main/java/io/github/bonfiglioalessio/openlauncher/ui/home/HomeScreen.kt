@@ -745,8 +745,8 @@ fun HomeScreen(
                 else -> 0.24f
             }
 
-            val startPad = if (homePrefs.showAlphabetOnHome && (homePrefs.leftHandMode || homePrefs.alphabetOnBothSides)) 40.dp else 24.dp
-            val endPad = if (homePrefs.showAlphabetOnHome && (!homePrefs.leftHandMode || homePrefs.alphabetOnBothSides)) 40.dp else 24.dp
+            val startPad = if (homePrefs.showAlphabetOnHome && homePrefs.leftHandMode) 40.dp else 24.dp
+            val endPad = if (homePrefs.showAlphabetOnHome && !homePrefs.leftHandMode) 40.dp else 24.dp
             val containerHeightDp = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
             val safeTopInsets = if (homePrefs.hideStatusBar) {
                 WindowInsets.displayCutout

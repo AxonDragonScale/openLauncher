@@ -357,7 +357,7 @@ class NiagaraWaveMathTest {
         assertFalse(bothHiddenOnHome.leftVisible)
         assertFalse(bothHiddenOnHome.rightVisible)
 
-        val bothVisibleOnHome = resolveDualRailVisibility(
+        val preferredRightVisibleOnHome = resolveDualRailVisibility(
             leftHandMode = false,
             alphabetOnBothSides = true,
             showAlphabetOnHome = true,
@@ -365,10 +365,23 @@ class NiagaraWaveMathTest {
             isAlphabetBrowse = false,
             activeScrubSide = null,
         )
-        assertTrue(bothVisibleOnHome.leftVisible)
-        assertTrue(bothVisibleOnHome.rightVisible)
-        assertFalse(bothVisibleOnHome.leftScrubbing)
-        assertFalse(bothVisibleOnHome.rightScrubbing)
+        assertFalse(preferredRightVisibleOnHome.leftVisible)
+        assertTrue(preferredRightVisibleOnHome.rightVisible)
+        assertFalse(preferredRightVisibleOnHome.leftScrubbing)
+        assertFalse(preferredRightVisibleOnHome.rightScrubbing)
+
+        val preferredLeftVisibleOnHome = resolveDualRailVisibility(
+            leftHandMode = true,
+            alphabetOnBothSides = true,
+            showAlphabetOnHome = true,
+            isScrubbing = false,
+            isAlphabetBrowse = false,
+            activeScrubSide = null,
+        )
+        assertTrue(preferredLeftVisibleOnHome.leftVisible)
+        assertFalse(preferredLeftVisibleOnHome.rightVisible)
+        assertFalse(preferredLeftVisibleOnHome.leftScrubbing)
+        assertFalse(preferredLeftVisibleOnHome.rightScrubbing)
 
         val scrubbingLeft = resolveDualRailVisibility(
             leftHandMode = false,

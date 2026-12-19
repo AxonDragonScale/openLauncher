@@ -231,8 +231,8 @@ fun resolveDualRailVisibility(
             activeSide = activeSide,
         )
         else -> DualRailVisibility(
-            leftVisible = showAlphabetOnHome,
-            rightVisible = showAlphabetOnHome,
+            leftVisible = showAlphabetOnHome && leftHandMode,
+            rightVisible = showAlphabetOnHome && !leftHandMode,
             leftScrubbing = false,
             rightScrubbing = false,
             activeSide = activeSide,
