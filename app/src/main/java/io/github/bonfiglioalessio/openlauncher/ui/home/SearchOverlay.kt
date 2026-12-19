@@ -202,6 +202,12 @@ fun SearchOverlay(
         keyboardController?.show()
     }
 
+    LaunchedEffect(query) {
+        if (listState.firstVisibleItemIndex != 0 || listState.firstVisibleItemScrollOffset != 0) {
+            listState.scrollToItem(0)
+        }
+    }
+
     if (showQuickAddDatePicker) {
         ScheduleDatePickerDialog(
             initialUtcMillis = ScheduleTime.localDayStartToUtcDateMillis(
@@ -350,8 +356,6 @@ fun SearchOverlay(
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
-
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(bottom = 24.dp),
@@ -359,6 +363,11 @@ fun SearchOverlay(
                     .fillMaxSize()
                     .nestedScroll(listNestedScroll),
             ) {
+                // Constant top anchor so LazyColumn's key-based scroll preservation never
+                // jumps down to shortcuts or web search when filteredApps emits or reorders above them.
+                item(key = "search_list_top") {
+                    Spacer(modifier = Modifier.height(12.dp))
+                }
                 if (query.isBlank()) {
                     if (suggestions.isEmpty()) {
                         item(key = "search_empty_hint") {
