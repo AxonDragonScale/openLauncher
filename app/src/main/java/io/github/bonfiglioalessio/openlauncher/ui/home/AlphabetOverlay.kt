@@ -61,6 +61,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
@@ -81,6 +82,21 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import kotlin.math.abs
+
+/**
+ * Horizontal content insets (start, end) shared by the Home list and the A–Z app list. When
+ * [railVisible], the rail side reserves the wave alphabet's 44dp touch strip and the opposite
+ * side keeps the standard list margin; without a shown rail both sides use the standard margin.
+ */
+internal fun listInsets(leftHandMode: Boolean, railVisible: Boolean = true): Pair<Dp, Dp> =
+    when {
+        !railVisible -> OppositeEdgeInset to OppositeEdgeInset
+        leftHandMode -> RailEdgeInset to OppositeEdgeInset
+        else -> OppositeEdgeInset to RailEdgeInset
+    }
+
+private val RailEdgeInset = 44.dp
+private val OppositeEdgeInset = 24.dp
 
 internal data class VisibleRowInfo(
     val index: Int,
@@ -311,8 +327,7 @@ fun AlphabetOverlay(
 
     val topPad = (screenHeightDp * 0.24f).dp
     val bottomPad = (screenHeightDp * 0.44f).dp
-    val startPad = if (leftHandMode) 76.dp else 28.dp
-    val endPad = if (leftHandMode) 28.dp else 76.dp
+    val (startPad, endPad) = listInsets(leftHandMode)
     val swipeBackThresholdPx = with(density) { 64.dp.toPx() }
 
     Box(
