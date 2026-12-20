@@ -48,6 +48,7 @@ class HomeModalStateTest {
         state.editingTodoTask = TodoTask(id = 1L, text = "Task")
         state.todoInitialDayMillis = 12345L
         state.showEditQuickChips = true
+        state.showEditQuickButton = true
         state.showEditWidgets = true
         state.showAccessibilityDisclosure = true
 
@@ -65,6 +66,7 @@ class HomeModalStateTest {
         assertNull(state.editingTodoTask)
         assertNull(state.todoInitialDayMillis)
         assertFalse(state.showEditQuickChips)
+        assertFalse(state.showEditQuickButton)
         assertFalse(state.showEditWidgets)
         assertFalse(state.showAccessibilityDisclosure)
     }

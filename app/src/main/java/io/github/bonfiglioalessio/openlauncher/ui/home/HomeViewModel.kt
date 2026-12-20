@@ -25,6 +25,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.LiveShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.contacts.ContactsRepository
@@ -969,6 +970,30 @@ class HomeViewModel internal constructor(
             prefsRepository.setQuickChips(sanitized)
         }
     }
+
+    fun setShowQuickButton(show: Boolean) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setShowQuickButton(show)
+        }
+    }
+
+    fun setQuickButtonTapAction(action: QuickButtonAction) {
+        if (isPrivateSpaceQuickButtonAction(action)) return
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setQuickButtonTapAction(action)
+        }
+    }
+
+    fun setQuickButtonSwipeUpAction(action: QuickButtonAction) {
+        if (isPrivateSpaceQuickButtonAction(action)) return
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setQuickButtonSwipeUpAction(action)
+        }
+    }
+
+    private fun isPrivateSpaceQuickButtonAction(action: QuickButtonAction): Boolean =
+        action is QuickButtonAction.LaunchApp &&
+            appRepository.appList.value.any { it.isPrivateSpace && it.appKey == action.appKey }
 
     fun reconcileHomeWidgets() {
         val host = widgetHostManager ?: return

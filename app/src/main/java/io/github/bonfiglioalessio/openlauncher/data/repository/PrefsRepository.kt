@@ -11,7 +11,10 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.bonfiglioalessio.openlauncher.data.model.APP_LABEL_BASE_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_SWIPE_UP
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_TAP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.model.areaTextSpForScale
@@ -86,6 +89,9 @@ data class HomePrefs(
     val showHomeWidgets: Boolean = true,
     val showQuickChips: Boolean = false,
     val quickChips: List<QuickChip> = DEFAULT_QUICK_CHIPS,
+    val showQuickButton: Boolean = false,
+    val quickButtonTapAction: String = QuickButtonAction.ID_SEARCH,
+    val quickButtonSwipeUpAction: String = QuickButtonAction.ID_WEB_SEARCH,
     val mutedHubPackages: Set<String> = emptySet(),
     val showFavoriteLabels: Boolean = true,
     val favoritesDisplayMode: String = FavoritesDisplayMode.DEFAULT.id,
@@ -111,6 +117,12 @@ data class HomePrefs(
 
     val resolvedFolderIconStyle: FolderIconStyle
         get() = FolderIconStyle.fromId(folderIconStyle)
+
+    val resolvedQuickButtonTap: QuickButtonAction
+        get() = QuickButtonAction.fromStorageValue(quickButtonTapAction, DEFAULT_QUICK_BUTTON_TAP)
+
+    val resolvedQuickButtonSwipeUp: QuickButtonAction
+        get() = QuickButtonAction.fromStorageValue(quickButtonSwipeUpAction, DEFAULT_QUICK_BUTTON_SWIPE_UP)
 
     /** True when at least one surface shows notifications inline, so their texts must be read. */
     val anyInlineNotifications: Boolean
@@ -175,6 +187,9 @@ class PrefsRepository internal constructor(
         val SHOW_HOME_WIDGETS = booleanPreferencesKey("show_home_widgets")
         val SHOW_QUICK_CHIPS = booleanPreferencesKey("show_quick_chips")
         val QUICK_CHIPS_RAW = stringPreferencesKey("quick_chips_raw")
+        val SHOW_QUICK_BUTTON = booleanPreferencesKey("show_quick_button")
+        val QUICK_BUTTON_TAP_ACTION = stringPreferencesKey("quick_button_tap_action")
+        val QUICK_BUTTON_SWIPE_UP_ACTION = stringPreferencesKey("quick_button_swipe_up_action")
         val MUTED_HUB_PACKAGES = stringSetPreferencesKey("muted_hub_packages")
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
         val FAVORITES_DISPLAY_MODE = stringPreferencesKey("favorites_display_mode")
@@ -255,6 +270,15 @@ class PrefsRepository internal constructor(
             showHomeWidgets = p[SHOW_HOME_WIDGETS] ?: true,
             showQuickChips = p[SHOW_QUICK_CHIPS] ?: false,
             quickChips = parseQuickChips(p[QUICK_CHIPS_RAW]),
+            showQuickButton = p[SHOW_QUICK_BUTTON] ?: false,
+            quickButtonTapAction = QuickButtonAction.fromStorageValue(
+                p[QUICK_BUTTON_TAP_ACTION],
+                DEFAULT_QUICK_BUTTON_TAP,
+            ).toStorageValue(),
+            quickButtonSwipeUpAction = QuickButtonAction.fromStorageValue(
+                p[QUICK_BUTTON_SWIPE_UP_ACTION],
+                DEFAULT_QUICK_BUTTON_SWIPE_UP,
+            ).toStorageValue(),
             mutedHubPackages = p[MUTED_HUB_PACKAGES] ?: emptySet(),
             showFavoriteLabels = resolvedFavoritesDisplayMode.showLabel,
             favoritesDisplayMode = resolvedFavoritesDisplayMode.id,
@@ -476,6 +500,18 @@ class PrefsRepository internal constructor(
 
     suspend fun setQuickChips(chips: List<QuickChip>) {
         dataStore.edit { it[QUICK_CHIPS_RAW] = serializeQuickChips(chips) }
+    }
+
+    suspend fun setShowQuickButton(show: Boolean) {
+        dataStore.edit { it[SHOW_QUICK_BUTTON] = show }
+    }
+
+    suspend fun setQuickButtonTapAction(action: QuickButtonAction) {
+        dataStore.edit { it[QUICK_BUTTON_TAP_ACTION] = action.toStorageValue() }
+    }
+
+    suspend fun setQuickButtonSwipeUpAction(action: QuickButtonAction) {
+        dataStore.edit { it[QUICK_BUTTON_SWIPE_UP_ACTION] = action.toStorageValue() }
     }
 
     suspend fun setHubPackageMuted(packageName: String, muted: Boolean) {

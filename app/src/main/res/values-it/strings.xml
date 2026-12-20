@@ -206,6 +206,18 @@
     <string name="swipe_action_all_apps_desc">Apre la lista alfabetica delle app</string>
     <string name="swipe_action_no_results">Nessuna app trovata</string>
     <string name="action_clear">Cancella</string>
+    <string name="settings_quick_button_title">Pulsante rapido</string>
+    <string name="settings_show_quick_button">Mostra pulsante rapido</string>
+    <string name="settings_show_quick_button_desc">Pulsante fluttuante nell\'angolo con azioni al tocco e scorrendo su</string>
+    <string name="quick_button_tap">Tocca</string>
+    <string name="quick_button_swipe_up">Scorri verso l\'alto</string>
+    <string name="quick_button_pick_tap">Azione al tocco</string>
+    <string name="quick_button_pick_swipe_up">Azione scorrendo su</string>
+    <string name="quick_button_action_web_search">Ricerca web</string>
+    <string name="quick_button_action_assistant">Assistente</string>
+    <string name="quick_button_action_lock_screen">Blocca schermo</string>
+    <string name="quick_button_customize_cd">Personalizza pulsante rapido</string>
+    <string name="quick_button_swipe_up_cd">Scorri verso l\'alto: %1$s</string>
 
     <string name="settings_double_tap_lock">Doppio tocco per spegnere lo schermo</string>
     <string name="settings_double_tap_lock_desc">Tocca due volte lo sfondo in Home per spegnere il display</string>

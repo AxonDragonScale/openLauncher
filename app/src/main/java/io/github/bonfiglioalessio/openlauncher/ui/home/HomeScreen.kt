@@ -98,6 +98,7 @@ import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
@@ -118,6 +119,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationA
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
+import io.github.bonfiglioalessio.openlauncher.ui.components.QuickActionButton
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.RailSide
 import io.github.bonfiglioalessio.openlauncher.ui.components.resolveDualRailVisibility
@@ -142,6 +144,7 @@ import io.github.bonfiglioalessio.openlauncher.util.openCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiApp
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiText
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
+import io.github.bonfiglioalessio.openlauncher.util.openQuickWebSearch
 import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.startSystemIntentSender
@@ -237,6 +240,10 @@ fun HomeScreen(
     }
 
     val needsHubSync = (homePrefs.showQuickChips && homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) }) ||
+        (homePrefs.showQuickButton && (
+            homePrefs.resolvedQuickButtonTap.requiresNotificationAccess ||
+                homePrefs.resolvedQuickButtonSwipeUp.requiresNotificationAccess
+            )) ||
         uiMode is HomeUiMode.NotificationHub
     LaunchedEffect(needsHubSync) {
         NotificationPreviewStore.setHubEnabled(needsHubSync)
@@ -375,7 +382,7 @@ fun HomeScreen(
     }
 
     // Pre-warm Home app & top-4 folder preview icons immediately, then warm all drawer icons in one IO pass
-    LaunchedEffect(homeEntries, appIndex, activeIconPackKey) {
+    LaunchedEffect(homeEntries, appIndex, activeIconPackKey, homePrefs.showQuickButton, homePrefs.quickButtonTapAction) {
         if (homeEntries.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
         val sizePx = with(density) { 32.dp.roundToPx() }
         val densityDpi = resources.displayMetrics.densityDpi
@@ -388,6 +395,12 @@ fun HomeScreen(
                         is HomeEntry.App -> add(entry.appInfo)
                         is HomeEntry.Folder -> addAll(entry.apps.take(4))
                         is HomeEntry.Shortcut -> add(entry.app)
+                    }
+                }
+                if (homePrefs.showQuickButton) {
+                    val tapAction = homePrefs.resolvedQuickButtonTap
+                    if (tapAction is QuickButtonAction.LaunchApp) {
+                        viewModel.resolveAppByKey(tapAction.appKey)?.let(::add)
                     }
                 }
             }.distinctBy { it.appKey }
@@ -707,6 +720,7 @@ fun HomeScreen(
             val showBottomBar = bottomBarMode != BottomBarMode.NONE
             val showMedia = homePrefs.showMediaWidget && mediaState != null
             val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
+            val showQuickButton = homePrefs.showQuickButton
             var lastMediaState by remember { mutableStateOf<MediaPlaybackState?>(null) }
             if (mediaState != null) {
                 lastMediaState = mediaState
@@ -714,6 +728,7 @@ fun HomeScreen(
             val navBarBottomDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val bottomListPadding = 32.dp +
                 navBarBottomDp +
+                (if (showQuickButton) 68.dp else 0.dp) +
                 (if (showMedia) 84.dp else 0.dp) +
                 (if (showChipsBar) 48.dp else 0.dp) +
                 (if (showBottomBar) 68.dp else 0.dp)
@@ -997,7 +1012,7 @@ fun HomeScreen(
             }
             }
 
-            if (homePrefs.showMediaWidget || showChipsBar || showBottomBar) {
+            if (showQuickButton || homePrefs.showMediaWidget || showChipsBar || showBottomBar) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -1006,6 +1021,72 @@ fun HomeScreen(
                         .padding(vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    if (showQuickButton) {
+                        val tapAction = homePrefs.resolvedQuickButtonTap
+                        val swipeUpAction = homePrefs.resolvedQuickButtonSwipeUp
+                        val resolvedTapApp = remember(tapAction, allApps) {
+                            (tapAction as? QuickButtonAction.LaunchApp)?.let { target ->
+                                allApps.firstOrNull { it.appKey == target.appKey }
+                            }
+                        }
+                        val resolvedSwipeUpApp = remember(swipeUpAction, allApps) {
+                            (swipeUpAction as? QuickButtonAction.LaunchApp)?.let { target ->
+                                allApps.firstOrNull { it.appKey == target.appKey }
+                            }
+                        }
+                        val executeQuickButtonAction: (QuickButtonAction) -> Unit = { action ->
+                            when (action) {
+                                QuickButtonAction.None -> Unit
+                                QuickButtonAction.Search -> viewModel.openSearch()
+                                QuickButtonAction.WebSearch -> context.openQuickWebSearch(webSearchEngine)
+                                QuickButtonAction.Assistant -> context.openGeminiText()
+                                QuickButtonAction.LockScreen -> {
+                                    if (!ScreenLockAccessibilityService.lockScreen()) {
+                                        modals.showAccessibilityDisclosure = true
+                                    }
+                                }
+                                QuickButtonAction.AllApps -> viewModel.openAlphabetList()
+                                QuickButtonAction.Timeline -> viewModel.openTimeline()
+                                QuickButtonAction.Hub -> viewModel.openNotificationHub()
+                                QuickButtonAction.Torch -> {
+                                    val next = context.toggleTorch(!isTorchOn)
+                                    if (next != null) {
+                                        isTorchOn = next
+                                    } else {
+                                        context.showToast(resources.getString(R.string.toast_no_torch))
+                                    }
+                                }
+                                QuickButtonAction.AddTodo -> modals.openNewTodo()
+                                QuickButtonAction.Settings -> {
+                                    viewModel.returnHome()
+                                    onNavigateToSettings()
+                                }
+                                is QuickButtonAction.LaunchApp -> {
+                                    val target = viewModel.resolveAppByKey(action.appKey)
+                                    if (target != null) {
+                                        launchApp(target, false)
+                                    } else {
+                                        context.showToast(resources.getString(R.string.app_not_found))
+                                    }
+                                }
+                            }
+                        }
+                        QuickActionButton(
+                            tapAction = tapAction,
+                            swipeUpAction = swipeUpAction,
+                            resolvedTapApp = resolvedTapApp,
+                            resolvedSwipeUpApp = resolvedSwipeUpApp,
+                            hubNotificationCount = hubNotifications.size,
+                            isTorchOn = isTorchOn,
+                            onTap = { executeQuickButtonAction(tapAction) },
+                            onSwipeUp = { executeQuickButtonAction(swipeUpAction) },
+                            onLongClick = { modals.showEditQuickButton = true },
+                            modifier = Modifier
+                                .align(if (homePrefs.leftHandMode) Alignment.Start else Alignment.End)
+                                .padding(horizontal = 64.dp),
+                        )
+                    }
+
                     if (showChipsBar) {
                         QuickChipsRow(
                             chips = resolvedQuickChips,

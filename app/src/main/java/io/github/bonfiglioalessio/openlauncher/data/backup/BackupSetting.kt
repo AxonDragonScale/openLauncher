@@ -51,6 +51,7 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.SHOW_ALPHABET_ON_HOME),
             Flag(PrefsRepository.SHOW_HOME_WIDGETS),
             Flag(PrefsRepository.SHOW_QUICK_CHIPS),
+            Flag(PrefsRepository.SHOW_QUICK_BUTTON),
             Flag(PrefsRepository.SHOW_FAVORITE_LABELS),
             Flag(PrefsRepository.SHOW_FAVORITES_ON_HOME),
             Flag(PrefsRepository.WIDGET_MONOCHROME_THEME),

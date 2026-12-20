@@ -206,6 +206,18 @@
     <string name="swipe_action_all_apps_desc">Abre la lista de apps de la A a la Z</string>
     <string name="swipe_action_no_results">Ninguna app coincide</string>
     <string name="action_clear">Borrar</string>
+    <string name="settings_quick_button_title">Botón rápido</string>
+    <string name="settings_show_quick_button">Mostrar botón rápido</string>
+    <string name="settings_show_quick_button_desc">Botón flotante en la esquina con acciones al tocar y deslizar arriba</string>
+    <string name="quick_button_tap">Toque</string>
+    <string name="quick_button_swipe_up">Deslizar hacia arriba</string>
+    <string name="quick_button_pick_tap">Acción al tocar</string>
+    <string name="quick_button_pick_swipe_up">Acción al deslizar arriba</string>
+    <string name="quick_button_action_web_search">Búsqueda web</string>
+    <string name="quick_button_action_assistant">Asistente</string>
+    <string name="quick_button_action_lock_screen">Bloquear pantalla</string>
+    <string name="quick_button_customize_cd">Personalizar botón rápido</string>
+    <string name="quick_button_swipe_up_cd">Deslizar hacia arriba: %1$s</string>
 
     <string name="settings_double_tap_lock">Doble toque para bloquear la pantalla</string>
     <string name="settings_double_tap_lock_desc">Toca dos veces un espacio vacío de Inicio para apagar la pantalla</string>

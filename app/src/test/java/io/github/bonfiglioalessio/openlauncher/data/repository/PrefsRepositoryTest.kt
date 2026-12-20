@@ -2,9 +2,12 @@ package io.github.bonfiglioalessio.openlauncher.data.repository
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_SWIPE_UP
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_TAP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
@@ -75,6 +78,9 @@ class PrefsRepositoryTest {
             assertTrue(prefs.showHomeWidgets)
             assertFalse(prefs.showQuickChips)
             assertEquals(DEFAULT_QUICK_CHIPS, prefs.quickChips)
+            assertFalse(prefs.showQuickButton)
+            assertEquals(DEFAULT_QUICK_BUTTON_TAP, prefs.resolvedQuickButtonTap)
+            assertEquals(DEFAULT_QUICK_BUTTON_SWIPE_UP, prefs.resolvedQuickButtonSwipeUp)
             assertTrue(prefs.mutedHubPackages.isEmpty())
             assertTrue(prefs.showFavoriteLabels)
             assertTrue(prefs.showFavoriteIcons)
@@ -388,6 +394,21 @@ class PrefsRepositoryTest {
             repo.setFolderIconStyle(FolderIconStyle.CARD)
             assertEquals(FolderIconStyle.CARD.id, repo.homePrefs.first().folderIconStyle)
             assertEquals(FolderIconStyle.CARD, FolderIconStyle.fromId("bogus"))
+        }
+
+    @Test
+    fun `quickButton preferences persist toggle and tap and swipe-up actions`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setShowQuickButton(true)
+            repo.setQuickButtonTapAction(QuickButtonAction.LaunchApp("com.example.camera|0"))
+            repo.setQuickButtonSwipeUpAction(QuickButtonAction.LockScreen)
+
+            val updated = repo.homePrefs.first()
+            assertTrue(updated.showQuickButton)
+            assertEquals(QuickButtonAction.LaunchApp("com.example.camera|0"), updated.resolvedQuickButtonTap)
+            assertEquals(QuickButtonAction.LockScreen, updated.resolvedQuickButtonSwipeUp)
         }
 
 }

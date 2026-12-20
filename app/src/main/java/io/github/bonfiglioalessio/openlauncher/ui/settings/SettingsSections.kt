@@ -318,13 +318,16 @@ internal fun NavigationAndSearchSettingsContent(
     isContactsGranted: Boolean,
     swipeRightSubtitle: String,
     swipeLeftSubtitle: String,
+    quickButtonSubtitle: String,
     isAccessibilityEnabled: Boolean,
+    accessibilityMissing: Boolean,
     hiddenAppsCount: Int,
     onOpenBottomBarDialog: () -> Unit,
     onOpenSearchEngineDialog: () -> Unit,
     onSearchContactsChange: (Boolean) -> Unit,
     onEditSwipeRight: () -> Unit,
     onEditSwipeLeft: () -> Unit,
+    onOpenEditQuickButton: () -> Unit,
     onDoubleTapToLockChange: (Boolean) -> Unit,
     onOpenAccessibilityDisclosure: () -> Unit,
     onOpenHiddenApps: () -> Unit,
@@ -377,6 +380,11 @@ internal fun NavigationAndSearchSettingsContent(
         subtitle = swipeLeftSubtitle,
         onClick = onEditSwipeLeft,
     )
+    SettingsAction(
+        title = stringResource(R.string.settings_quick_button_title),
+        subtitle = quickButtonSubtitle,
+        onClick = onOpenEditQuickButton,
+    )
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         SettingsToggle(
             title = stringResource(R.string.settings_double_tap_lock),
@@ -384,7 +392,7 @@ internal fun NavigationAndSearchSettingsContent(
             checked = homePrefs.doubleTapToLock,
             onCheckedChange = onDoubleTapToLockChange,
         )
-        if (homePrefs.doubleTapToLock && !isAccessibilityEnabled) {
+        if (accessibilityMissing && !isAccessibilityEnabled) {
             SettingsAction(
                 title = stringResource(R.string.settings_enable_accessibility),
                 subtitle = stringResource(R.string.settings_enable_accessibility_desc),

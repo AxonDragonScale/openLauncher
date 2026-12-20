@@ -68,6 +68,28 @@ fun Context.openSearch(
     }
 }
 
+fun Context.openQuickWebSearch(engine: WebSearchEngine = WebSearchEngine.DUCKDUCKGO) {
+    if (engine == WebSearchEngine.GOOGLE) {
+        val webSearch = Intent(Intent.ACTION_WEB_SEARCH)
+            .setPackage(GOOGLE_SEARCH_PACKAGE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (webSearch.resolveActivity(packageManager) != null && tryStartActivity(webSearch)) return
+
+        val globalSearch = Intent("android.search.action.GLOBAL_SEARCH")
+            .setPackage(GOOGLE_SEARCH_PACKAGE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (globalSearch.resolveActivity(packageManager) != null && tryStartActivity(globalSearch)) return
+    }
+
+    try {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(engine.homeUrl))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+    } catch (_: Exception) {
+        showToast(AppLocale.localizedString(this, R.string.toast_no_browser))
+    }
+}
+
 fun Context.openAppInfo(
     packageName: String,
     activityClassName: String? = null,

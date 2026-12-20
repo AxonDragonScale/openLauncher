@@ -204,6 +204,18 @@
     <string name="swipe_action_all_apps_desc">Abrir a lista de apps A–Z</string>
     <string name="swipe_action_no_results">Nenhum app correspondente</string>
     <string name="action_clear">Limpar</string>
+    <string name="settings_quick_button_title">Botão rápido</string>
+    <string name="settings_show_quick_button">Mostrar botão rápido</string>
+    <string name="settings_show_quick_button_desc">Botão flutuante no canto com ações ao tocar e deslizar para cima</string>
+    <string name="quick_button_tap">Toque</string>
+    <string name="quick_button_swipe_up">Deslizar para cima</string>
+    <string name="quick_button_pick_tap">Ação ao tocar</string>
+    <string name="quick_button_pick_swipe_up">Ação ao deslizar para cima</string>
+    <string name="quick_button_action_web_search">Busca na web</string>
+    <string name="quick_button_action_assistant">Assistente</string>
+    <string name="quick_button_action_lock_screen">Bloquear tela</string>
+    <string name="quick_button_customize_cd">Personalizar botão rápido</string>
+    <string name="quick_button_swipe_up_cd">Deslizar para cima: %1$s</string>
 
     <string name="settings_double_tap_lock">Toque duplo para bloquear a tela</string>
     <string name="settings_double_tap_lock_desc">Toque duas vezes em um espaço vazio da tela inicial para desligar a tela</string>

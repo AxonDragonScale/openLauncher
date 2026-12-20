@@ -40,6 +40,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
+import io.github.bonfiglioalessio.openlauncher.ui.settings.EditQuickButtonSheet
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.insertCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
@@ -63,6 +64,7 @@ internal class HomeModalState {
     var todoInitialDayMillis by mutableStateOf<Long?>(null)
     var todoEditorInitialKind by mutableStateOf(EditorEntryKind.TODO)
     var showEditQuickChips by mutableStateOf(false)
+    var showEditQuickButton by mutableStateOf(false)
     var showEditWidgets by mutableStateOf(false)
     var showAccessibilityDisclosure by mutableStateOf(false)
 
@@ -96,6 +98,7 @@ internal class HomeModalState {
         editingTodoTask = null
         todoInitialDayMillis = null
         showEditQuickChips = false
+        showEditQuickButton = false
         showEditWidgets = false
         showAccessibilityDisclosure = false
     }
@@ -425,6 +428,35 @@ internal fun BoxScope.HomeModalsHost(
                         modals.showEditQuickChips = false
                     },
                     onDismiss = { modals.showEditQuickChips = false },
+                )
+            }
+        }
+    }
+
+    // 8b. Customize Quick Button Bottom Sheet
+    if (modals.showEditQuickButton) {
+        NiagaraBottomSheet(onDismiss = { modals.showEditQuickButton = false }) {
+            CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                EditQuickButtonSheet(
+                    showQuickButton = homePrefs.showQuickButton,
+                    tapAction = homePrefs.resolvedQuickButtonTap,
+                    swipeUpAction = homePrefs.resolvedQuickButtonSwipeUp,
+                    apps = allApps,
+                    isAccessibilityEnabled = ScreenLockAccessibilityService.isEnabled(context),
+                    onShowQuickButtonChange = { enabled ->
+                        viewModel.setShowQuickButton(enabled)
+                    },
+                    onTapActionChange = { action ->
+                        viewModel.setQuickButtonTapAction(action)
+                    },
+                    onSwipeUpActionChange = { action ->
+                        viewModel.setQuickButtonSwipeUpAction(action)
+                    },
+                    onOpenAccessibilityDisclosure = {
+                        modals.showEditQuickButton = false
+                        modals.showAccessibilityDisclosure = true
+                    },
+                    onDismiss = { modals.showEditQuickButton = false },
                 )
             }
         }

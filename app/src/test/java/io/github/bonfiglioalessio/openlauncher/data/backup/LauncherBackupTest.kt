@@ -394,4 +394,40 @@ class LauncherBackupTest {
         )
     }
 
+    @Test
+    fun `quick button flag and actions remap Work apps, drop Private Space and count missing apps`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.SHOW_QUICK_BUTTON to true,
+            PrefsRepository.QUICK_BUTTON_TAP_ACTION to "app:com.mail.app|10",
+            PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION to "web_search",
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = "1.7.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(true, decoded.settings.flags[PrefsRepository.SHOW_QUICK_BUTTON.name])
+        assertEquals("app:com.mail.app|work", decoded.settings.quickButtonTap)
+        assertEquals("web_search", decoded.settings.quickButtonSwipeUp)
+
+        val remappedPlan = planRestore(decoded, target(listOf(app("com.mail.app", serial = 13L))))
+        assertEquals(true, remappedPlan.prefValues[PrefsRepository.SHOW_QUICK_BUTTON])
+        assertEquals("app:com.mail.app|13", remappedPlan.prefValues[PrefsRepository.QUICK_BUTTON_TAP_ACTION])
+        assertEquals("web_search", remappedPlan.prefValues[PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION])
+        assertEquals(0, remappedPlan.skippedApps)
+
+        val missingPlan = planRestore(decoded, target(emptyList()))
+        assertNull(missingPlan.prefValues[PrefsRepository.QUICK_BUTTON_TAP_ACTION])
+        assertEquals(1, missingPlan.skippedApps)
+
+        val privatePrefs = mutablePreferencesOf(
+            PrefsRepository.QUICK_BUTTON_TAP_ACTION to "app:com.secret.app|99",
+        )
+        assertNull(exportSettings(privatePrefs, oldPhone).quickButtonTap)
+    }
+
 }

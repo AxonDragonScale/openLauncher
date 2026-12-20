@@ -204,6 +204,18 @@
     <string name="swipe_action_all_apps_desc">Open the A–Z app list</string>
     <string name="swipe_action_no_results">No matching apps</string>
     <string name="action_clear">Clear</string>
+    <string name="settings_quick_button_title">Quick button</string>
+    <string name="settings_show_quick_button">Show quick button</string>
+    <string name="settings_show_quick_button_desc">Floating corner button with tap and swipe-up actions</string>
+    <string name="quick_button_tap">Tap</string>
+    <string name="quick_button_swipe_up">Swipe up</string>
+    <string name="quick_button_pick_tap">Tap action</string>
+    <string name="quick_button_pick_swipe_up">Swipe up action</string>
+    <string name="quick_button_action_web_search">Web search</string>
+    <string name="quick_button_action_assistant">Assistant</string>
+    <string name="quick_button_action_lock_screen">Lock screen</string>
+    <string name="quick_button_customize_cd">Customize quick button</string>
+    <string name="quick_button_swipe_up_cd">Swipe up: %1$s</string>
 
     <string name="settings_double_tap_lock">Double-tap to lock screen</string>
     <string name="settings_double_tap_lock_desc">Double-tap empty space on Home to turn off the display</string>

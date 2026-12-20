@@ -57,6 +57,7 @@ import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.backup.BackupReadResult
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackup
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
@@ -125,6 +126,7 @@ fun SettingsScreen(
 
     var showEditFavorites by remember { mutableStateOf(false) }
     var showEditQuickChips by remember { mutableStateOf(false) }
+    var showEditQuickButton by remember { mutableStateOf(false) }
     var showEditWidgets by remember { mutableStateOf(false) }
     var widgetProviders by remember { mutableStateOf<List<WidgetProviderItem>>(emptyList()) }
     var widgetPrivateProfileSerials by remember { mutableStateOf<Set<Long>>(emptySet()) }
@@ -387,11 +389,19 @@ fun SettingsScreen(
 
     val hasHubChip = homePrefs.showQuickChips &&
         homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) }
+    val hasHubQuickButton = homePrefs.showQuickButton && (
+        homePrefs.resolvedQuickButtonTap.requiresNotificationAccess ||
+            homePrefs.resolvedQuickButtonSwipeUp.requiresNotificationAccess
+        )
     val needsNotifAccess = homePrefs.showMediaWidget || homePrefs.showNotificationPreviews ||
-        hasHubChip || homePrefs.anyInlineNotifications
+        hasHubChip || hasHubQuickButton || homePrefs.anyInlineNotifications
     val notifAccessMissing = needsNotifAccess && !isNotifAccessEnabled
+    val quickButtonNeedsAccessibility = homePrefs.showQuickButton && (
+        homePrefs.resolvedQuickButtonTap.requiresAccessibility ||
+            homePrefs.resolvedQuickButtonSwipeUp.requiresAccessibility
+        )
     val accessibilityMissing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-        homePrefs.doubleTapToLock &&
+        (homePrefs.doubleTapToLock || quickButtonNeedsAccessibility) &&
         !isAccessibilityEnabled
     val contactsPermissionMissing = homePrefs.searchContacts && !isContactsGranted
 
@@ -531,47 +541,65 @@ fun SettingsScreen(
                             },
                         )
 
-                        SettingsCategory.NAVIGATION_AND_SEARCH -> NavigationAndSearchSettingsContent(
-                            homePrefs = homePrefs,
-                            selectedBottomBarMode = selectedBottomBarMode,
-                            selectedWebSearchEngine = selectedWebSearchEngine,
-                            isContactsGranted = isContactsGranted,
-                            swipeRightSubtitle = formatSwipeSubtitle(resolvedSwipeRight),
-                            swipeLeftSubtitle = formatSwipeSubtitle(resolvedSwipeLeft),
-                            isAccessibilityEnabled = isAccessibilityEnabled,
-                            hiddenAppsCount = hiddenApps.size,
-                            onOpenBottomBarDialog = { showBottomBarDialog = true },
-                            onOpenSearchEngineDialog = { showSearchEngineDialog = true },
-                            onSearchContactsChange = { enabled ->
-                                if (enabled && !isContactsGranted) {
-                                    contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS)
-                                } else {
-                                    scope.launch { prefsRepository.setSearchContacts(enabled) }
-                                }
-                            },
-                            onEditSwipeRight = { editingSwipeDirection = HorizontalSwipeDirection.RIGHT },
-                            onEditSwipeLeft = { editingSwipeDirection = HorizontalSwipeDirection.LEFT },
-                            onDoubleTapToLockChange = { enabled ->
-                                scope.launch { prefsRepository.setDoubleTapToLock(enabled) }
-                                if (enabled && !isAccessibilityEnabled) {
-                                    showAccessibilityDisclosure = true
-                                }
-                            },
-                            onOpenAccessibilityDisclosure = { showAccessibilityDisclosure = true },
-                            onOpenHiddenApps = { showHiddenApps = true },
-                            onLeftHandModeChange = { enabled ->
-                                scope.launch { prefsRepository.setLeftHandMode(enabled) }
-                            },
-                            onAlphabetOnBothSidesChange = { enabled ->
-                                scope.launch { prefsRepository.setAlphabetOnBothSides(enabled) }
-                            },
-                            onShowAlphabetOnHomeChange = { enabled ->
-                                scope.launch { prefsRepository.setShowAlphabetOnHome(enabled) }
-                            },
-                            onAlphabetPosChangeFinished = { percent ->
-                                scope.launch { prefsRepository.setAlphabetRailPositionPercent(percent) }
-                            },
-                        )
+                        SettingsCategory.NAVIGATION_AND_SEARCH -> {
+                            val quickButtonTap = homePrefs.resolvedQuickButtonTap
+                            val quickButtonSwipeUp = homePrefs.resolvedQuickButtonSwipeUp
+                            val quickButtonTapLabel = formatQuickButtonActionLabel(quickButtonTap, appList)
+                            val quickButtonSwipeLabel = formatQuickButtonActionLabel(quickButtonSwipeUp, appList)
+                            val quickButtonSubtitle = when {
+                                !homePrefs.showQuickButton -> swipeOffLabel
+                                quickButtonTap != QuickButtonAction.None &&
+                                    quickButtonSwipeUp != QuickButtonAction.None ->
+                                    "$quickButtonTapLabel · ↑ $quickButtonSwipeLabel"
+                                quickButtonTap != QuickButtonAction.None -> quickButtonTapLabel
+                                quickButtonSwipeUp != QuickButtonAction.None -> "↑ $quickButtonSwipeLabel"
+                                else -> swipeOffLabel
+                            }
+                            NavigationAndSearchSettingsContent(
+                                homePrefs = homePrefs,
+                                selectedBottomBarMode = selectedBottomBarMode,
+                                selectedWebSearchEngine = selectedWebSearchEngine,
+                                isContactsGranted = isContactsGranted,
+                                swipeRightSubtitle = formatSwipeSubtitle(resolvedSwipeRight),
+                                swipeLeftSubtitle = formatSwipeSubtitle(resolvedSwipeLeft),
+                                quickButtonSubtitle = quickButtonSubtitle,
+                                isAccessibilityEnabled = isAccessibilityEnabled,
+                                accessibilityMissing = accessibilityMissing,
+                                hiddenAppsCount = hiddenApps.size,
+                                onOpenBottomBarDialog = { showBottomBarDialog = true },
+                                onOpenSearchEngineDialog = { showSearchEngineDialog = true },
+                                onSearchContactsChange = { enabled ->
+                                    if (enabled && !isContactsGranted) {
+                                        contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS)
+                                    } else {
+                                        scope.launch { prefsRepository.setSearchContacts(enabled) }
+                                    }
+                                },
+                                onEditSwipeRight = { editingSwipeDirection = HorizontalSwipeDirection.RIGHT },
+                                onEditSwipeLeft = { editingSwipeDirection = HorizontalSwipeDirection.LEFT },
+                                onOpenEditQuickButton = { showEditQuickButton = true },
+                                onDoubleTapToLockChange = { enabled ->
+                                    scope.launch { prefsRepository.setDoubleTapToLock(enabled) }
+                                    if (enabled && !isAccessibilityEnabled) {
+                                        showAccessibilityDisclosure = true
+                                    }
+                                },
+                                onOpenAccessibilityDisclosure = { showAccessibilityDisclosure = true },
+                                onOpenHiddenApps = { showHiddenApps = true },
+                                onLeftHandModeChange = { enabled ->
+                                    scope.launch { prefsRepository.setLeftHandMode(enabled) }
+                                },
+                                onAlphabetOnBothSidesChange = { enabled ->
+                                    scope.launch { prefsRepository.setAlphabetOnBothSides(enabled) }
+                                },
+                                onShowAlphabetOnHomeChange = { enabled ->
+                                    scope.launch { prefsRepository.setShowAlphabetOnHome(enabled) }
+                                },
+                                onAlphabetPosChangeFinished = { percent ->
+                                    scope.launch { prefsRepository.setAlphabetRailPositionPercent(percent) }
+                                },
+                            )
+                        }
 
                         SettingsCategory.SYSTEM_AND_BACKUP -> SystemAndBackupSettingsContent(
                             selectedLanguageLabel = selectedLanguageLabel,
@@ -646,6 +674,42 @@ fun SettingsScreen(
                     },
                     onDismiss = { showEditQuickChips = false },
                     modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+
+    if (showEditQuickButton) {
+        NiagaraBottomSheet(onDismiss = { showEditQuickButton = false }) {
+            CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
+                EditQuickButtonSheet(
+                    showQuickButton = homePrefs.showQuickButton,
+                    tapAction = homePrefs.resolvedQuickButtonTap,
+                    swipeUpAction = homePrefs.resolvedQuickButtonSwipeUp,
+                    apps = appList.filterNot { it.isPrivateSpace },
+                    isAccessibilityEnabled = isAccessibilityEnabled,
+                    onShowQuickButtonChange = { enabled ->
+                        scope.launch { prefsRepository.setShowQuickButton(enabled) }
+                    },
+                    onTapActionChange = { action ->
+                        val isPrivate = action is QuickButtonAction.LaunchApp &&
+                            appList.any { it.isPrivateSpace && it.appKey == action.appKey }
+                        if (!isPrivate) {
+                            scope.launch { prefsRepository.setQuickButtonTapAction(action) }
+                        }
+                    },
+                    onSwipeUpActionChange = { action ->
+                        val isPrivate = action is QuickButtonAction.LaunchApp &&
+                            appList.any { it.isPrivateSpace && it.appKey == action.appKey }
+                        if (!isPrivate) {
+                            scope.launch { prefsRepository.setQuickButtonSwipeUpAction(action) }
+                        }
+                    },
+                    onOpenAccessibilityDisclosure = {
+                        showEditQuickButton = false
+                        showAccessibilityDisclosure = true
+                    },
+                    onDismiss = { showEditQuickButton = false },
                 )
             }
         }

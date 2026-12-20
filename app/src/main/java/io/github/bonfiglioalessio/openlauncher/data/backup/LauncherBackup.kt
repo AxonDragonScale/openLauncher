@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher.data.backup
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_CUSTOM_APP_LABEL_LENGTH
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
 import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import org.json.JSONArray
@@ -105,6 +106,8 @@ data class BackupSettingValues(
     val quickChips: List<String>? = null,
     val swipeRight: String? = null,
     val swipeLeft: String? = null,
+    val quickButtonTap: String? = null,
+    val quickButtonSwipeUp: String? = null,
     val mutedHubPackages: List<String> = emptyList(),
 )
 
@@ -133,6 +136,8 @@ private const val SETTING_CUSTOM_ICONS = "custom_app_icons"
 private const val SETTING_QUICK_CHIPS = "quick_chips"
 private const val SETTING_SWIPE_RIGHT = "swipe_right_action"
 private const val SETTING_SWIPE_LEFT = "swipe_left_action"
+private const val SETTING_QUICK_BUTTON_TAP = "quick_button_tap_action"
+private const val SETTING_QUICK_BUTTON_SWIPE_UP = "quick_button_swipe_up_action"
 private const val SETTING_MUTED_HUB = "muted_hub_packages"
 
 fun encodeLauncherBackup(backup: LauncherBackup): String {
@@ -167,6 +172,8 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
     s.quickChips?.let { settings.put(SETTING_QUICK_CHIPS, JSONArray(it)) }
     s.swipeRight?.let { settings.put(SETTING_SWIPE_RIGHT, it) }
     s.swipeLeft?.let { settings.put(SETTING_SWIPE_LEFT, it) }
+    s.quickButtonTap?.let { settings.put(SETTING_QUICK_BUTTON_TAP, it) }
+    s.quickButtonSwipeUp?.let { settings.put(SETTING_QUICK_BUTTON_SWIPE_UP, it) }
     if (s.mutedHubPackages.isNotEmpty()) {
         settings.put(SETTING_MUTED_HUB, JSONArray(s.mutedHubPackages.sorted()))
     }
@@ -299,6 +306,8 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
         quickChips = chips,
         swipeRight = json.optStringOrNull(SETTING_SWIPE_RIGHT)?.takeIf(::isValidSwipeValue),
         swipeLeft = json.optStringOrNull(SETTING_SWIPE_LEFT)?.takeIf(::isValidSwipeValue),
+        quickButtonTap = json.optStringOrNull(SETTING_QUICK_BUTTON_TAP)?.takeIf(::isValidQuickButtonValue),
+        quickButtonSwipeUp = json.optStringOrNull(SETTING_QUICK_BUTTON_SWIPE_UP)?.takeIf(::isValidQuickButtonValue),
         mutedHubPackages = json.optJSONArray(SETTING_MUTED_HUB)
             ?.strings()
             ?.filter(::isPlausiblePackageName)
@@ -322,6 +331,13 @@ private fun isValidChipKey(value: String): Boolean = when {
 private fun isValidSwipeValue(value: String): Boolean = when {
     value == SWIPE_NONE || value == SWIPE_ALL_APPS -> true
     value.startsWith(SWIPE_APP_PREFIX) -> PortableAppKey.decode(value.removePrefix(SWIPE_APP_PREFIX)) != null
+    else -> false
+}
+
+private fun isValidQuickButtonValue(value: String): Boolean = when {
+    QuickButtonAction.isBuiltInId(value) -> true
+    value.startsWith(QuickButtonAction.APP_PREFIX) ->
+        PortableAppKey.decode(value.removePrefix(QuickButtonAction.APP_PREFIX)) != null
     else -> false
 }
 

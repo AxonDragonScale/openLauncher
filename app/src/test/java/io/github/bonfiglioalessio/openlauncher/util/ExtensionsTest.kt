@@ -105,4 +105,37 @@ class ExtensionsTest {
         val started = Shadows.shadowOf(app).nextStartedActivity
         assertEquals("com.google.android.apps.bard", started.component?.packageName)
     }
+
+    @Test
+    fun `openQuickWebSearch opens engine home URL and prefers Google ACTION_WEB_SEARCH when available`() {
+        val app = RuntimeEnvironment.getApplication()
+        app.openQuickWebSearch(WebSearchEngine.DUCKDUCKGO)
+        val ddgIntent = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, ddgIntent.action)
+        assertEquals("https://duckduckgo.com/", ddgIntent.dataString)
+
+        // Without Google Search installed, GOOGLE falls back to https://www.google.com/
+        app.openQuickWebSearch(WebSearchEngine.GOOGLE)
+        val googleFallback = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, googleFallback.action)
+        assertEquals("https://www.google.com/", googleFallback.dataString)
+
+        // With Google Search ACTION_WEB_SEARCH registered, it targets com.google.android.googlequicksearchbox
+        val shadowPm = Shadows.shadowOf(app.packageManager)
+        val webSearchIntent = Intent(Intent.ACTION_WEB_SEARCH)
+            .setPackage("com.google.android.googlequicksearchbox")
+        shadowPm.addResolveInfoForIntent(
+            webSearchIntent,
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = "com.google.android.googlequicksearchbox"
+                    name = "com.google.android.googlequicksearchbox.SearchActivity"
+                }
+            },
+        )
+        app.openQuickWebSearch(WebSearchEngine.GOOGLE)
+        val googleNative = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_WEB_SEARCH, googleNative.action)
+        assertEquals("com.google.android.googlequicksearchbox", googleNative.`package`)
+    }
 }

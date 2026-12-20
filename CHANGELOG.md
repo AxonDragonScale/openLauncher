@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Quick Button**: Optional Niagara-style floating corner button on Home (off by default, configured under `Settings → Navigation & Search → Gestures → Quick button` or by long-pressing the button). Supports independent **Tap** (default: Search) and **Swipe up** (default: Web search) actions—including Search, Web search, Assistant, Lock screen, All apps, Timeline, Hub, Torch, Add To-Do, Settings, or any non-Private-Space app—clears the alphabet rail, follows left-hand mode, and is included in backups.
+
 ### Fixed
 
 - **Notification Taps Open Their Destination**: Tapping a notification in the Notification Hub or an inline notification list now opens the screen its `contentIntent` targets instead of the app's home page, falling back to the app when the notification is no longer live or cannot be opened.
