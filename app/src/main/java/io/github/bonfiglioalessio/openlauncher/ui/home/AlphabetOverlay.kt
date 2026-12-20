@@ -84,15 +84,15 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import kotlin.math.abs
 
 /**
- * Horizontal content insets (start, end) shared by the Home list and the A–Z app list. The rail
- * side always reserves the wave alphabet's 44dp touch strip (the strip also intercepts touches
- * while the rail is hidden); the opposite side keeps the standard list margin.
+ * Horizontal content insets (start, end) shared by the Home list and the A–Z app list. When
+ * [railVisible], the rail side reserves the wave alphabet's 44dp touch strip and the opposite
+ * side keeps the standard list margin; without a shown rail both sides use the standard margin.
  */
-internal fun listInsets(leftHandMode: Boolean): Pair<Dp, Dp> =
-    if (leftHandMode) {
-        RailEdgeInset to OppositeEdgeInset
-    } else {
-        OppositeEdgeInset to RailEdgeInset
+internal fun listInsets(leftHandMode: Boolean, railVisible: Boolean = true): Pair<Dp, Dp> =
+    when {
+        !railVisible -> OppositeEdgeInset to OppositeEdgeInset
+        leftHandMode -> RailEdgeInset to OppositeEdgeInset
+        else -> OppositeEdgeInset to RailEdgeInset
     }
 
 private val RailEdgeInset = 44.dp

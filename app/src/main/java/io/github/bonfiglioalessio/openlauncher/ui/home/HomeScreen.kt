@@ -765,7 +765,10 @@ fun HomeScreen(
                 else -> 0.24f
             }
 
-            val (startPad, endPad) = listInsets(railVisibility.activeSide == RailSide.LEFT)
+            val (startPad, endPad) = listInsets(
+                leftHandMode = railVisibility.activeSide == RailSide.LEFT,
+                railVisible = homePrefs.showAlphabetOnHome,
+            )
             val containerHeightDp = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
             val safeTopInsets = if (homePrefs.hideStatusBar) {
                 WindowInsets.displayCutout

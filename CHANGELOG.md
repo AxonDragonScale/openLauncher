@@ -14,7 +14,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
-- **Inline Notification Alignment**: Home favorites and the A–Z app list now share the same horizontal list insets (`44.dp` on the alphabet-rail side, `24.dp` on the other), so inline notification controls and row chevrons end at the same right edge while keeping the alphabet rail's touch strip clear.
+- **Inline Notification Alignment**: Home favorites and the A–Z app list now share the same horizontal list insets (`44.dp` on the alphabet-rail side, `24.dp` on the other) whenever the rail is shown, so inline notification controls and row chevrons end at the same right edge while keeping the alphabet rail's touch strip clear; Home keeps its symmetric `24.dp` margins when the alphabet is hidden.
 - **Notification Taps Open Their Destination**: Tapping a notification in the Notification Hub or an inline notification list now opens the screen its `contentIntent` targets instead of the app's home page, falling back to the app when the notification is no longer live or cannot be opened.
 - **Opened Notifications Dismiss**: Auto-cancel notifications tapped from the Hub or inline lists are now dismissed after their destination opens, while ongoing and non-clearable notifications stay.
 
