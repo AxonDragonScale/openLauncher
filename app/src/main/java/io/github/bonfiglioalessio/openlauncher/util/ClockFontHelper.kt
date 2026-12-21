@@ -3,32 +3,69 @@ package io.github.bonfiglioalessio.openlauncher.util
 import android.content.Context
 import android.graphics.Typeface
 import android.net.Uri
+import android.os.Build
 import android.provider.OpenableColumns
 import androidx.annotation.StringRes
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.res.ResourcesCompat
 import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.ui.theme.DigitalSevenSegment
 import io.github.bonfiglioalessio.openlauncher.ui.theme.JosefinSans
+import io.github.bonfiglioalessio.openlauncher.ui.theme.RobotoMono
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WorkSans
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.FileOutputStream
 
-enum class ClockFontPreset(val id: String, val label: String) {
-    JOSEFIN_BOLD("josefin_bold", "Josefin Bold"),
-    JOSEFIN_LIGHT("josefin_light", "Josefin Light"),
+enum class ClockFontWeight(
+    val id: String,
+    @StringRes val labelRes: Int,
+    val fontWeight: FontWeight,
+) {
+    LIGHT("light", R.string.clock_font_weight_light, FontWeight.Light),
+    REGULAR("regular", R.string.clock_font_weight_regular, FontWeight.Normal),
+    BOLD("bold", R.string.clock_font_weight_bold, FontWeight.Bold);
+
+    companion object {
+        fun fromId(id: String?): ClockFontWeight =
+            entries.firstOrNull { it.id == id } ?: BOLD
+    }
+}
+
+enum class ClockFontPreset(
+    val id: String,
+    val label: String,
+    @StringRes val labelRes: Int? = null,
+) {
+    FOLLOW_APP("follow_app", "Follow app font", R.string.clock_font_follow_app),
+    JOSEFIN_SANS("josefin_sans", "Josefin Sans"),
     WORK_SANS("work_sans", "Work Sans"),
     SERIF("serif", "Serif"),
     MONO("mono", "Monospace"),
+    DIGITAL("digital", "Digital", R.string.clock_font_digital),
     CUSTOM("custom", "Personalizzato");
 
     companion object {
-        fun fromId(id: String?): ClockFontPreset =
-            entries.firstOrNull { it.id == id } ?: JOSEFIN_BOLD
+        const val LEGACY_JOSEFIN_BOLD_ID = "josefin_bold"
+        const val LEGACY_JOSEFIN_LIGHT_ID = "josefin_light"
+
+        fun fromId(id: String?): ClockFontPreset = when (id) {
+            LEGACY_JOSEFIN_BOLD_ID,
+            LEGACY_JOSEFIN_LIGHT_ID,
+            -> JOSEFIN_SANS
+            else -> entries.firstOrNull { it.id == id } ?: JOSEFIN_SANS
+        }
     }
 }
+
+fun supportsClockFontWeight(presetId: String?, appFontPresetId: String? = null): Boolean =
+    when (ClockFontPreset.fromId(presetId)) {
+        ClockFontPreset.CUSTOM -> false
+        ClockFontPreset.FOLLOW_APP -> AppFontPreset.fromId(appFontPresetId) != AppFontPreset.CUSTOM
+        else -> true
+    }
 
 /** How the Home clock and schedule times show hours. [SYSTEM] follows the phone's 24-hour setting. */
 enum class ClockFormat(
@@ -187,42 +224,139 @@ internal suspend fun importCustomFontFile(
 suspend fun importCustomFont(context: Context, uri: Uri): Result<String> =
     importCustomFontFile(context, uri, customFontFile(context), clockFontCache)
 
-fun resolveClockFontSpec(context: Context, presetId: String?): ClockFontSpec {
+private fun workSansWeight(weight: ClockFontWeight): FontWeight =
+    if (weight == ClockFontWeight.BOLD) FontWeight.Medium else FontWeight.Normal
+
+fun resolveClockFontSpec(
+    context: Context,
+    presetId: String?,
+    appFontPresetId: String? = null,
+    weightId: String? = null,
+): ClockFontSpec {
+    val resolvedWeight = ClockFontWeight.fromId(weightId)
     return when (ClockFontPreset.fromId(presetId)) {
-        ClockFontPreset.JOSEFIN_BOLD -> ClockFontSpec(JosefinSans, FontWeight.Bold)
-        ClockFontPreset.JOSEFIN_LIGHT -> ClockFontSpec(JosefinSans, FontWeight.Light)
-        ClockFontPreset.WORK_SANS -> ClockFontSpec(WorkSans, FontWeight.Medium)
-        ClockFontPreset.SERIF -> ClockFontSpec(FontFamily.Serif, FontWeight.Bold)
-        ClockFontPreset.MONO -> ClockFontSpec(FontFamily.Monospace, FontWeight.Bold)
+        ClockFontPreset.FOLLOW_APP -> resolveFollowAppClockFontSpec(context, appFontPresetId, resolvedWeight)
+        ClockFontPreset.JOSEFIN_SANS -> ClockFontSpec(JosefinSans, resolvedWeight.fontWeight)
+        ClockFontPreset.WORK_SANS -> ClockFontSpec(WorkSans, workSansWeight(resolvedWeight))
+        ClockFontPreset.SERIF -> ClockFontSpec(FontFamily.Serif, resolvedWeight.fontWeight)
+        ClockFontPreset.MONO -> ClockFontSpec(RobotoMono, resolvedWeight.fontWeight)
+        ClockFontPreset.DIGITAL -> ClockFontSpec(DigitalSevenSegment, resolvedWeight.fontWeight)
         ClockFontPreset.CUSTOM -> {
             clockFontCache.getOrLoad(customFontFile(context))?.let { family ->
                 ClockFontSpec(family, FontWeight.Normal)
-            } ?: ClockFontSpec(JosefinSans, FontWeight.Bold)
+            } ?: ClockFontSpec(JosefinSans, resolvedWeight.fontWeight)
         }
     }
 }
 
-fun resolveClockOutlineTypeface(context: Context, presetId: String?): Typeface {
-    val fallbackBold = runCatching {
-        ResourcesCompat.getFont(context, R.font.josefin_sans_bold)
-    }.getOrNull() ?: Typeface.DEFAULT_BOLD
+private fun resolveFollowAppClockFontSpec(
+    context: Context,
+    appFontPresetId: String?,
+    weight: ClockFontWeight,
+): ClockFontSpec = when (AppFontPreset.fromId(appFontPresetId)) {
+    AppFontPreset.DEFAULT,
+    AppFontPreset.JOSEFIN_SANS,
+    -> ClockFontSpec(JosefinSans, weight.fontWeight)
+    AppFontPreset.SYSTEM -> ClockFontSpec(FontFamily.Default, weight.fontWeight)
+    AppFontPreset.WORK_SANS -> ClockFontSpec(WorkSans, workSansWeight(weight))
+    AppFontPreset.SERIF -> ClockFontSpec(FontFamily.Serif, weight.fontWeight)
+    AppFontPreset.MONO -> ClockFontSpec(RobotoMono, weight.fontWeight)
+    AppFontPreset.CUSTOM -> {
+        resolveAppFontFamily(context, AppFontPreset.CUSTOM)?.let { family ->
+            ClockFontSpec(family, FontWeight.Normal)
+        } ?: ClockFontSpec(JosefinSans, weight.fontWeight)
+    }
+}
+
+private fun weightedSystemTypeface(base: Typeface, weight: ClockFontWeight): Typeface =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        val numericWeight = when (weight) {
+            ClockFontWeight.LIGHT -> 300
+            ClockFontWeight.REGULAR -> 400
+            ClockFontWeight.BOLD -> 700
+        }
+        Typeface.create(base, numericWeight, false)
+    } else if (weight == ClockFontWeight.BOLD) {
+        Typeface.create(base, Typeface.BOLD)
+    } else {
+        base
+    }
+
+fun resolveClockOutlineTypeface(
+    context: Context,
+    presetId: String?,
+    appFontPresetId: String? = null,
+    weightId: String? = null,
+): Typeface {
+    val resolvedWeight = ClockFontWeight.fromId(weightId)
+
+    val josefinTypeface = {
+        val resId = when (resolvedWeight) {
+            ClockFontWeight.LIGHT -> R.font.josefin_sans_light
+            ClockFontWeight.REGULAR -> R.font.josefin_sans_regular
+            ClockFontWeight.BOLD -> R.font.josefin_sans_bold
+        }
+        runCatching { ResourcesCompat.getFont(context, resId) }.getOrNull()
+            ?: weightedSystemTypeface(Typeface.DEFAULT, resolvedWeight)
+    }
+
+    val monoTypeface = {
+        val resId = when (resolvedWeight) {
+            ClockFontWeight.LIGHT -> R.font.roboto_mono_light
+            ClockFontWeight.REGULAR -> R.font.roboto_mono_regular
+            ClockFontWeight.BOLD -> R.font.roboto_mono_bold
+        }
+        runCatching { ResourcesCompat.getFont(context, resId) }.getOrNull()
+            ?: weightedSystemTypeface(Typeface.MONOSPACE, resolvedWeight)
+    }
+
+    val workSansTypeface = {
+        val resId = if (resolvedWeight == ClockFontWeight.BOLD) {
+            R.font.work_sans_medium
+        } else {
+            R.font.work_sans_regular
+        }
+        runCatching { ResourcesCompat.getFont(context, resId) }.getOrNull() ?: josefinTypeface()
+    }
+
+    val digitalTypeface = {
+        val resId = when (resolvedWeight) {
+            ClockFontWeight.LIGHT -> R.font.dseg7_classic_light
+            ClockFontWeight.REGULAR -> R.font.dseg7_classic_regular
+            ClockFontWeight.BOLD -> R.font.dseg7_classic_bold
+        }
+        runCatching { ResourcesCompat.getFont(context, resId) }.getOrNull() ?: josefinTypeface()
+    }
 
     return when (ClockFontPreset.fromId(presetId)) {
-        ClockFontPreset.JOSEFIN_BOLD -> fallbackBold
-        ClockFontPreset.JOSEFIN_LIGHT -> runCatching {
-            ResourcesCompat.getFont(context, R.font.josefin_sans_medium)
-        }.getOrNull() ?: fallbackBold
-        ClockFontPreset.WORK_SANS -> runCatching {
-            ResourcesCompat.getFont(context, R.font.work_sans_medium)
-        }.getOrNull() ?: fallbackBold
-        ClockFontPreset.SERIF -> Typeface.create(Typeface.SERIF, Typeface.BOLD)
-        ClockFontPreset.MONO -> Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+        ClockFontPreset.FOLLOW_APP -> when (AppFontPreset.fromId(appFontPresetId)) {
+            AppFontPreset.DEFAULT,
+            AppFontPreset.JOSEFIN_SANS,
+            -> josefinTypeface()
+            AppFontPreset.SYSTEM -> weightedSystemTypeface(Typeface.DEFAULT, resolvedWeight)
+            AppFontPreset.WORK_SANS -> workSansTypeface()
+            AppFontPreset.SERIF -> weightedSystemTypeface(Typeface.SERIF, resolvedWeight)
+            AppFontPreset.MONO -> monoTypeface()
+            AppFontPreset.CUSTOM -> {
+                val file = customAppFontFile(context)
+                if (file.isFile && file.length() in 1L..MAX_CUSTOM_FONT_BYTES) {
+                    runCatching { Typeface.createFromFile(file) }.getOrNull() ?: josefinTypeface()
+                } else {
+                    josefinTypeface()
+                }
+            }
+        }
+        ClockFontPreset.JOSEFIN_SANS -> josefinTypeface()
+        ClockFontPreset.WORK_SANS -> workSansTypeface()
+        ClockFontPreset.SERIF -> weightedSystemTypeface(Typeface.SERIF, resolvedWeight)
+        ClockFontPreset.MONO -> monoTypeface()
+        ClockFontPreset.DIGITAL -> digitalTypeface()
         ClockFontPreset.CUSTOM -> {
             val file = customFontFile(context)
             if (file.isFile && file.length() in 1L..MAX_CUSTOM_FONT_BYTES) {
-                runCatching { Typeface.createFromFile(file) }.getOrNull() ?: fallbackBold
+                runCatching { Typeface.createFromFile(file) }.getOrNull() ?: josefinTypeface()
             } else {
-                fallbackBold
+                josefinTypeface()
             }
         }
     }

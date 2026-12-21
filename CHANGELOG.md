@@ -20,7 +20,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Show-in Picker in Add to Folder**: Creating a new folder from an app's long-press **Add to folder** sheet now lets you choose **Home**, **Drawer**, or **Both** directly (defaulting to **Drawer** when opened from the app list/search), and existing drawer-only/both folders display their placement badge.
 - **App Font**: Added `Settings → Appearance → Text → Font` to choose the launcher-wide font (**Default**, **System**, **Work Sans**, **Josefin Sans**, **Serif**, **Monospace**, or a custom `.ttf`/`.otf` file) across Home, drawer, search, sheets, and Settings while keeping the Home clock font independent; included in backups.
 
+### Changed
+
+- **Dedicated Clock Settings Screen**: Moved Clock customization from a tall bottom sheet to its own `Settings → Appearance → Clock` sub-screen with a pinned live preview, 2×2 style preview cards, a 3-pill **Font weight** selector (**Light**, **Regular**, **Bold**), a 3-pill format selector, a compact **Clock font** sheet (with unified **Josefin Sans**, **Follow app font**, and 7-segment **Digital** presets), and the vertical position slider.
+- **Separated Search Result Sections**: Search now groups **Apps**, **Contacts**, **Shortcuts**, and **Web search** under dedicated section headers and hairline dividers when multiple result types appear.
+
 ### Fixed
+
+- **Monospace Clock & App Font**: Bundled multi-weight **Roboto Mono** (`Light`, `Regular`, `Bold`) so the **Monospace** preset renders consistently across all Clock styles (**Classic**, **Minimal light**, **Outline**, **Stacked**) and app-wide typography instead of falling back on single-weight system `DroidSansMono`.
+- **Bottom Sheet Status-Bar Overlap**: Added status-bar top inset padding to `NiagaraBottomSheet` so tall modal bottom sheets stay cleanly below the status bar and cutout instead of colliding with the system clock and icons.
+- **Notification Badges in A–Z App List**: Count-only notification badges now also appear on apps in the A–Z drawer whenever **Notification badges** is enabled, without requiring inline notifications to be turned on for the app list.
+- **Duplicate Search Shortcuts**: Deduplicated Search shortcuts sharing the same label within the same app and profile (such as apps declaring repeated manifest shortcuts across activity aliases) while keeping matching shortcuts from different apps or profiles.
 
 - **Bottom Media Card Overlap on Home** (#48): Measured the actual bottom dock height dynamically for the Home list's bottom padding so the media player card and bottom controls never overlap the lowest favorite item.
 - **Drawer-Only Folders Keep Favorites**: Adding apps to a **Drawer**-only folder no longer removes those apps from top-level Home favorites.

@@ -11,6 +11,7 @@ import android.os.BatteryManager
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -18,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -40,13 +42,17 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.bonfiglioalessio.openlauncher.ui.theme.DigitalSevenSegment
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.customAppFontVersion
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockOutlineTypeface
 import java.text.SimpleDateFormat
@@ -56,8 +62,10 @@ import java.util.Date
 fun ClockBatteryHeader(
     onClockClick: () -> Unit,
     onDateClick: () -> Unit,
-    clockFontPreset: String = ClockFontPreset.JOSEFIN_BOLD.id,
+    clockFontPreset: String = ClockFontPreset.JOSEFIN_SANS.id,
+    clockFontWeight: String = ClockFontWeight.BOLD.id,
     clockFontCustomName: String? = null,
+    appFontPreset: String = AppFontPreset.DEFAULT.id,
     clockStyle: String = ClockStyle.OUTLINE.id,
     clockFormat: String = ClockFormat.SYSTEM.id,
     modifier: Modifier = Modifier,
@@ -158,8 +166,9 @@ fun ClockBatteryHeader(
         }
     }
 
-    val fontSpec = remember(clockFontPreset, clockFontCustomName) {
-        resolveClockFontSpec(context, clockFontPreset)
+    val appFontVersion by customAppFontVersion.collectAsState()
+    val fontSpec = remember(clockFontPreset, clockFontWeight, clockFontCustomName, appFontPreset, appFontVersion) {
+        resolveClockFontSpec(context, clockFontPreset, appFontPreset, clockFontWeight)
     }
     val resolvedStyle = remember(clockStyle) { ClockStyle.fromId(clockStyle) }
 
@@ -170,7 +179,10 @@ fun ClockBatteryHeader(
             fontSpec = fontSpec,
             style = resolvedStyle,
             clockFontPreset = clockFontPreset,
+            clockFontWeight = clockFontWeight,
             clockFontCustomName = clockFontCustomName,
+            appFontPreset = appFontPreset,
+            appFontVersion = appFontVersion,
             modifier = Modifier.clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
@@ -206,8 +218,11 @@ fun ClockTimeText(
     fontSpec: ClockFontSpec,
     style: ClockStyle,
     scale: Float = 1f,
-    clockFontPreset: String = ClockFontPreset.JOSEFIN_BOLD.id,
+    clockFontPreset: String = ClockFontPreset.JOSEFIN_SANS.id,
+    clockFontWeight: String = ClockFontWeight.BOLD.id,
     clockFontCustomName: String? = null,
+    appFontPreset: String = AppFontPreset.DEFAULT.id,
+    appFontVersion: Int = 0,
     modifier: Modifier = Modifier,
 ) {
     val baseStyle = MaterialTheme.typography.displayLarge
@@ -219,11 +234,11 @@ fun ClockTimeText(
         ClockStyle.MINIMAL,
         -> {
             val isMinimal = style == ClockStyle.MINIMAL
-            val fontSizeSp = (if (isMinimal) 64f else 62f) * scale
-            val lineHeightSp = (if (isMinimal) 66f else 64f) * scale
-            val letterSpacingSp = (if (isMinimal) -0.5f else -1.2f) * scale
-            val weight = if (isMinimal) FontWeight.Light else fontSpec.fontWeight
-            val colonAlpha = if (isMinimal) 0.50f else 0.62f
+            val fontSizeSp = (if (isMinimal) 58f else 62f) * scale
+            val lineHeightSp = (if (isMinimal) 60f else 64f) * scale
+            val letterSpacingSp = (if (isMinimal) 1.5f else -1.2f) * scale
+            val weight = fontSpec.fontWeight
+            val colonAlpha = if (isMinimal) 0.40f else 0.62f
 
             val textStyle = remember(baseStyle, fontSpec, weight, fontSizeSp, lineHeightSp, letterSpacingSp, textShadow) {
                 baseStyle.copy(
@@ -258,16 +273,21 @@ fun ClockTimeText(
             CleanOutlineClockText(
                 timeText = timeText,
                 clockFontPreset = clockFontPreset,
+                clockFontWeight = clockFontWeight,
                 clockFontCustomName = clockFontCustomName,
+                appFontPreset = appFontPreset,
+                appFontVersion = appFontVersion,
                 scale = scale,
                 modifier = modifier,
             )
         }
 
         ClockStyle.STACKED -> {
+            val isDigital = fontSpec.fontFamily == DigitalSevenSegment
             val lineSize = (58f * scale).sp
-            val lineHeight = (54f * scale).sp
-            val tracking = (-1.5f * scale).sp
+            val lineHeight = ((if (isDigital) 60f else 56f) * scale).sp
+            val rowSpacing = ((if (isDigital) 5f else 0f) * scale).dp
+            val tracking = ((if (isDigital) 0.5f else -1.5f) * scale).sp
             val hourStyle = remember(baseStyle, fontSpec, lineSize, lineHeight, tracking, textShadow) {
                 baseStyle.copy(
                     fontFamily = fontSpec.fontFamily,
@@ -290,7 +310,10 @@ fun ClockTimeText(
                     shadow = textShadow,
                 )
             }
-            Column(modifier = modifier) {
+            Column(
+                modifier = modifier,
+                verticalArrangement = Arrangement.spacedBy(rowSpacing),
+            ) {
                 Text(text = hours, style = hourStyle, color = textColor)
                 Text(text = minutes, style = minStyle, color = textColor.copy(alpha = 0.85f))
             }
@@ -308,14 +331,17 @@ private data class PreparedOutlineClock(
 private fun CleanOutlineClockText(
     timeText: String,
     clockFontPreset: String,
+    clockFontWeight: String,
     clockFontCustomName: String?,
+    appFontPreset: String,
+    appFontVersion: Int,
     scale: Float,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val typeface = remember(context, clockFontPreset, clockFontCustomName) {
-        resolveClockOutlineTypeface(context, clockFontPreset)
+    val typeface = remember(context, clockFontPreset, clockFontWeight, clockFontCustomName, appFontPreset, appFontVersion) {
+        resolveClockOutlineTypeface(context, clockFontPreset, appFontPreset, clockFontWeight)
     }
     val textSizePx = with(density) { (64f * scale).sp.toPx() }
     val strokePx = with(density) { (1.45f * scale).dp.toPx().coerceAtLeast(1.2f) }

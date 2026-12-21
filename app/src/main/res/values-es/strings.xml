@@ -39,6 +39,9 @@
     <string name="settings_search_contacts_needs_permission">Se necesita acceso a los contactos: toca para permitirlo</string>
     <string name="search_contact_label">Contacto</string>
     <string name="search_contact_unavailable">Ninguna app puede abrir este contacto</string>
+    <string name="search_section_apps">Apps</string>
+    <string name="search_section_contacts">Contactos</string>
+    <string name="search_section_shortcuts">Accesos directos</string>
     <string name="search_calculator_tap_to_copy">Toca para copiar el resultado</string>
     <string name="search_calculator_copied">Resultado copiado</string>
 
@@ -126,7 +129,7 @@
     <string name="private_unlocked_state">Desbloqueado</string>
     <string name="settings_media_widget">Widget multimedia en Inicio</string>
     <string name="settings_media_widget_desc">Muestra Spotify y los controles multimedia mientras suena algo</string>
-    <string name="settings_notif_badges">Distintivos de notificaciones en favoritos</string>
+    <string name="settings_notif_badges">Distintivos de notificaciones</string>
     <string name="settings_notif_badges_desc">Muestra solo el número de notificaciones (p. ej., 1), sin texto, por privacidad</string>
     <plurals name="notification_preview_count">
         <item quantity="one">%1$d notificación</item>
@@ -148,6 +151,12 @@
     <string name="icon_pack_external_hint">También puedes instalar paquetes de iconos compatibles de terceros (Nova/ADW/Apex).</string>
     <string name="settings_clock_style">Estilo del reloj</string>
     <string name="settings_clock_font">Fuente del reloj</string>
+    <string name="settings_clock_font_weight">Grosor de fuente</string>
+    <string name="clock_font_weight_light">Fina</string>
+    <string name="clock_font_weight_regular">Normal</string>
+    <string name="clock_font_weight_bold">Negrita</string>
+    <string name="clock_font_follow_app">Seguir fuente de la app</string>
+    <string name="clock_font_digital">Digital</string>
     <string name="clock_font_custom">Personalizada</string>
     <string name="clock_font_custom_named">Personalizada (%1$s)</string>
     <string name="clock_font_import">Importar .ttf / .otf</string>
@@ -320,7 +329,7 @@
     <string name="settings_inline_notif_folders">Carpetas</string>
     <string name="settings_inline_notif_folders_desc">Despliega las notificaciones de una app dentro de la carpeta</string>
     <string name="settings_inline_notif_app_list">Lista de apps</string>
-    <string name="settings_inline_notif_app_list_desc">Insignias en la lista A–Z, una sola app desplegada a la vez</string>
+    <string name="settings_inline_notif_app_list_desc">Despliega las notificaciones de una app en la lista A–Z, de una en una</string>
     <string name="inline_notif_expand">Mostrar notificaciones</string>
     <string name="inline_notif_collapse">Ocultar notificaciones</string>
     <string name="inline_notif_state">%1$s, %2$s</string>

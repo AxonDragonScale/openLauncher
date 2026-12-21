@@ -2,6 +2,7 @@ package io.github.bonfiglioalessio.openlauncher.util
 
 import androidx.compose.ui.text.font.FontFamily
 import io.github.bonfiglioalessio.openlauncher.ui.theme.JosefinSans
+import io.github.bonfiglioalessio.openlauncher.ui.theme.RobotoMono
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WorkSans
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -37,7 +38,7 @@ class AppFontHelperTest {
         assertEquals(WorkSans, resolveAppFontFamily(context, AppFontPreset.WORK_SANS.id))
         assertEquals(JosefinSans, resolveAppFontFamily(context, AppFontPreset.JOSEFIN_SANS.id))
         assertEquals(FontFamily.Serif, resolveAppFontFamily(context, AppFontPreset.SERIF.id))
-        assertEquals(FontFamily.Monospace, resolveAppFontFamily(context, AppFontPreset.MONO.id))
+        assertEquals(RobotoMono, resolveAppFontFamily(context, AppFontPreset.MONO.id))
         assertNull(resolveAppFontFamily(context, AppFontPreset.CUSTOM.id))
     }
 

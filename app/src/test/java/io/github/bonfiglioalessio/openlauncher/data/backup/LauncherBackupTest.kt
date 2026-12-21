@@ -17,6 +17,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -480,6 +481,41 @@ class LauncherBackupTest {
 
         val plan = planRestore(decoded, target(emptyList()))
         assertEquals("popup", plan.prefValues[PrefsRepository.FOLDER_OPEN_STYLE])
+    }
+
+    @Test
+    fun `clockFontWeight round-trips and legacy josefin_light backup restores light weight`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.CLOCK_FONT_PRESET to ClockFontPreset.DIGITAL.id,
+            PrefsRepository.CLOCK_FONT_WEIGHT to ClockFontWeight.LIGHT.id,
+        )
+        val backup = roundTrip(
+            LauncherBackup(
+                appVersion = "1.7.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        val plan = planRestore(backup, target(emptyList()))
+        assertEquals(ClockFontPreset.DIGITAL.id, plan.prefValues[PrefsRepository.CLOCK_FONT_PRESET])
+        assertEquals(ClockFontWeight.LIGHT.id, plan.prefValues[PrefsRepository.CLOCK_FONT_WEIGHT])
+
+        val legacyBackup = LauncherBackup(
+            appVersion = "1.6.0",
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.CLOCK_FONT_PRESET.name to ClockFontPreset.LEGACY_JOSEFIN_LIGHT_ID,
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val legacyPlan = planRestore(legacyBackup, target(emptyList()))
+        assertEquals(ClockFontPreset.JOSEFIN_SANS.id, legacyPlan.prefValues[PrefsRepository.CLOCK_FONT_PRESET])
+        assertEquals(ClockFontWeight.LIGHT.id, legacyPlan.prefValues[PrefsRepository.CLOCK_FONT_WEIGHT])
     }
 
 }

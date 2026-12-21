@@ -16,6 +16,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
@@ -64,7 +65,8 @@ class PrefsRepositoryTest {
             assertEquals(1f, prefs.textSizeScale, 0.001f)
             assertTrue(prefs.showMediaWidget)
             assertNull(prefs.iconPackPackage)
-            assertEquals(ClockFontPreset.JOSEFIN_BOLD.id, prefs.clockFontPreset)
+            assertEquals(ClockFontPreset.JOSEFIN_SANS.id, prefs.clockFontPreset)
+            assertEquals(ClockFontWeight.BOLD.id, prefs.clockFontWeight)
             assertNull(prefs.clockFontCustomName)
             assertEquals(AppFontPreset.DEFAULT.id, prefs.appFontPreset)
             assertNull(prefs.appFontCustomName)
@@ -445,6 +447,28 @@ class PrefsRepositoryTest {
             assertTrue(updated.showQuickButton)
             assertEquals(QuickButtonAction.LaunchApp("com.example.camera|0"), updated.resolvedQuickButtonTap)
             assertEquals(QuickButtonAction.LockScreen, updated.resolvedQuickButtonSwipeUp)
+        }
+
+    @Test
+    fun `clockFontWeight persists updates and migrates legacy josefin_light preference`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("legacy_clock_weight_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            dataStore.edit { it[PrefsRepository.CLOCK_FONT_PRESET] = ClockFontPreset.LEGACY_JOSEFIN_LIGHT_ID }
+            val repo = PrefsRepository(dataStore)
+
+            val migrated = repo.homePrefs.first()
+            assertEquals(ClockFontPreset.JOSEFIN_SANS.id, migrated.clockFontPreset)
+            assertEquals(ClockFontWeight.LIGHT.id, migrated.clockFontWeight)
+
+            repo.setClockFontWeight(ClockFontWeight.REGULAR.id)
+            assertEquals(ClockFontWeight.REGULAR.id, repo.homePrefs.first().clockFontWeight)
+
+            repo.setClockFontWeight(ClockFontWeight.BOLD.id)
+            assertEquals(ClockFontWeight.BOLD.id, repo.homePrefs.first().clockFontWeight)
         }
 
 }

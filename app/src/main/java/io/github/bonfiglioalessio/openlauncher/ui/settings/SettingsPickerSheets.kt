@@ -1,7 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.settings
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,16 +8,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -43,20 +37,15 @@ import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
-import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
-import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
-import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
-import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.customAppFontFile
 import io.github.bonfiglioalessio.openlauncher.util.customFontFile
 import io.github.bonfiglioalessio.openlauncher.util.resolveAppFontFamily
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
-import kotlin.math.roundToInt
 
 @Composable
 internal fun HiddenAppsSheet(
@@ -158,18 +147,14 @@ internal fun IconPackPickerSheet(
 }
 
 @Composable
-internal fun ClockSettingsSheet(
-    showClock: Boolean,
-    clockPositionPercent: Int,
+internal fun ClockFontPickerSheet(
     selectedStyle: ClockStyle,
-    selectedFormat: ClockFormat,
     selectedPresetId: String,
-    currentClockFontSpec: ClockFontSpec,
+    selectedWeightId: String,
     customFontName: String?,
-    onShowClockChange: (Boolean) -> Unit,
-    onClockPositionChangeFinished: (Int) -> Unit,
-    onSelectStyle: (ClockStyle) -> Unit,
-    onSelectFormat: (ClockFormat) -> Unit,
+    appFontPreset: String,
+    appFontLabel: String,
+    appFontVersion: Int,
     onSelectPreset: (ClockFontPreset) -> Unit,
     onSelectCustom: () -> Unit,
     onImportFont: () -> Unit,
@@ -179,9 +164,6 @@ internal fun ClockSettingsSheet(
     val hasImportedCustom = remember(customFontName) {
         customFontFile(context).isFile
     }
-    var clockPosSlider by remember(clockPositionPercent) {
-        mutableFloatStateOf(clockPositionPercent.toFloat())
-    }
     NiagaraBottomSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier
@@ -190,157 +172,74 @@ internal fun ClockSettingsSheet(
                 .verticalScroll(rememberScrollState()),
         ) {
             Text(
-                text = stringResource(R.string.settings_clock_title),
+                text = stringResource(R.string.settings_clock_font),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = SheetInk,
             )
-            Spacer(modifier = Modifier.height(6.dp))
-            SheetToggleRow(
-                title = stringResource(R.string.settings_show_clock),
-                subtitle = stringResource(R.string.settings_show_clock_desc),
-                checked = showClock,
-                onCheckedChange = onShowClockChange,
-            )
-            if (showClock) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 12.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ClockTimeText(
-                        hours = if (selectedFormat.is24Hour(context)) "13" else "1",
-                        minutes = "45",
-                        fontSpec = currentClockFontSpec,
-                        style = selectedStyle,
-                        scale = 0.72f,
-                        clockFontPreset = selectedPresetId,
-                        clockFontCustomName = customFontName,
-                    )
-                }
-
-                HorizontalDivider(
-                    color = SheetInk.copy(alpha = 0.10f),
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-                SheetSliderRow(
-                    title = stringResource(R.string.settings_clock_position),
-                    valueLabel = "${clockPosSlider.roundToInt()}%",
-                    subtitle = stringResource(R.string.settings_clock_position_desc),
-                    value = clockPosSlider,
-                    onValueChange = { clockPosSlider = it },
-                    onValueChangeFinished = { onClockPositionChangeFinished(clockPosSlider.roundToInt()) },
-                    valueRange = MIN_CLOCK_POSITION_PERCENT.toFloat()..MAX_CLOCK_POSITION_PERCENT.toFloat(),
-                    steps = 19,
-                )
-
-                HorizontalDivider(
-                    color = SheetInk.copy(alpha = 0.10f),
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-                SheetSectionHeader(stringResource(R.string.settings_clock_style))
-                ClockStyle.entries.forEach { style ->
+            Spacer(modifier = Modifier.height(10.dp))
+            ClockFontPreset.entries
+                .filterNot { it == ClockFontPreset.CUSTOM }
+                .forEach { preset ->
+                    val previewSpec = remember(preset, appFontPreset, appFontVersion, selectedWeightId) {
+                        resolveClockFontSpec(context, preset.id, appFontPreset, selectedWeightId)
+                    }
+                    val title = preset.labelRes?.let { stringResource(it) } ?: preset.label
+                    val subtitle = if (preset == ClockFontPreset.FOLLOW_APP) appFontLabel else null
                     PickerOptionRow(
-                        title = stringResource(style.labelRes),
-                        subtitle = stringResource(style.subtitleRes),
-                        selected = selectedStyle == style,
+                        title = title,
+                        subtitle = subtitle,
+                        selected = ClockFontPreset.fromId(selectedPresetId) == preset,
                         trailingContent = {
                             ClockTimeText(
                                 hours = "12",
                                 minutes = "39",
-                                fontSpec = currentClockFontSpec,
-                                style = style,
-                                scale = 0.36f,
-                                clockFontPreset = selectedPresetId,
-                                clockFontCustomName = customFontName,
-                            )
-                        },
-                        onClick = { onSelectStyle(style) },
-                    )
-                }
-
-                HorizontalDivider(
-                    color = SheetInk.copy(alpha = 0.10f),
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-                SheetSectionHeader(stringResource(R.string.settings_clock_font))
-                ClockFontPreset.entries
-                    .filterNot { it == ClockFontPreset.CUSTOM }
-                    .forEach { preset ->
-                        val previewSpec = remember(preset) {
-                            resolveClockFontSpec(context, preset.id)
-                        }
-                        PickerOptionRow(
-                            title = preset.label,
-                            selected = selectedPresetId == preset.id,
-                            trailingContent = {
-                                ClockTimeText(
-                                    hours = "12",
-                                    minutes = "39",
-                                    fontSpec = previewSpec,
-                                    style = selectedStyle,
-                                    scale = 0.36f,
-                                    clockFontPreset = preset.id,
-                                )
-                            },
-                            onClick = { onSelectPreset(preset) },
-                        )
-                    }
-                if (hasImportedCustom) {
-                    val customPreviewSpec = remember(customFontName) {
-                        resolveClockFontSpec(context, ClockFontPreset.CUSTOM.id)
-                    }
-                    PickerOptionRow(
-                        title = stringResource(
-                            R.string.clock_font_custom_named,
-                            customFontName ?: "font.ttf",
-                        ),
-                        selected = selectedPresetId == ClockFontPreset.CUSTOM.id,
-                        trailingContent = {
-                            ClockTimeText(
-                                hours = "12",
-                                minutes = "39",
-                                fontSpec = customPreviewSpec,
+                                fontSpec = previewSpec,
                                 style = selectedStyle,
                                 scale = 0.36f,
-                                clockFontPreset = ClockFontPreset.CUSTOM.id,
-                                clockFontCustomName = customFontName,
+                                clockFontPreset = preset.id,
+                                clockFontWeight = selectedWeightId,
+                                appFontPreset = appFontPreset,
+                                appFontVersion = appFontVersion,
                             )
                         },
-                        onClick = onSelectCustom,
+                        onClick = { onSelectPreset(preset) },
                     )
                 }
-                Text(
-                    text = stringResource(R.string.clock_font_import),
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = SheetInk,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(onClick = onImportFont)
-                        .padding(vertical = 12.dp, horizontal = 4.dp),
-                )
-
-                HorizontalDivider(
-                    color = SheetInk.copy(alpha = 0.10f),
-                    modifier = Modifier.padding(vertical = 8.dp),
-                )
-                SheetSectionHeader(stringResource(R.string.settings_clock_format))
-                ClockFormat.entries.forEach { format ->
-                    val example = if (format.is24Hour(context)) "13:45" else "1:45"
-                    PickerOptionRow(
-                        title = stringResource(format.labelRes),
-                        subtitle = if (format == ClockFormat.SYSTEM) {
-                            stringResource(R.string.clock_format_system_desc, example)
-                        } else {
-                            example
-                        },
-                        selected = selectedFormat == format,
-                        onClick = { onSelectFormat(format) },
-                    )
+            if (hasImportedCustom) {
+                val customPreviewSpec = remember(customFontName) {
+                    resolveClockFontSpec(context, ClockFontPreset.CUSTOM.id)
                 }
+                PickerOptionRow(
+                    title = stringResource(
+                        R.string.clock_font_custom_named,
+                        customFontName ?: "font.ttf",
+                    ),
+                    selected = selectedPresetId == ClockFontPreset.CUSTOM.id,
+                    trailingContent = {
+                        ClockTimeText(
+                            hours = "12",
+                            minutes = "39",
+                            fontSpec = customPreviewSpec,
+                            style = selectedStyle,
+                            scale = 0.36f,
+                            clockFontPreset = ClockFontPreset.CUSTOM.id,
+                            clockFontCustomName = customFontName,
+                        )
+                    },
+                    onClick = onSelectCustom,
+                )
             }
+            Text(
+                text = stringResource(R.string.clock_font_import),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = SheetInk,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onImportFont)
+                    .padding(vertical = 12.dp, horizontal = 4.dp),
+            )
         }
     }
 }

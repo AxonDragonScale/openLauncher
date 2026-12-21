@@ -40,6 +40,9 @@
     <string name="settings_search_contacts_needs_permission">Απαιτείται άδεια επαφών: πατήστε για να επιτραπεί</string>
     <string name="search_contact_label">Επαφή</string>
     <string name="search_contact_unavailable">Καμία εφαρμογή δεν μπορεί να ανοίξει αυτή την επαφή</string>
+    <string name="search_section_apps">Εφαρμογές</string>
+    <string name="search_section_contacts">Επαφές</string>
+    <string name="search_section_shortcuts">Συντομεύσεις</string>
     <string name="search_calculator_tap_to_copy">Πατήστε για αντιγραφή του αποτελέσματος</string>
     <string name="search_calculator_copied">Το αποτέλεσμα αντιγράφηκε</string>
 
@@ -125,7 +128,7 @@
     <string name="private_unlocked_state">Ξεκλείδωτο</string>
     <string name="settings_media_widget">Γραφικό στοιχείο πολυμέσων στην Αρχική</string>
     <string name="settings_media_widget_desc">Εμφανίζει το Spotify και τα χειριστήρια πολυμέσων κατά την αναπαραγωγή</string>
-    <string name="settings_notif_badges">Ενδείξεις ειδοποιήσεων στα αγαπημένα</string>
+    <string name="settings_notif_badges">Ενδείξεις ειδοποιήσεων</string>
     <string name="settings_notif_badges_desc">Εμφανίζει μόνο τον αριθμό ειδοποιήσεων (π.χ. 1) χωρίς κείμενο για ιδιωτικότητα</string>
     <plurals name="notification_preview_count">
         <item quantity="one">%1$d ειδοποίηση</item>
@@ -146,6 +149,12 @@
     <string name="icon_pack_external_hint">Μπορείτε επίσης να εγκαταστήσετε συμβατά πακέτα εικονιδίων τρίτων (Nova/ADW/Apex).</string>
     <string name="settings_clock_style">Στυλ ρολογιού</string>
     <string name="settings_clock_font">Γραμματοσειρά ρολογιού</string>
+    <string name="settings_clock_font_weight">Πάχος γραμματοσειράς</string>
+    <string name="clock_font_weight_light">Λεπτή</string>
+    <string name="clock_font_weight_regular">Κανονική</string>
+    <string name="clock_font_weight_bold">Έντονη</string>
+    <string name="clock_font_follow_app">Ακολούθηση γραμματοσειράς εφαρμογής</string>
+    <string name="clock_font_digital">Ψηφιακή</string>
     <string name="clock_font_custom">Προσαρμοσμένη</string>
     <string name="clock_font_custom_named">Προσαρμοσμένη (%1$s)</string>
     <string name="clock_font_import">Εισαγωγή .ttf / .otf</string>
@@ -306,7 +315,7 @@
     <string name="settings_inline_notif_folders">Φάκελοι</string>
     <string name="settings_inline_notif_folders_desc">Ανάπτυξη ειδοποιήσεων εφαρμογής μέσα στο φύλλο φακέλου</string>
     <string name="settings_inline_notif_app_list">Λίστα εφαρμογών</string>
-    <string name="settings_inline_notif_app_list_desc">Ενδείξεις στη λίστα Α–Ω, μία εφαρμογή ανεπτυγμένη κάθε φορά</string>
+    <string name="settings_inline_notif_app_list_desc">Ανάπτυξη ειδοποιήσεων εφαρμογής στη λίστα Α–Ω, μία κάθε φορά</string>
     <string name="inline_notif_expand">Εμφάνιση ειδοποιήσεων</string>
     <string name="inline_notif_collapse">Απόκρυψη ειδοποιήσεων</string>
     <string name="inline_notif_state">%1$s, %2$s</string>

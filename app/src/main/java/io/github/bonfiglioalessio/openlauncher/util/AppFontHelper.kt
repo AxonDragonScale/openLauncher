@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.compose.ui.text.font.FontFamily
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.ui.theme.JosefinSans
+import io.github.bonfiglioalessio.openlauncher.ui.theme.RobotoMono
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WorkSans
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,7 +62,7 @@ fun resolveAppFontFamily(context: Context, preset: AppFontPreset): FontFamily? =
     AppFontPreset.WORK_SANS -> WorkSans
     AppFontPreset.JOSEFIN_SANS -> JosefinSans
     AppFontPreset.SERIF -> FontFamily.Serif
-    AppFontPreset.MONO -> FontFamily.Monospace
+    AppFontPreset.MONO -> RobotoMono
     AppFontPreset.CUSTOM -> appFontCache.getOrLoad(customAppFontFile(context))
 }
 

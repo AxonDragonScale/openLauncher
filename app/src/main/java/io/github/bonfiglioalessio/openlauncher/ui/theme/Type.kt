@@ -20,6 +20,18 @@ val WorkSans = FontFamily(
     Font(R.font.work_sans_medium, FontWeight.Medium),
 )
 
+val RobotoMono = FontFamily(
+    Font(R.font.roboto_mono_light, FontWeight.Light),
+    Font(R.font.roboto_mono_regular, FontWeight.Normal),
+    Font(R.font.roboto_mono_bold, FontWeight.Bold),
+)
+
+val DigitalSevenSegment = FontFamily(
+    Font(R.font.dseg7_classic_light, FontWeight.Light),
+    Font(R.font.dseg7_classic_regular, FontWeight.Normal),
+    Font(R.font.dseg7_classic_bold, FontWeight.Bold),
+)
+
 val OpenLauncherTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = JosefinSans,

@@ -42,6 +42,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -71,11 +72,15 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchContact
@@ -551,6 +556,10 @@ fun SearchOverlay(
                         }
                     }
                 } else {
+                    val hasCalculator = calculatorResult != null
+                    val hasApps = filteredApps.isNotEmpty()
+                    val hasContacts = filteredContacts.isNotEmpty()
+                    val hasShortcuts = filteredShortcuts.isNotEmpty()
                     if (calculatorResult != null) {
                         item(key = "calculator_result") {
                             SearchActionRow(
@@ -558,6 +567,14 @@ fun SearchOverlay(
                                 title = "= $calculatorResult",
                                 subtitle = stringResource(R.string.search_calculator_tap_to_copy),
                                 onClick = { copyCalculatorResult(calculatorResult) },
+                            )
+                        }
+                    }
+                    if (hasApps && (hasContacts || hasShortcuts)) {
+                        item(key = "search_section_apps") {
+                            SearchSectionHeader(
+                                title = stringResource(R.string.search_section_apps),
+                                showTopDivider = hasCalculator,
                             )
                         }
                     }
@@ -586,6 +603,14 @@ fun SearchOverlay(
                             modifier = Modifier.padding(horizontal = 6.dp),
                         )
                     }
+                    if (hasContacts) {
+                        item(key = "search_section_contacts") {
+                            SearchSectionHeader(
+                                title = stringResource(R.string.search_section_contacts),
+                                showTopDivider = hasCalculator || hasApps,
+                            )
+                        }
+                    }
                     items(
                         items = filteredContacts,
                         key = { "contact:${it.id}" },
@@ -599,6 +624,14 @@ fun SearchOverlay(
                                 onContactClick(contact)
                             },
                         )
+                    }
+                    if (hasShortcuts) {
+                        item(key = "search_section_shortcuts") {
+                            SearchSectionHeader(
+                                title = stringResource(R.string.search_section_shortcuts),
+                                showTopDivider = hasCalculator || hasApps || hasContacts,
+                            )
+                        }
                     }
                     items(
                         items = filteredShortcuts,
@@ -626,51 +659,59 @@ fun SearchOverlay(
                     }
                     item(key = "web_search_action") {
                         val trimmedQuery = query.trim()
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    keyboardController?.hide()
-                                    onWebSearch(trimmedQuery)
-                                }
-                                .padding(horizontal = 6.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier = Modifier.size(32.dp),
-                                contentAlignment = Alignment.Center,
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            if (hasCalculator || hasApps || hasContacts || hasShortcuts) {
+                                HorizontalDivider(
+                                    color = HomeTextColor.copy(alpha = 0.12f),
+                                    modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                                )
+                            }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        keyboardController?.hide()
+                                        onWebSearch(trimmedQuery)
+                                    }
+                                    .padding(horizontal = 6.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
+                                Box(
+                                    modifier = Modifier.size(32.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_search),
+                                        contentDescription = null,
+                                        tint = HomeTextColor,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(18.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.search_web_for, trimmedQuery),
+                                        style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
+                                        color = HomeTextColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = webSearchEngineLabel,
+                                        style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
+                                        color = HomeTextColorDim,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(8.dp))
                                 Icon(
-                                    painter = painterResource(R.drawable.ic_search),
+                                    painter = painterResource(R.drawable.ic_open_in_new),
                                     contentDescription = null,
-                                    tint = HomeTextColor,
-                                    modifier = Modifier.size(22.dp),
+                                    tint = HomeTextColorDim,
+                                    modifier = Modifier.size(18.dp),
                                 )
                             }
-                            Spacer(modifier = Modifier.width(18.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.search_web_for, trimmedQuery),
-                                    style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
-                                    color = HomeTextColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                                Text(
-                                    text = webSearchEngineLabel,
-                                    style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
-                                    color = HomeTextColorDim,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Icon(
-                                painter = painterResource(R.drawable.ic_open_in_new),
-                                contentDescription = null,
-                                tint = HomeTextColorDim,
-                                modifier = Modifier.size(18.dp),
-                            )
                         }
                     }
                 }
@@ -705,6 +746,39 @@ fun SearchOverlay(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SearchSectionHeader(
+    title: String,
+    showTopDivider: Boolean,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 6.dp),
+    ) {
+        if (showTopDivider) {
+            HorizontalDivider(
+                color = HomeTextColor.copy(alpha = 0.12f),
+                modifier = Modifier.padding(top = 8.dp, bottom = 10.dp),
+            )
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontWeight = FontWeight.Medium,
+                letterSpacing = 0.8.sp,
+                shadow = WallpaperTextShadow,
+            ),
+            color = HomeTextColorDim,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .padding(top = if (showTopDivider) 0.dp else 4.dp, bottom = 4.dp)
+                .semantics { heading() },
+        )
     }
 }
 

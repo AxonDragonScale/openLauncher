@@ -156,6 +156,7 @@ class HomeShortcutRepository @Inject constructor(
         val profiles = runCatching { launcherApps.profiles }.getOrDefault(emptyList())
         val result = ArrayList<SearchShortcut>()
         val seen = HashSet<String>()
+        val seenLabels = HashSet<Pair<String, String>>()
         for (profile in profiles) {
             val serial = runCatching { userManager.getSerialNumberForUser(profile) }.getOrDefault(-1L)
             if (serial < 0L || serial in privateSerials) continue
@@ -164,7 +165,12 @@ class HomeShortcutRepository @Inject constructor(
                 launcherApps.getShortcuts(LauncherApps.ShortcutQuery().setQueryFlags(ALL_SHORTCUT_FLAGS), profile)
                     .orEmpty()
             }.getOrNull() ?: continue
-            for (info in infos) {
+            val orderedInfos = infos.sortedWith(
+                compareBy<ShortcutInfo> { !it.isPinned }
+                    .thenBy { !it.isDynamic }
+                    .thenBy { it.rank },
+            )
+            for (info in orderedInfos) {
                 if (!info.isEnabled) continue
                 val app = appsByKey["${info.`package`}|$serial"] ?: continue
                 val label = info.displayLabel() ?: continue
@@ -174,6 +180,7 @@ class HomeShortcutRepository @Inject constructor(
                     longLabel = info.longLabel?.toString()?.trim()?.takeIf { it.isNotEmpty() && it != label },
                     app = app,
                 )
+                if (!seenLabels.add(app.appKey to shortcut.normalizedLabel)) continue
                 if (seen.add(shortcut.key)) result.add(shortcut)
             }
         }

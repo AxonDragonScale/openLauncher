@@ -852,7 +852,9 @@ fun HomeScreen(
                                 viewModel.openTimeline()
                             },
                             clockFontPreset = homePrefs.clockFontPreset,
+                            clockFontWeight = homePrefs.clockFontWeight,
                             clockFontCustomName = homePrefs.clockFontCustomName,
+                            appFontPreset = homePrefs.appFontPreset,
                             clockStyle = homePrefs.clockStyle,
                             clockFormat = homePrefs.clockFormat,
                         )

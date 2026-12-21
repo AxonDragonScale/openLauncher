@@ -179,7 +179,7 @@ fun AlphabetOverlay(
     notificationPreviews: Map<String, AppNotificationPreview> = emptyMap(),
     showNotificationBadges: Boolean = false,
     inlineNotifications: Map<String, List<HubNotificationItem>> = emptyMap(),
-    /** Settings → Notifications → App list: badges plus one expandable row at a time. */
+    /** Settings → Notifications → App list: one expandable inline-notification row at a time. */
     inlineNotificationsEnabled: Boolean = false,
     inlineNotificationActions: InlineNotificationActions? = null,
     nowMillis: Long = 0L,
@@ -492,14 +492,15 @@ fun AlphabetOverlay(
                                 is AlphabetListRow.PrivateApp -> row.app
                                 else -> (row as AlphabetListRow.App).app
                             }
+                            val badgeCount = if (showNotificationBadges) {
+                                notificationPreviews[appItem.appKey]?.count ?: 0
+                            } else {
+                                0
+                            }
                             if (inlineNotificationsEnabled && inlineNotificationActions != null) {
                                 ExpandableAppRow(
                                     app = appItem,
-                                    badgeCount = if (showNotificationBadges) {
-                                        notificationPreviews[appItem.appKey]?.count ?: 0
-                                    } else {
-                                        0
-                                    },
+                                    badgeCount = badgeCount,
                                     notifications = inlineNotifications[appItem.appKey].orEmpty(),
                                     inlineEnabled = true,
                                     expanded = expandedAppKey == appItem.appKey,
@@ -521,6 +522,7 @@ fun AlphabetOverlay(
                             } else {
                                 AppRow(
                                     app = appItem,
+                                    notificationCount = badgeCount,
                                     onClick = { onAppClick(appItem) },
                                     onLongClick = { onAppLongClick(appItem) },
                                     onSwipeAction = { onAppLongClick(appItem) },

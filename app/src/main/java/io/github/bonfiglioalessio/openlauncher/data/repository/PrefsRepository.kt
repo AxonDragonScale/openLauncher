@@ -41,6 +41,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_POSITION_PERCENT
@@ -71,7 +72,8 @@ data class HomePrefs(
     val drawerTextSizeSp: Int = APP_LABEL_BASE_SP,
     val showMediaWidget: Boolean = true,
     val iconPackPackage: String? = null,
-    val clockFontPreset: String = ClockFontPreset.JOSEFIN_BOLD.id,
+    val clockFontPreset: String = ClockFontPreset.JOSEFIN_SANS.id,
+    val clockFontWeight: String = ClockFontWeight.BOLD.id,
     val clockFontCustomName: String? = null,
     val appFontPreset: String = AppFontPreset.DEFAULT.id,
     val appFontCustomName: String? = null,
@@ -174,6 +176,7 @@ class PrefsRepository internal constructor(
         val SHOW_MEDIA_WIDGET = booleanPreferencesKey("show_media_widget")
         val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
         val CLOCK_FONT_PRESET = stringPreferencesKey("clock_font_preset")
+        val CLOCK_FONT_WEIGHT = stringPreferencesKey("clock_font_weight")
         val CLOCK_FONT_CUSTOM_NAME = stringPreferencesKey("clock_font_custom_name")
         val APP_FONT_PRESET = stringPreferencesKey("app_font_preset")
         val APP_FONT_CUSTOM_NAME = stringPreferencesKey("app_font_custom_name")
@@ -272,7 +275,13 @@ class PrefsRepository internal constructor(
             drawerTextSizeSp = p[DRAWER_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
             showMediaWidget = p[SHOW_MEDIA_WIDGET] ?: true,
             iconPackPackage = p[ICON_PACK_PACKAGE]?.takeIf { it.isNotBlank() },
-            clockFontPreset = p[CLOCK_FONT_PRESET] ?: ClockFontPreset.JOSEFIN_BOLD.id,
+            clockFontPreset = ClockFontPreset.fromId(p[CLOCK_FONT_PRESET]).id,
+            clockFontWeight = p[CLOCK_FONT_WEIGHT]?.let { ClockFontWeight.fromId(it).id }
+                ?: if (p[CLOCK_FONT_PRESET] == ClockFontPreset.LEGACY_JOSEFIN_LIGHT_ID) {
+                    ClockFontWeight.LIGHT.id
+                } else {
+                    ClockFontWeight.BOLD.id
+                },
             clockFontCustomName = p[CLOCK_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
             appFontPreset = AppFontPreset.fromId(p[APP_FONT_PRESET]).id,
             appFontCustomName = p[APP_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
@@ -381,15 +390,20 @@ class PrefsRepository internal constructor(
     }
 
     suspend fun setClockFont(presetId: String, customName: String? = null) {
+        val resolved = ClockFontPreset.fromId(presetId)
         dataStore.edit { prefs ->
-            prefs[CLOCK_FONT_PRESET] = presetId
+            prefs[CLOCK_FONT_PRESET] = resolved.id
             val trimmedCustom = customName?.trim().orEmpty()
             if (trimmedCustom.isNotEmpty()) {
                 prefs[CLOCK_FONT_CUSTOM_NAME] = trimmedCustom
-            } else if (presetId != ClockFontPreset.CUSTOM.id) {
+            } else if (resolved != ClockFontPreset.CUSTOM) {
                 // Preserve existing custom font display name unless switching away only leaves it untouched
             }
         }
+    }
+
+    suspend fun setClockFontWeight(weightId: String) {
+        dataStore.edit { it[CLOCK_FONT_WEIGHT] = ClockFontWeight.fromId(weightId).id }
     }
 
     suspend fun setAppFont(presetId: String, customName: String? = null) {

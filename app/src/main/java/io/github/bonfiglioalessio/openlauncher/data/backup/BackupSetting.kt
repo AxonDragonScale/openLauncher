@@ -16,6 +16,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
@@ -75,7 +76,17 @@ sealed class BackupSetting(val name: String) {
             Choice(PrefsRepository.THEME_MODE) { id -> ThemeMode.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_STYLE) { id -> ClockStyle.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_FORMAT) { id -> ClockFormat.entries.idOrNull(id) { it.id } },
-            Choice(PrefsRepository.CLOCK_FONT_PRESET) { id -> ClockFontPreset.entries.idOrNull(id) { it.id } },
+            Choice(PrefsRepository.CLOCK_FONT_PRESET) { id ->
+                when (id) {
+                    ClockFontPreset.LEGACY_JOSEFIN_BOLD_ID,
+                    ClockFontPreset.LEGACY_JOSEFIN_LIGHT_ID,
+                    -> ClockFontPreset.JOSEFIN_SANS.id
+                    else -> ClockFontPreset.entries.idOrNull(id) { it.id }
+                }
+            },
+            Choice(PrefsRepository.CLOCK_FONT_WEIGHT) { id ->
+                ClockFontWeight.entries.idOrNull(id) { it.id }
+            },
             Choice(PrefsRepository.APP_FONT_PRESET) { id -> AppFontPreset.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.BOTTOM_BAR_MODE) { id -> BottomBarMode.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.WEB_SEARCH_ENGINE) { id -> WebSearchEngine.entries.idOrNull(id) { it.id } },

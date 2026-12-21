@@ -3,17 +3,30 @@ package io.github.bonfiglioalessio.openlauncher.ui.settings
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -23,19 +36,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
+import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
+import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
+import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
+import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
+import io.github.bonfiglioalessio.openlauncher.util.supportsClockFontWeight
 import kotlin.math.roundToInt
 
 @Composable
@@ -180,6 +205,309 @@ internal fun AppearanceSettingsContent(
         checked = homePrefs.hideNavBar,
         onCheckedChange = onHideNavBarChange,
     )
+}
+
+@Composable
+internal fun ClockSettingsContent(
+    homePrefs: HomePrefs,
+    selectedClockStyle: ClockStyle,
+    selectedClockFormat: ClockFormat,
+    selectedClockFontWeight: ClockFontWeight,
+    currentClockFontSpec: ClockFontSpec,
+    selectedClockFontLabel: String,
+    onShowClockChange: (Boolean) -> Unit,
+    onSelectStyle: (ClockStyle) -> Unit,
+    onOpenClockFontDialog: () -> Unit,
+    onSelectWeight: (ClockFontWeight) -> Unit,
+    onSelectFormat: (ClockFormat) -> Unit,
+    onClockPositionChangeFinished: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val isLight = LocalSheetColors.current.isLight
+    val onSurfaceColor = MaterialTheme.colorScheme.onSurface
+    val clockOverlayText = remember(isLight, onSurfaceColor) {
+        if (isLight) {
+            OverlayTextColors(
+                text = onSurfaceColor,
+                textDim = onSurfaceColor.copy(alpha = 0.74f),
+                shadow = null,
+                isDarkText = true,
+            )
+        } else {
+            WallpaperOverlayText
+        }
+    }
+    var clockPosSlider by remember(homePrefs.clockPositionPercent) {
+        mutableFloatStateOf(homePrefs.clockPositionPercent.toFloat())
+    }
+
+    CompositionLocalProvider(LocalOverlayText provides clockOverlayText) {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp),
+        ) {
+            if (homePrefs.showClock) {
+                Surface(
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    border = BorderStroke(
+                        width = 1.dp,
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 8.dp, bottom = 12.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 108.dp)
+                            .padding(vertical = 16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        ClockTimeText(
+                            hours = if (selectedClockFormat.is24Hour(context)) "13" else "1",
+                            minutes = "45",
+                            fontSpec = currentClockFontSpec,
+                            style = selectedClockStyle,
+                            scale = 0.72f,
+                            clockFontPreset = homePrefs.clockFontPreset,
+                            clockFontWeight = homePrefs.clockFontWeight,
+                            clockFontCustomName = homePrefs.clockFontCustomName,
+                            appFontPreset = homePrefs.appFontPreset,
+                        )
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 16.dp),
+            ) {
+                SettingsToggle(
+                    title = stringResource(R.string.settings_show_clock),
+                    subtitle = stringResource(R.string.settings_show_clock_desc),
+                    checked = homePrefs.showClock,
+                    onCheckedChange = onShowClockChange,
+                )
+
+                if (homePrefs.showClock) {
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                    SectionHeader(stringResource(R.string.settings_clock_style))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        ClockStyle.entries.chunked(2).forEach { rowStyles ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                rowStyles.forEach { style ->
+                                    val selected = selectedClockStyle == style
+                                    Surface(
+                                        onClick = { onSelectStyle(style) },
+                                        shape = RoundedCornerShape(16.dp),
+                                        color = if (selected) {
+                                            MaterialTheme.colorScheme.surfaceVariant
+                                        } else {
+                                            MaterialTheme.colorScheme.surface
+                                        },
+                                        border = BorderStroke(
+                                            width = if (selected) 1.5.dp else 1.dp,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                            },
+                                        ),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height(96.dp),
+                                    ) {
+                                        Column(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .padding(horizontal = 10.dp, vertical = 10.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally,
+                                        ) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .weight(1f)
+                                                    .fillMaxWidth(),
+                                                contentAlignment = Alignment.Center,
+                                            ) {
+                                                ClockTimeText(
+                                                    hours = "12",
+                                                    minutes = "39",
+                                                    fontSpec = currentClockFontSpec,
+                                                    style = style,
+                                                    scale = 0.32f,
+                                                    clockFontPreset = homePrefs.clockFontPreset,
+                                                    clockFontCustomName = homePrefs.clockFontCustomName,
+                                                    appFontPreset = homePrefs.appFontPreset,
+                                                )
+                                            }
+                                            Text(
+                                                text = stringResource(style.labelRes),
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                    SettingsAction(
+                        title = stringResource(R.string.settings_clock_font),
+                        subtitle = selectedClockFontLabel,
+                        onClick = onOpenClockFontDialog,
+                    )
+
+                    if (supportsClockFontWeight(homePrefs.clockFontPreset, homePrefs.appFontPreset)) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        SectionHeader(stringResource(R.string.settings_clock_font_weight))
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(IntrinsicSize.Max),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            ClockFontWeight.entries.forEach { weight ->
+                                val selected = selectedClockFontWeight == weight
+                                Surface(
+                                    onClick = { onSelectWeight(weight) },
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                    },
+                                    contentColor = if (selected) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    },
+                                    border = if (selected) {
+                                        null
+                                    } else {
+                                        BorderStroke(
+                                            width = 1.dp,
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                        )
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .fillMaxHeight(),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(horizontal = 8.dp, vertical = 12.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = stringResource(weight.labelRes),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = weight.fontWeight,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                    SectionHeader(stringResource(R.string.settings_clock_format))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(IntrinsicSize.Max),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ClockFormat.entries.forEach { format ->
+                            val selected = selectedClockFormat == format
+                            val example = if (format.is24Hour(context)) "13:45" else "1:45"
+                            Surface(
+                                onClick = { onSelectFormat(format) },
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (selected) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                                },
+                                contentColor = if (selected) {
+                                    MaterialTheme.colorScheme.onPrimary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                border = if (selected) {
+                                    null
+                                } else {
+                                    BorderStroke(
+                                        width = 1.dp,
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                                    )
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(horizontal = 8.dp, vertical = 10.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    Text(
+                                        text = stringResource(format.labelRes),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                        textAlign = TextAlign.Center,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = example,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = LocalContentColor.current.copy(alpha = 0.72f),
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                    SettingsSliderRow(
+                        title = stringResource(R.string.settings_clock_position),
+                        valueLabel = "${clockPosSlider.roundToInt()}%",
+                        subtitle = stringResource(R.string.settings_clock_position_desc),
+                        value = clockPosSlider,
+                        onValueChange = { clockPosSlider = it },
+                        onValueChangeFinished = {
+                            onClockPositionChangeFinished(clockPosSlider.roundToInt())
+                        },
+                        valueRange = MIN_CLOCK_POSITION_PERCENT.toFloat()..MAX_CLOCK_POSITION_PERCENT.toFloat(),
+                        steps = 19,
+                    )
+                }
+            }
+        }
+    }
 }
 
 @Composable

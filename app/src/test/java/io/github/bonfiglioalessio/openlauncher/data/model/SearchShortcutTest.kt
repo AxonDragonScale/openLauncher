@@ -71,4 +71,31 @@ class SearchShortcutTest {
         val inWork = SearchShortcut(shortcutId = "scan", label = "Scan", app = work)
         assertNotEquals(personal.key, inWork.key)
     }
+
+    @Test
+    fun `duplicate labels on the same app collapse without consuming limit slots`() {
+        val shortcuts = listOf(
+            shortcut("Search", longLabel = "Old", id = "search_1"),
+            shortcut("search", longLabel = "Search videos", id = "search_2"),
+            shortcut("Search", longLabel = "Extra", id = "search_3"),
+            shortcut("Search channel", id = "search_4"),
+        )
+        val matched = matchSearchShortcuts("search", shortcuts, limit = 2)
+        assertEquals(2, matched.size)
+        assertEquals("Search", matched[0].label)
+        assertEquals("Search channel", matched[1].label)
+    }
+
+    @Test
+    fun `same shortcut label on different apps or profiles is kept`() {
+        val otherApp = app.copy(appLabel = "Instagram", packageName = "com.instagram.android")
+        val workApp = app.copy(userSerialNumber = 10L, isWorkProfile = true)
+        val shortcuts = listOf(
+            shortcut("Camera", id = "cam_1"),
+            SearchShortcut(shortcutId = "cam_2", label = "Camera", app = otherApp),
+            SearchShortcut(shortcutId = "cam_3", label = "Camera", app = workApp),
+        )
+        val matched = matchSearchShortcuts("camera", shortcuts)
+        assertEquals(3, matched.size)
+    }
 }

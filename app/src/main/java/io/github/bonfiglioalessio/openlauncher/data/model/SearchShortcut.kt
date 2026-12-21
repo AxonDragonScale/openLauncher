@@ -57,6 +57,7 @@ fun matchSearchShortcuts(
                 .thenBy(String.CASE_INSENSITIVE_ORDER) { it.second.label }
                 .thenBy { it.second.app }
         )
+        .distinctBy { it.second.app.appKey to it.second.normalizedLabel }
         .take(limit)
         .map { it.second }
 }

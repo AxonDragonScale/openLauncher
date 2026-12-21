@@ -77,6 +77,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
@@ -96,6 +97,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+
+private enum class SettingsDestination(val depth: Int) {
+    HUB(0),
+    APPEARANCE(1),
+    CLOCK(2),
+    HOME(1),
+    NAVIGATION_AND_SEARCH(1),
+    SYSTEM_AND_BACKUP(1),
+}
 
 @Composable
 fun SettingsScreen(
@@ -123,8 +133,13 @@ fun SettingsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var selectedCategory by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
-    BackHandler(enabled = selectedCategory != null) {
-        selectedCategory = null
+    var showClockScreen by rememberSaveable { mutableStateOf(false) }
+    BackHandler(enabled = selectedCategory != null || showClockScreen) {
+        if (showClockScreen) {
+            showClockScreen = false
+        } else {
+            selectedCategory = null
+        }
     }
 
     var showEditFavorites by remember { mutableStateOf(false) }
@@ -136,7 +151,7 @@ fun SettingsScreen(
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
     var showHiddenApps by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
-    var showClockDialog by remember { mutableStateOf(false) }
+    var showClockFontDialog by remember { mutableStateOf(false) }
     var showAppFontDialog by remember { mutableStateOf(false) }
     var showInlineNotificationsDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
@@ -233,21 +248,33 @@ fun SettingsScreen(
     val selectedClockFormat = remember(homePrefs.clockFormat) {
         ClockFormat.fromId(homePrefs.clockFormat)
     }
-    val currentClockFontSpec = remember(homePrefs.clockFontPreset, homePrefs.clockFontCustomName) {
-        resolveClockFontSpec(context, homePrefs.clockFontPreset)
+    val selectedClockFontWeight = remember(homePrefs.clockFontWeight) {
+        ClockFontWeight.fromId(homePrefs.clockFontWeight)
+    }
+    val customAppFontVer by customAppFontVersion.collectAsStateWithLifecycle()
+    val currentClockFontSpec = remember(
+        homePrefs.clockFontPreset,
+        homePrefs.clockFontWeight,
+        homePrefs.clockFontCustomName,
+        homePrefs.appFontPreset,
+        homePrefs.appFontCustomName,
+        customAppFontVer,
+    ) {
+        resolveClockFontSpec(
+            context = context,
+            presetId = homePrefs.clockFontPreset,
+            appFontPresetId = homePrefs.appFontPreset,
+            weightId = homePrefs.clockFontWeight,
+        )
     }
     val customClockFontLabel = stringResource(R.string.clock_font_custom)
-    val selectedClockFontLabel = remember(
-        homePrefs.clockFontPreset,
-        homePrefs.clockFontCustomName,
-        customClockFontLabel,
-    ) {
-        val preset = ClockFontPreset.fromId(homePrefs.clockFontPreset)
-        if (preset == ClockFontPreset.CUSTOM) {
-            homePrefs.clockFontCustomName ?: customClockFontLabel
-        } else {
-            preset.label
-        }
+    val preset = remember(homePrefs.clockFontPreset) {
+        ClockFontPreset.fromId(homePrefs.clockFontPreset)
+    }
+    val selectedClockFontLabel = if (preset == ClockFontPreset.CUSTOM) {
+        homePrefs.clockFontCustomName ?: customClockFontLabel
+    } else {
+        preset.labelRes?.let { stringResource(it) } ?: preset.label
     }
     val appFontPreset = remember(homePrefs.appFontPreset) {
         AppFontPreset.fromId(homePrefs.appFontPreset)
@@ -462,10 +489,26 @@ fun SettingsScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
+            val currentDestination = when {
+                showClockScreen -> SettingsDestination.CLOCK
+                selectedCategory == SettingsCategory.APPEARANCE -> SettingsDestination.APPEARANCE
+                selectedCategory == SettingsCategory.HOME -> SettingsDestination.HOME
+                selectedCategory == SettingsCategory.NAVIGATION_AND_SEARCH -> SettingsDestination.NAVIGATION_AND_SEARCH
+                selectedCategory == SettingsCategory.SYSTEM_AND_BACKUP -> SettingsDestination.SYSTEM_AND_BACKUP
+                else -> SettingsDestination.HUB
+            }
             SettingsTopBar(
-                title = stringResource(selectedCategory?.titleRes ?: R.string.settings),
+                title = stringResource(
+                    when (currentDestination) {
+                        SettingsDestination.HUB -> R.string.settings
+                        SettingsDestination.CLOCK -> R.string.settings_clock_title
+                        else -> selectedCategory?.titleRes ?: R.string.settings
+                    },
+                ),
                 onBack = {
-                    if (selectedCategory != null) {
+                    if (showClockScreen) {
+                        showClockScreen = false
+                    } else if (selectedCategory != null) {
                         selectedCategory = null
                     } else {
                         onBack()
@@ -475,12 +518,12 @@ fun SettingsScreen(
             )
 
             AnimatedContent(
-                targetState = selectedCategory,
+                targetState = currentDestination,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth(),
                 transitionSpec = {
-                    val enteringSubScreen = initialState == null && targetState != null
+                    val enteringSubScreen = targetState.depth > initialState.depth
                     val offsetSpec = tween<IntOffset>(durationMillis = 200)
                     val fadeSpec = tween<Float>(durationMillis = 200)
                     if (enteringSubScreen) {
@@ -492,32 +535,58 @@ fun SettingsScreen(
                     }
                 },
                 label = "settings_category",
-            ) { category ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 20.dp, vertical = 12.dp),
-                ) {
-                    when (category) {
-                        null -> SettingsHubContent(
-                            notifAccessMissing = notifAccessMissing,
-                            accessibilityMissing = accessibilityMissing,
-                            contactsPermissionMissing = contactsPermissionMissing,
-                            onSelectCategory = { selectedCategory = it },
-                        )
+            ) { destination ->
+                if (destination == SettingsDestination.CLOCK) {
+                    ClockSettingsContent(
+                        homePrefs = homePrefs,
+                        selectedClockStyle = selectedClockStyle,
+                        selectedClockFormat = selectedClockFormat,
+                        selectedClockFontWeight = selectedClockFontWeight,
+                        currentClockFontSpec = currentClockFontSpec,
+                        selectedClockFontLabel = selectedClockFontLabel,
+                        onShowClockChange = { show ->
+                            scope.launch { prefsRepository.setShowClock(show) }
+                        },
+                        onSelectStyle = { style ->
+                            scope.launch { prefsRepository.setClockStyle(style.id) }
+                        },
+                        onOpenClockFontDialog = { showClockFontDialog = true },
+                        onSelectWeight = { weight ->
+                            scope.launch { prefsRepository.setClockFontWeight(weight.id) }
+                        },
+                        onSelectFormat = { format ->
+                            scope.launch { prefsRepository.setClockFormat(format.id) }
+                        },
+                        onClockPositionChangeFinished = { percent ->
+                            scope.launch { prefsRepository.setClockPositionPercent(percent) }
+                        },
+                    )
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                    ) {
+                        when (destination) {
+                            SettingsDestination.HUB -> SettingsHubContent(
+                                notifAccessMissing = notifAccessMissing,
+                                accessibilityMissing = accessibilityMissing,
+                                contactsPermissionMissing = contactsPermissionMissing,
+                                onSelectCategory = { selectedCategory = it },
+                            )
 
-                        SettingsCategory.APPEARANCE -> AppearanceSettingsContent(
-                            homePrefs = homePrefs,
-                            themeMode = themeMode,
-                            selectedPackLabel = selectedPackLabel,
-                            selectedClockStyle = selectedClockStyle,
-                            selectedClockFontLabel = selectedClockFontLabel,
-                            selectedClockFormat = selectedClockFormat,
-                            selectedAppFontLabel = selectedAppFontLabel,
-                            onOpenThemeDialog = { showThemeDialog = true },
-                            onOpenIconPackDialog = { showIconPackDialog = true },
-                            onOpenClockDialog = { showClockDialog = true },
+                            SettingsDestination.APPEARANCE -> AppearanceSettingsContent(
+                                homePrefs = homePrefs,
+                                themeMode = themeMode,
+                                selectedPackLabel = selectedPackLabel,
+                                selectedClockStyle = selectedClockStyle,
+                                selectedClockFontLabel = selectedClockFontLabel,
+                                selectedClockFormat = selectedClockFormat,
+                                selectedAppFontLabel = selectedAppFontLabel,
+                                onOpenThemeDialog = { showThemeDialog = true },
+                                onOpenIconPackDialog = { showIconPackDialog = true },
+                                onOpenClockDialog = { showClockScreen = true },
                             onOpenAppFontDialog = { showAppFontDialog = true },
                             onTextScaleChangeFinished = { percent ->
                                 scope.launch { prefsRepository.setTextSizeScale(percent) }
@@ -542,7 +611,7 @@ fun SettingsScreen(
                             },
                         )
 
-                        SettingsCategory.HOME -> HomeSettingsContent(
+                        SettingsDestination.HOME -> HomeSettingsContent(
                             homePrefs = homePrefs,
                             homeItemsCount = favorites.size + folders.count { it.isOnHome } + homeShortcuts.size,
                             notifAccessMissing = notifAccessMissing,
@@ -575,7 +644,7 @@ fun SettingsScreen(
                             },
                         )
 
-                        SettingsCategory.NAVIGATION_AND_SEARCH -> {
+                        SettingsDestination.NAVIGATION_AND_SEARCH -> {
                             val quickButtonTap = homePrefs.resolvedQuickButtonTap
                             val quickButtonSwipeUp = homePrefs.resolvedQuickButtonSwipeUp
                             val quickButtonTapLabel = formatQuickButtonActionLabel(quickButtonTap, appList)
@@ -635,7 +704,7 @@ fun SettingsScreen(
                             )
                         }
 
-                        SettingsCategory.SYSTEM_AND_BACKUP -> SystemAndBackupSettingsContent(
+                        SettingsDestination.SYSTEM_AND_BACKUP -> SystemAndBackupSettingsContent(
                             selectedLanguageLabel = selectedLanguageLabel,
                             onExportBackup = { showExportBackup = true },
                             onImportBackup = {
@@ -653,7 +722,10 @@ fun SettingsScreen(
                             onOpenDefaultLauncher = { context.openDefaultLauncherSettings() },
                             onOpenLanguageDialog = { showLanguageDialog = true },
                         )
+
+                        SettingsDestination.CLOCK -> Unit
                     }
+                }
                 }
             }
         }
@@ -806,27 +878,15 @@ fun SettingsScreen(
         )
     }
 
-    if (showClockDialog) {
-        ClockSettingsSheet(
-            showClock = homePrefs.showClock,
-            clockPositionPercent = homePrefs.clockPositionPercent,
+    if (showClockFontDialog) {
+        ClockFontPickerSheet(
             selectedStyle = selectedClockStyle,
-            selectedFormat = selectedClockFormat,
             selectedPresetId = homePrefs.clockFontPreset,
-            currentClockFontSpec = currentClockFontSpec,
+            selectedWeightId = homePrefs.clockFontWeight,
             customFontName = homePrefs.clockFontCustomName,
-            onShowClockChange = { show ->
-                scope.launch { prefsRepository.setShowClock(show) }
-            },
-            onClockPositionChangeFinished = { percent ->
-                scope.launch { prefsRepository.setClockPositionPercent(percent) }
-            },
-            onSelectStyle = { style ->
-                scope.launch { prefsRepository.setClockStyle(style.id) }
-            },
-            onSelectFormat = { format ->
-                scope.launch { prefsRepository.setClockFormat(format.id) }
-            },
+            appFontPreset = homePrefs.appFontPreset,
+            appFontLabel = selectedAppFontLabel,
+            appFontVersion = customAppFontVer,
             onSelectPreset = { preset ->
                 scope.launch { prefsRepository.setClockFont(preset.id) }
             },
@@ -843,12 +903,11 @@ fun SettingsScreen(
                     arrayOf("font/*", "application/octet-stream", "*/*"),
                 )
             },
-            onDismiss = { showClockDialog = false },
+            onDismiss = { showClockFontDialog = false },
         )
     }
 
     if (showAppFontDialog) {
-        val customAppFontVer by customAppFontVersion.collectAsStateWithLifecycle()
         AppFontPickerSheet(
             selectedPresetId = homePrefs.appFontPreset,
             customFontName = homePrefs.appFontCustomName,

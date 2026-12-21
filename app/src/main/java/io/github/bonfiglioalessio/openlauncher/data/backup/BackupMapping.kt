@@ -22,6 +22,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 
 /**
@@ -85,6 +86,11 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
             is BackupSetting.Number -> prefs[spec.key]?.let { numbers[spec.name] = it.coerceIn(spec.range) }
             is BackupSetting.Choice -> prefs[spec.key]?.let(spec.normalize)?.let { choices[spec.name] = it }
         }
+    }
+    if (PrefsRepository.CLOCK_FONT_WEIGHT.name !in choices &&
+        prefs[PrefsRepository.CLOCK_FONT_PRESET] == ClockFontPreset.LEGACY_JOSEFIN_LIGHT_ID
+    ) {
+        choices[PrefsRepository.CLOCK_FONT_WEIGHT.name] = ClockFontWeight.LIGHT.id
     }
     // Installs older than the bottom bar picker only stored the Gemini flag.
     if (PrefsRepository.BOTTOM_BAR_MODE.name !in choices && prefs[PrefsRepository.SHOW_GEMINI_BAR] == true) {
@@ -244,6 +250,11 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
             is BackupSetting.Number -> s.numbers[spec.name]?.let { values[spec.key] = it.coerceIn(spec.range) }
             is BackupSetting.Choice -> s.choices[spec.name]?.let(spec.normalize)?.let { values[spec.key] = it }
         }
+    }
+    if (PrefsRepository.CLOCK_FONT_WEIGHT !in values &&
+        s.choices[PrefsRepository.CLOCK_FONT_PRESET.name] == ClockFontPreset.LEGACY_JOSEFIN_LIGHT_ID
+    ) {
+        values[PrefsRepository.CLOCK_FONT_WEIGHT] = ClockFontWeight.LIGHT.id
     }
     // The imported font file stays on the old install: without one here, keep the default font.
     if (values[PrefsRepository.CLOCK_FONT_PRESET] == ClockFontPreset.CUSTOM.id && !target.hasCustomFont) {
