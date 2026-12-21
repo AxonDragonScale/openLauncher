@@ -13,6 +13,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
@@ -65,6 +66,8 @@ class PrefsRepositoryTest {
             assertNull(prefs.iconPackPackage)
             assertEquals(ClockFontPreset.JOSEFIN_BOLD.id, prefs.clockFontPreset)
             assertNull(prefs.clockFontCustomName)
+            assertEquals(AppFontPreset.DEFAULT.id, prefs.appFontPreset)
+            assertNull(prefs.appFontCustomName)
             assertTrue(prefs.showNotificationPreviews)
             assertEquals(0, prefs.wallpaperDimPercent)
             assertEquals(ClockStyle.OUTLINE.id, prefs.clockStyle)
@@ -107,6 +110,7 @@ class PrefsRepositoryTest {
             repo.setShowMediaWidget(false)
             repo.setIconPackPackage("com.whicons.iconpack")
             repo.setClockFont(ClockFontPreset.CUSTOM.id, "CustomClock.ttf")
+            repo.setAppFont(AppFontPreset.CUSTOM.id, "CustomApp.ttf")
             repo.setShowNotificationPreviews(false)
             repo.setWallpaperDimPercent(40)
             repo.setClockStyle(ClockStyle.STACKED.id)
@@ -129,6 +133,15 @@ class PrefsRepositoryTest {
             assertEquals("com.whicons.iconpack", prefsAfterGemini.iconPackPackage)
             assertEquals(ClockFontPreset.CUSTOM.id, prefsAfterGemini.clockFontPreset)
             assertEquals("CustomClock.ttf", prefsAfterGemini.clockFontCustomName)
+            assertEquals(AppFontPreset.CUSTOM.id, prefsAfterGemini.appFontPreset)
+            assertEquals("CustomApp.ttf", prefsAfterGemini.appFontCustomName)
+            assertEquals(AppFontPreset.CUSTOM, repo.appFontPreset.first())
+
+            repo.setAppFont(AppFontPreset.MONO.id)
+            val prefsAfterMono = repo.homePrefs.first()
+            assertEquals(AppFontPreset.MONO.id, prefsAfterMono.appFontPreset)
+            assertEquals("CustomApp.ttf", prefsAfterMono.appFontCustomName)
+            assertEquals(AppFontPreset.MONO, repo.appFontPreset.first())
             assertFalse(prefsAfterGemini.showNotificationPreviews)
             assertEquals(40, prefsAfterGemini.wallpaperDimPercent)
             assertEquals(ClockStyle.STACKED.id, prefsAfterGemini.clockStyle)

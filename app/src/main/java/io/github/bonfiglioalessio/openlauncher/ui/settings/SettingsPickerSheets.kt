@@ -22,7 +22,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
@@ -32,7 +35,10 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
+import io.github.bonfiglioalessio.openlauncher.ui.theme.JosefinSans
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.WorkSans
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
@@ -46,7 +52,9 @@ import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
+import io.github.bonfiglioalessio.openlauncher.util.customAppFontFile
 import io.github.bonfiglioalessio.openlauncher.util.customFontFile
+import io.github.bonfiglioalessio.openlauncher.util.resolveAppFontFamily
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import kotlin.math.roundToInt
 
@@ -658,6 +666,123 @@ internal fun LanguagePickerSheet(
                     onClick = { onSelect(tag) },
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun AppFontPickerSheet(
+    selectedPresetId: String,
+    customFontName: String?,
+    customFontVersion: Int,
+    onSelectPreset: (AppFontPreset) -> Unit,
+    onSelectCustom: () -> Unit,
+    onImportFont: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val hasImportedCustom = remember(customFontName, customFontVersion) {
+        customAppFontFile(context).isFile
+    }
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_app_font),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            AppFontPreset.entries
+                .filterNot { it == AppFontPreset.CUSTOM }
+                .forEach { preset ->
+                    val title = preset.labelRes?.let { stringResource(it) } ?: preset.fixedLabel.orEmpty()
+                    val subtitle = when (preset) {
+                        AppFontPreset.DEFAULT -> "Josefin Sans & Work Sans"
+                        AppFontPreset.SYSTEM -> stringResource(R.string.app_font_system_desc)
+                        else -> null
+                    }
+                    val previewFamily = remember(preset) {
+                        resolveAppFontFamily(context, preset)
+                    }
+                    PickerOptionRow(
+                        title = title,
+                        subtitle = subtitle,
+                        selected = selectedPresetId == preset.id,
+                        trailingContent = {
+                            if (preset == AppFontPreset.DEFAULT) {
+                                Text(
+                                    text = buildAnnotatedString {
+                                        withStyle(
+                                            SpanStyle(
+                                                fontFamily = JosefinSans,
+                                                fontWeight = FontWeight.Bold,
+                                            ),
+                                        ) {
+                                            append("A")
+                                        }
+                                        withStyle(
+                                            SpanStyle(
+                                                fontFamily = WorkSans,
+                                                fontWeight = FontWeight.Normal,
+                                            ),
+                                        ) {
+                                            append("a")
+                                        }
+                                    },
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = SheetInk.copy(alpha = 0.72f),
+                                )
+                            } else {
+                                Text(
+                                    text = "Aa",
+                                    style = MaterialTheme.typography.titleLarge.copy(
+                                        fontFamily = previewFamily,
+                                    ),
+                                    color = SheetInk.copy(alpha = 0.72f),
+                                )
+                            }
+                        },
+                        onClick = { onSelectPreset(preset) },
+                    )
+                }
+            if (hasImportedCustom) {
+                val customPreviewFamily = remember(customFontName, customFontVersion) {
+                    resolveAppFontFamily(context, AppFontPreset.CUSTOM)
+                }
+                PickerOptionRow(
+                    title = stringResource(
+                        R.string.clock_font_custom_named,
+                        customFontName ?: "font.ttf",
+                    ),
+                    selected = selectedPresetId == AppFontPreset.CUSTOM.id,
+                    trailingContent = {
+                        Text(
+                            text = "Aa",
+                            style = MaterialTheme.typography.titleLarge.copy(
+                                fontFamily = customPreviewFamily,
+                            ),
+                            color = SheetInk.copy(alpha = 0.72f),
+                        )
+                    },
+                    onClick = onSelectCustom,
+                )
+            }
+            Text(
+                text = stringResource(R.string.clock_font_import),
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Medium,
+                color = SheetInk,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(onClick = onImportFont)
+                    .padding(vertical = 12.dp, horizontal = 4.dp),
+            )
         }
     }
 }

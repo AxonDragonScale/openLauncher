@@ -18,6 +18,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_T
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
@@ -201,6 +202,7 @@ data class RestoreTarget(
     val installedApps: Map<String, AppInfo>,
     val isIconPackAvailable: (String) -> Boolean,
     val hasCustomFont: Boolean,
+    val hasCustomAppFont: Boolean = false,
     val availableLanguages: Set<String>,
     val folderFallbackName: String,
 )
@@ -246,6 +248,9 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
     // The imported font file stays on the old install: without one here, keep the default font.
     if (values[PrefsRepository.CLOCK_FONT_PRESET] == ClockFontPreset.CUSTOM.id && !target.hasCustomFont) {
         values.remove(PrefsRepository.CLOCK_FONT_PRESET)
+    }
+    if (values[PrefsRepository.APP_FONT_PRESET] == AppFontPreset.CUSTOM.id && !target.hasCustomAppFont) {
+        values.remove(PrefsRepository.APP_FONT_PRESET)
     }
     (values[PrefsRepository.ICON_PACK_PACKAGE] as? String)?.let { pack ->
         if (!target.isIconPackAvailable(pack)) values.remove(PrefsRepository.ICON_PACK_PACKAGE)

@@ -14,6 +14,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.AppLogger
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
+import io.github.bonfiglioalessio.openlauncher.util.customAppFontFile
 import io.github.bonfiglioalessio.openlauncher.util.customFontFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -96,6 +97,7 @@ class LauncherBackupRepository @Inject constructor(
                 installedApps = installed,
                 isIconPackAvailable = { it == BUILTIN_OUTLINE_ICON_PACK || it in iconPacks },
                 hasCustomFont = customFontFile(context).exists(),
+                hasCustomAppFont = customAppFontFile(context).exists(),
                 availableLanguages = AppLocale.availableTags(context).toSet() + AppLocale.SYSTEM,
                 folderFallbackName = folderFallbackName,
             )

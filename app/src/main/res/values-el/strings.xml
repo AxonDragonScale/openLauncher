@@ -151,6 +151,10 @@
     <string name="clock_font_import">Εισαγωγή .ttf / .otf</string>
     <string name="clock_font_applied">Η γραμματοσειρά εφαρμόστηκε: %1$s</string>
     <string name="clock_font_invalid">Μη έγκυρο αρχείο γραμματοσειράς (.ttf / .otf)</string>
+    <string name="settings_app_font">Γραμματοσειρά</string>
+    <string name="app_font_default">Προεπιλογή</string>
+    <string name="app_font_system">Σύστημα</string>
+    <string name="app_font_system_desc">Ακολουθεί τη γραμματοσειρά της συσκευής</string>
     <string name="settings_text_size">Μέγεθος κειμένου</string>
     <string name="settings_separate_text_sizes">Ξεχωριστά μεγέθη για Αρχική και συρτάρι</string>
     <string name="settings_separate_text_sizes_desc">Επιλέξτε ξεχωριστά το μέγεθος ονόματος εφαρμογής για την Αρχική και το συρτάρι. Το μέγεθος κειμένου εξακολουθεί να ορίζει τις ρυθμίσεις και τα μενού.</string>

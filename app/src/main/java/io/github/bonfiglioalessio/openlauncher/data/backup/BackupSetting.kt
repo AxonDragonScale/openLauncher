@@ -12,6 +12,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
@@ -75,6 +76,7 @@ sealed class BackupSetting(val name: String) {
             Choice(PrefsRepository.CLOCK_STYLE) { id -> ClockStyle.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_FORMAT) { id -> ClockFormat.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_FONT_PRESET) { id -> ClockFontPreset.entries.idOrNull(id) { it.id } },
+            Choice(PrefsRepository.APP_FONT_PRESET) { id -> AppFontPreset.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.BOTTOM_BAR_MODE) { id -> BottomBarMode.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.WEB_SEARCH_ENGINE) { id -> WebSearchEngine.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.WIDGET_CAROUSEL_HEIGHT) { id ->

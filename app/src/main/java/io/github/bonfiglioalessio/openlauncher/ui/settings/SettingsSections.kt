@@ -69,9 +69,11 @@ internal fun AppearanceSettingsContent(
     selectedClockStyle: ClockStyle,
     selectedClockFontLabel: String,
     selectedClockFormat: ClockFormat,
+    selectedAppFontLabel: String,
     onOpenThemeDialog: () -> Unit,
     onOpenIconPackDialog: () -> Unit,
     onOpenClockDialog: () -> Unit,
+    onOpenAppFontDialog: () -> Unit,
     onTextScaleChangeFinished: (Int) -> Unit,
     onSeparateTextSizesChange: (Boolean) -> Unit,
     onHomeTextSpChangeFinished: (Int) -> Unit,
@@ -118,6 +120,11 @@ internal fun AppearanceSettingsContent(
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
     SectionHeader(stringResource(R.string.settings_subsection_text))
+    SettingsAction(
+        title = stringResource(R.string.settings_app_font),
+        subtitle = selectedAppFontLabel,
+        onClick = onOpenAppFontDialog,
+    )
     SettingsSliderRow(
         title = stringResource(R.string.settings_text_size),
         valueLabel = "${(textScaleSlider * 100).roundToInt()}%",

@@ -13,6 +13,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.decodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
@@ -47,11 +48,13 @@ class LauncherBackupTest {
         profiles: ProfileSerials = newPhone,
         iconPacks: Set<String> = emptySet(),
         hasCustomFont: Boolean = false,
+        hasCustomAppFont: Boolean = false,
     ) = RestoreTarget(
         profiles = profiles,
         installedApps = apps.associateBy { it.appKey },
         isIconPackAvailable = { it in iconPacks },
         hasCustomFont = hasCustomFont,
+        hasCustomAppFont = hasCustomAppFont,
         availableLanguages = setOf(AppLocale.SYSTEM, "en", "it", "es"),
         folderFallbackName = "Folder",
     )
@@ -72,6 +75,7 @@ class LauncherBackupTest {
             PrefsRepository.SHOW_CLOCK to false,
             PrefsRepository.CLOCK_POSITION_PERCENT to 25,
             PrefsRepository.THEME_MODE to "light",
+            PrefsRepository.APP_FONT_PRESET to AppFontPreset.SYSTEM.id,
             PrefsRepository.WALLPAPER_DIM_PERCENT to 20,
             PrefsRepository.WIDGET_CORNER_RADIUS_DP to 16,
             PrefsRepository.HIDDEN_APP_KEYS to setOf("com.games.app|0", "com.secret.app|99"),
@@ -128,6 +132,7 @@ class LauncherBackupTest {
         assertEquals(false, plan.prefValues[PrefsRepository.SHOW_CLOCK])
         assertEquals(25, plan.prefValues[PrefsRepository.CLOCK_POSITION_PERCENT])
         assertEquals("light", plan.prefValues[PrefsRepository.THEME_MODE])
+        assertEquals(AppFontPreset.SYSTEM.id, plan.prefValues[PrefsRepository.APP_FONT_PRESET])
         assertEquals(20, plan.prefValues[PrefsRepository.WALLPAPER_DIM_PERCENT])
         assertEquals(16, plan.prefValues[PrefsRepository.WIDGET_CORNER_RADIUS_DP])
         assertEquals(setOf("com.games.app|0"), plan.prefValues[PrefsRepository.HIDDEN_APP_KEYS])
@@ -195,6 +200,7 @@ class LauncherBackupTest {
             settings = BackupSettingValues(
                 choices = mapOf(
                     PrefsRepository.CLOCK_FONT_PRESET.name to ClockFontPreset.CUSTOM.id,
+                    PrefsRepository.APP_FONT_PRESET.name to AppFontPreset.CUSTOM.id,
                     PrefsRepository.ICON_PACK_PACKAGE.name to "com.icons.pack",
                     PrefsRepository.BOTTOM_BAR_MODE.name to BottomBarMode.GEMINI.id,
                 ),
@@ -205,12 +211,17 @@ class LauncherBackupTest {
 
         val plan = planRestore(backup, target(emptyList()))
         assertFalse(PrefsRepository.CLOCK_FONT_PRESET in plan.prefValues)
+        assertFalse(PrefsRepository.APP_FONT_PRESET in plan.prefValues)
         assertFalse(PrefsRepository.ICON_PACK_PACKAGE in plan.prefValues)
         assertEquals(true, plan.prefValues[PrefsRepository.SHOW_GEMINI_BAR])
         assertNull(plan.language)
 
-        val withAssets = planRestore(backup, target(emptyList(), iconPacks = setOf("com.icons.pack"), hasCustomFont = true))
+        val withAssets = planRestore(
+            backup,
+            target(emptyList(), iconPacks = setOf("com.icons.pack"), hasCustomFont = true, hasCustomAppFont = true),
+        )
         assertEquals(ClockFontPreset.CUSTOM.id, withAssets.prefValues[PrefsRepository.CLOCK_FONT_PRESET])
+        assertEquals(AppFontPreset.CUSTOM.id, withAssets.prefValues[PrefsRepository.APP_FONT_PRESET])
         assertEquals("com.icons.pack", withAssets.prefValues[PrefsRepository.ICON_PACK_PACKAGE])
     }
 

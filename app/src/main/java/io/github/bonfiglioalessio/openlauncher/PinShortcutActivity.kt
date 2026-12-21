@@ -44,8 +44,11 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.displayLabel
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
+import io.github.bonfiglioalessio.openlauncher.util.customAppFontVersion
+import io.github.bonfiglioalessio.openlauncher.util.resolveAppFontFamily
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -84,6 +87,11 @@ class PinShortcutActivity : ComponentActivity() {
 
         setContent {
             val fontScale by prefsRepository.textSizeScale.collectAsState(initial = 1f)
+            val appFontPreset by prefsRepository.appFontPreset.collectAsState(initial = AppFontPreset.DEFAULT)
+            val appFontVersion by customAppFontVersion.collectAsState()
+            val appFontFamily = remember(appFontPreset, appFontVersion) {
+                resolveAppFontFamily(applicationContext, appFontPreset)
+            }
             val themeMode by prefsRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -108,7 +116,11 @@ class PinShortcutActivity : ComponentActivity() {
                 }
             }
             var busy by remember { mutableStateOf(false) }
-            OpenLauncherTheme(darkTheme = darkTheme, fontScale = fontScale) {
+            OpenLauncherTheme(
+                darkTheme = darkTheme,
+                fontScale = fontScale,
+                appFontFamily = appFontFamily,
+            ) {
                 PinShortcutSheet(
                     shortcutLabel = shortcutLabel.ifEmpty { appLabel },
                     appLabel = appLabel,

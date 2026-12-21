@@ -8,8 +8,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.isSpecified
 
 private val LightColorScheme = lightColorScheme(
@@ -34,18 +36,23 @@ private val DarkColorScheme = darkColorScheme(
     onSurfaceVariant = DarkOnSurfaceVariant,
 )
 
+private val LocalBaseTypography = staticCompositionLocalOf { OpenLauncherTypography }
+
 @Composable
 fun OpenLauncherTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     fontScale: Float = 1f,
+    appFontFamily: FontFamily? = null,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
 
-    val typography = remember(fontScale) { scaledTypography(fontScale) }
+    val baseTypography = remember(appFontFamily) { typographyForFont(appFontFamily) }
+    val typography = remember(baseTypography, fontScale) { scaledTypography(fontScale, baseTypography) }
 
     CompositionLocalProvider(
         LocalSheetColors provides if (darkTheme) DarkSheetColors else LightSheetColors,
+        LocalBaseTypography provides baseTypography,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
@@ -64,7 +71,8 @@ fun AreaTextScale(
     scale: Float,
     content: @Composable () -> Unit,
 ) {
-    val typography = remember(scale) { scaledTypography(scale) }
+    val baseTypography = LocalBaseTypography.current
+    val typography = remember(baseTypography, scale) { scaledTypography(scale, baseTypography) }
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme,
         shapes = MaterialTheme.shapes,
@@ -73,28 +81,38 @@ fun AreaTextScale(
     )
 }
 
-/** [OpenLauncherTypography] with every font size and line height multiplied by [scale]. */
-internal fun scaledTypography(scale: Float): Typography {
-    if (scale == 1f) return OpenLauncherTypography
-    val base = OpenLauncherTypography
-    return base.copy(
-        displayLarge = base.displayLarge.scaled(scale),
-        displayMedium = base.displayMedium.scaled(scale),
-        displaySmall = base.displaySmall.scaled(scale),
-        headlineLarge = base.headlineLarge.scaled(scale),
-        headlineMedium = base.headlineMedium.scaled(scale),
-        headlineSmall = base.headlineSmall.scaled(scale),
-        titleLarge = base.titleLarge.scaled(scale),
-        titleMedium = base.titleMedium.scaled(scale),
-        titleSmall = base.titleSmall.scaled(scale),
-        bodyLarge = base.bodyLarge.scaled(scale),
-        bodyMedium = base.bodyMedium.scaled(scale),
-        bodySmall = base.bodySmall.scaled(scale),
-        labelLarge = base.labelLarge.scaled(scale),
-        labelMedium = base.labelMedium.scaled(scale),
-        labelSmall = base.labelSmall.scaled(scale),
-    )
+/** [OpenLauncherTypography] with [fontFamily] applied to all 15 Material slots, or unchanged when null. */
+internal fun typographyForFont(fontFamily: FontFamily?): Typography {
+    if (fontFamily == null) return OpenLauncherTypography
+    return OpenLauncherTypography.mapStyles { it.copy(fontFamily = fontFamily) }
 }
+
+/** [base] typography with every font size and line height multiplied by [scale]. */
+internal fun scaledTypography(
+    scale: Float,
+    base: Typography = OpenLauncherTypography,
+): Typography {
+    if (scale == 1f) return base
+    return base.mapStyles { it.scaled(scale) }
+}
+
+private inline fun Typography.mapStyles(transform: (TextStyle) -> TextStyle): Typography = copy(
+    displayLarge = transform(displayLarge),
+    displayMedium = transform(displayMedium),
+    displaySmall = transform(displaySmall),
+    headlineLarge = transform(headlineLarge),
+    headlineMedium = transform(headlineMedium),
+    headlineSmall = transform(headlineSmall),
+    titleLarge = transform(titleLarge),
+    titleMedium = transform(titleMedium),
+    titleSmall = transform(titleSmall),
+    bodyLarge = transform(bodyLarge),
+    bodyMedium = transform(bodyMedium),
+    bodySmall = transform(bodySmall),
+    labelLarge = transform(labelLarge),
+    labelMedium = transform(labelMedium),
+    labelSmall = transform(labelSmall),
+)
 
 private fun TextStyle.scaled(scale: Float): TextStyle = copy(
     fontSize = if (fontSize.isSpecified) fontSize * scale else fontSize,

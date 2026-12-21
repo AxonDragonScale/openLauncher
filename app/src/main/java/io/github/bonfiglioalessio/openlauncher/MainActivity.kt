@@ -37,10 +37,13 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.HomeIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.ShortcutConfigItem
+import io.github.bonfiglioalessio.openlauncher.util.customAppFontVersion
+import io.github.bonfiglioalessio.openlauncher.util.resolveAppFontFamily
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
@@ -163,6 +166,11 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             val fontScale by prefsRepository.textSizeScale.collectAsState(initial = 1f)
+            val appFontPreset by prefsRepository.appFontPreset.collectAsState(initial = AppFontPreset.DEFAULT)
+            val appFontVersion by customAppFontVersion.collectAsState()
+            val appFontFamily = remember(appFontPreset, appFontVersion) {
+                resolveAppFontFamily(applicationContext, appFontPreset)
+            }
             val themeMode by prefsRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
@@ -196,7 +204,11 @@ class MainActivity : ComponentActivity() {
                 ShortcutActionController { item -> startCreateShortcutFlow(item) }
             }
             val appLocale = remember { AppLocale.uiLocale(this) }
-            OpenLauncherTheme(darkTheme = darkTheme, fontScale = fontScale) {
+            OpenLauncherTheme(
+                darkTheme = darkTheme,
+                fontScale = fontScale,
+                appFontFamily = appFontFamily,
+            ) {
                 CompositionLocalProvider(
                     LocalWidgetActionController provides widgetController,
                     LocalShortcutActionController provides shortcutController,

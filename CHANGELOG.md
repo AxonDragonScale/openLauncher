@@ -18,6 +18,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Popup Folder Window**: New `Settings → Home & Notifications → Favorites → Folder open style` option (**Bottom sheet** / **Popup window**, included in backups) to open folders as a centered in-window card with GPU-only animation for easier one-handed reach.
 - **Widgets in Folders**: Any folder can now host an Android widget above its app list (configured in **Edit folder → Widget** with **Compact** / **Medium** / **Large** height, reconfigure, and remove), sharing `HomeWidgetHostManager` monochrome/corner-radius styling, Work Profile pause isolation, and orphan cleanup (Room v11 with `MIGRATION_10_11`; widget IDs are excluded from backups).
 - **Show-in Picker in Add to Folder**: Creating a new folder from an app's long-press **Add to folder** sheet now lets you choose **Home**, **Drawer**, or **Both** directly (defaulting to **Drawer** when opened from the app list/search), and existing drawer-only/both folders display their placement badge.
+- **App Font**: Added `Settings → Appearance → Text → Font` to choose the launcher-wide font (**Default**, **System**, **Work Sans**, **Josefin Sans**, **Serif**, **Monospace**, or a custom `.ttf`/`.otf` file) across Home, drawer, search, sheets, and Settings while keeping the Home clock font independent; included in backups.
 
 ### Fixed
 

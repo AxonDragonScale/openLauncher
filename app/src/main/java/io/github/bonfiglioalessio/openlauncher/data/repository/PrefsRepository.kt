@@ -38,6 +38,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.serializeStoredHomeWid
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
@@ -72,6 +73,8 @@ data class HomePrefs(
     val iconPackPackage: String? = null,
     val clockFontPreset: String = ClockFontPreset.JOSEFIN_BOLD.id,
     val clockFontCustomName: String? = null,
+    val appFontPreset: String = AppFontPreset.DEFAULT.id,
+    val appFontCustomName: String? = null,
     val showNotificationPreviews: Boolean = true,
     /** Tapping an app's badge expands its notifications under the row, per surface. */
     val inlineNotificationsFavorites: Boolean = false,
@@ -172,6 +175,8 @@ class PrefsRepository internal constructor(
         val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
         val CLOCK_FONT_PRESET = stringPreferencesKey("clock_font_preset")
         val CLOCK_FONT_CUSTOM_NAME = stringPreferencesKey("clock_font_custom_name")
+        val APP_FONT_PRESET = stringPreferencesKey("app_font_preset")
+        val APP_FONT_CUSTOM_NAME = stringPreferencesKey("app_font_custom_name")
         val SHOW_NOTIFICATION_PREVIEWS = booleanPreferencesKey("show_notification_previews")
         val INLINE_NOTIFICATIONS_FAVORITES = booleanPreferencesKey("inline_notifications_favorites")
         val INLINE_NOTIFICATIONS_FOLDERS = booleanPreferencesKey("inline_notifications_folders")
@@ -243,6 +248,10 @@ class PrefsRepository internal constructor(
         textScaleOf(prefs)
     }.distinctUntilChanged()
 
+    val appFontPreset: Flow<AppFontPreset> = dataStore.data
+        .map { AppFontPreset.fromId(it[APP_FONT_PRESET]) }
+        .distinctUntilChanged()
+
     private fun textScaleOf(prefs: Preferences): Float =
         clampTextScalePercent(prefs[TEXT_SIZE_SCALE] ?: DEFAULT_TEXT_SCALE_PERCENT) / 100f
 
@@ -265,6 +274,8 @@ class PrefsRepository internal constructor(
             iconPackPackage = p[ICON_PACK_PACKAGE]?.takeIf { it.isNotBlank() },
             clockFontPreset = p[CLOCK_FONT_PRESET] ?: ClockFontPreset.JOSEFIN_BOLD.id,
             clockFontCustomName = p[CLOCK_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
+            appFontPreset = AppFontPreset.fromId(p[APP_FONT_PRESET]).id,
+            appFontCustomName = p[APP_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
             showNotificationPreviews = p[SHOW_NOTIFICATION_PREVIEWS] ?: true,
             inlineNotificationsFavorites = p[INLINE_NOTIFICATIONS_FAVORITES] ?: false,
             inlineNotificationsFolders = p[INLINE_NOTIFICATIONS_FOLDERS] ?: false,
@@ -377,6 +388,17 @@ class PrefsRepository internal constructor(
                 prefs[CLOCK_FONT_CUSTOM_NAME] = trimmedCustom
             } else if (presetId != ClockFontPreset.CUSTOM.id) {
                 // Preserve existing custom font display name unless switching away only leaves it untouched
+            }
+        }
+    }
+
+    suspend fun setAppFont(presetId: String, customName: String? = null) {
+        val resolved = AppFontPreset.fromId(presetId)
+        dataStore.edit { prefs ->
+            prefs[APP_FONT_PRESET] = resolved.id
+            val trimmedCustom = customName?.trim().orEmpty()
+            if (trimmedCustom.isNotEmpty()) {
+                prefs[APP_FONT_CUSTOM_NAME] = trimmedCustom
             }
         }
     }
