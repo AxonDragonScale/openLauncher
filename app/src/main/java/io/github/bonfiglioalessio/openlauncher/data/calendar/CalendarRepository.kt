@@ -59,7 +59,7 @@ class CalendarRepository @Inject constructor(
         if (granted && !observerRegistered) {
             runCatching {
                 context.contentResolver.registerContentObserver(
-                    CalendarContract.Events.CONTENT_URI,
+                    CalendarContract.CONTENT_URI,
                     true,
                     contentObserver,
                 )
@@ -133,6 +133,9 @@ class CalendarRepository @Inject constructor(
             CalendarContract.Instances.DISPLAY_COLOR,
             CalendarContract.Instances.CALENDAR_DISPLAY_NAME,
             CalendarContract.Instances.VISIBLE,
+            CalendarContract.Events.DELETED,
+            CalendarContract.Instances.STATUS,
+            CalendarContract.Instances.SELF_ATTENDEE_STATUS,
         )
 
         val result = ArrayList<CalendarEvent>()
@@ -140,7 +143,7 @@ class CalendarRepository @Inject constructor(
             context.contentResolver.query(
                 builder.build(),
                 projection,
-                "${CalendarContract.Instances.VISIBLE} = 1",
+                INSTANCES_SELECTION,
                 null,
                 "${CalendarContract.Instances.BEGIN} ASC",
             )?.use { cursor ->
@@ -152,8 +155,21 @@ class CalendarRepository @Inject constructor(
                 val idxAllDay = cursor.getColumnIndex(CalendarContract.Instances.ALL_DAY)
                 val idxColor = cursor.getColumnIndex(CalendarContract.Instances.DISPLAY_COLOR)
                 val idxCalName = cursor.getColumnIndex(CalendarContract.Instances.CALENDAR_DISPLAY_NAME)
+                val idxDeleted = cursor.getColumnIndex(CalendarContract.Events.DELETED)
+                val idxStatus = cursor.getColumnIndex(CalendarContract.Instances.STATUS)
+                val idxSelfStatus = cursor.getColumnIndex(CalendarContract.Instances.SELF_ATTENDEE_STATUS)
 
                 while (cursor.moveToNext()) {
+                    val deleted = if (idxDeleted >= 0 && !cursor.isNull(idxDeleted)) cursor.getInt(idxDeleted) else null
+                    val status = if (idxStatus >= 0 && !cursor.isNull(idxStatus)) cursor.getInt(idxStatus) else null
+                    val selfStatus = if (idxSelfStatus >= 0 && !cursor.isNull(idxSelfStatus)) {
+                        cursor.getInt(idxSelfStatus)
+                    } else {
+                        null
+                    }
+                    if (!isActiveCalendarInstance(deleted = deleted, status = status, selfAttendeeStatus = selfStatus)) {
+                        continue
+                    }
                     val instanceId = if (idxId >= 0) cursor.getLong(idxId) else 0L
                     val eventId = if (idxEventId >= 0) cursor.getLong(idxEventId) else 0L
                     val title = (if (idxTitle >= 0) cursor.getString(idxTitle) else null).orEmpty().trim()
@@ -194,6 +210,28 @@ class CalendarRepository @Inject constructor(
         private const val DAY_MS = 86_400_000L
         private const val DEFAULT_DAYS_BACK = 35L
         private const val DEFAULT_DAYS_AHEAD = 65L
+
+        internal val INSTANCES_SELECTION = buildString {
+            append("${CalendarContract.Instances.VISIBLE} = 1")
+            append(" AND (${CalendarContract.Events.DELETED} IS NULL OR ${CalendarContract.Events.DELETED} = 0)")
+            append(
+                " AND (${CalendarContract.Instances.STATUS} IS NULL" +
+                    " OR ${CalendarContract.Instances.STATUS} != ${CalendarContract.Events.STATUS_CANCELED})",
+            )
+            append(
+                " AND (${CalendarContract.Instances.SELF_ATTENDEE_STATUS} IS NULL" +
+                    " OR ${CalendarContract.Instances.SELF_ATTENDEE_STATUS} != ${CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED})",
+            )
+        }
+
+        internal fun isActiveCalendarInstance(
+            deleted: Int?,
+            status: Int?,
+            selfAttendeeStatus: Int?,
+        ): Boolean =
+            (deleted == null || deleted == 0) &&
+                status != CalendarContract.Events.STATUS_CANCELED &&
+                selfAttendeeStatus != CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED
 
         /**
          * CalendarContract stores all-day event BEGIN/END in UTC midnight.
