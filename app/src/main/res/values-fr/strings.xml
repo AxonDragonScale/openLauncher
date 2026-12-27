@@ -76,6 +76,10 @@
     <string name="settings_left_hand_mode_desc">Place l\'index alphabétique sur le bord gauche</string>
     <string name="settings_alphabet_both_sides">Défilement alphabétique des deux côtés</string>
     <string name="settings_alphabet_both_sides_desc">Activer le défilement A–Z sur les bords gauche et droit</string>
+    <string name="settings_alphabet_right_only">Index alphabétique d\'un seul côté</string>
+    <string name="settings_alphabet_right_only_desc">En mode défilement des deux côtés, affiche l\'index uniquement du côté préféré (à droite, ou à gauche en mode gaucher)</string>
+    <string name="settings_alphabet_edge_size">Largeur de la zone de bord</string>
+    <string name="settings_alphabet_edge_size_desc">Distance depuis le bord gauche ou droit où un défilement alphabétique peut commencer (dp)</string>
     <string name="settings_show_alphabet_home">Afficher l\'index alphabétique sur l\'accueil</string>
     <string name="settings_show_alphabet_home_desc">Garde l\'index A–Z visible sur le bord de l\'écran d\'accueil</string>
     <string name="settings_alphabet_position">Position de l\'index alphabétique</string>
