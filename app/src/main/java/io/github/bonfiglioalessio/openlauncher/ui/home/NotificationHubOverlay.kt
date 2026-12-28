@@ -29,7 +29,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -60,8 +60,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,7 +80,6 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.NotificationActionC
 import io.github.bonfiglioalessio.openlauncher.ui.components.formatRelativeNotificationTime
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
-import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -117,6 +117,7 @@ internal fun groupHubNotifications(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun NotificationHubOverlay(
     notifications: List<HubNotificationItem>,
@@ -135,6 +136,7 @@ fun NotificationHubOverlay(
     BackHandler(onBack = onClose)
 
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var isAccessEnabled by remember { mutableStateOf(MediaNotificationListener.isEnabled(context)) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -165,10 +167,10 @@ fun NotificationHubOverlay(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.76f))
+            .background(Color.Black.copy(alpha = 0.78f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = 20.dp),
     ) {
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -179,10 +181,10 @@ fun NotificationHubOverlay(
         ) {
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(width = 36.dp, height = 36.dp)
                     .clip(RoundedCornerShape(10.dp))
                     .clickable(role = Role.Button, onClick = onClose),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.CenterStart,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_back),
@@ -193,27 +195,16 @@ fun NotificationHubOverlay(
             }
 
             if (notifications.isNotEmpty()) {
-                Row(
+                Text(
+                    text = stringResource(R.string.hub_clear_all),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = HomeTextColor.copy(alpha = 0.85f),
+                    fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
                         .clickable(role = Role.Button, onClick = onClearAll)
                         .padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = null,
-                        tint = HomeTextColorDim,
-                        modifier = Modifier.size(14.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.hub_clear_all),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = HomeTextColor,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
+                )
             }
         }
 
@@ -225,7 +216,7 @@ fun NotificationHubOverlay(
         ) {
             Text(
                 text = stringResource(R.string.hub_title),
-                style = MaterialTheme.typography.headlineSmall.copy(shadow = WallpaperTextShadow),
+                style = MaterialTheme.typography.headlineSmall,
                 color = HomeTextColor,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
@@ -237,25 +228,20 @@ fun NotificationHubOverlay(
                 Text(
                     text = "· ${notifications.size}",
                     style = MaterialTheme.typography.titleMedium,
-                    color = HomeTextColorDim.copy(alpha = 0.72f),
+                    color = HomeTextColorDim.copy(alpha = 0.55f),
                     maxLines = 1,
                 )
             }
         }
 
-        Spacer(modifier = Modifier.height(12.dp))
-        HorizontalDivider(
-            color = Color.White.copy(alpha = 0.08f),
-            thickness = 0.5.dp,
-        )
+        Spacer(modifier = Modifier.height(16.dp))
 
         if (!isAccessEnabled) {
-            Spacer(modifier = Modifier.height(14.dp))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.06f))
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(Color.White.copy(alpha = 0.065f))
                     .padding(16.dp),
             ) {
                 Row(
@@ -294,10 +280,12 @@ fun NotificationHubOverlay(
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
+            Spacer(modifier = Modifier.height(12.dp))
         }
 
         LazyColumn(
-            contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp),
+            contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.weight(1f),
         ) {
             if (isAccessEnabled && groups.isEmpty()) {
@@ -330,114 +318,98 @@ fun NotificationHubOverlay(
                     }
                 }
             } else {
-                itemsIndexed(
+                items(
                     items = groups,
-                    key = { _, group -> group.appKey },
-                ) { groupIndex, group ->
-                    if (groupIndex > 0) {
-                        HorizontalDivider(
-                            color = Color.White.copy(alpha = 0.08f),
-                            thickness = 0.5.dp,
-                            modifier = Modifier.padding(vertical = 14.dp),
-                        )
-                    }
+                    key = { it.appKey },
+                ) { group ->
                     val matchedApp = appsByKey[group.appKey] ?: appsByPackage[group.packageName]
                     val muteLabel = stringResource(R.string.hub_mute_app, group.appLabel)
 
-                    Column(modifier = Modifier.fillMaxWidth()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color.White.copy(alpha = 0.065f))
+                            .padding(horizontal = 12.dp, vertical = 14.dp),
+                    ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .combinedClickable(
+                                    onClick = { onOpenNotificationApp(group.items.first()) },
+                                    onLongClick = {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        onMutePackage(group.packageName, group.appLabel)
+                                    },
+                                )
+                                .semantics {
+                                    customActions = listOf(
+                                        CustomAccessibilityAction(muteLabel) {
+                                            onMutePackage(group.packageName, group.appLabel)
+                                            true
+                                        },
+                                    )
+                                }
+                                .padding(horizontal = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             if (matchedApp != null) {
-                                AppIcon(app = matchedApp, size = 28.dp)
+                                AppIcon(app = matchedApp, size = 18.dp)
                             } else {
                                 Box(
-                                    modifier = Modifier.size(28.dp),
+                                    modifier = Modifier.size(18.dp),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_notifications),
                                         contentDescription = null,
-                                        tint = HomeTextColorDim.copy(alpha = 0.72f),
-                                        modifier = Modifier.size(20.dp),
+                                        tint = HomeTextColorDim.copy(alpha = 0.60f),
+                                        modifier = Modifier.size(16.dp),
                                     )
                                 }
                             }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Row(
-                                modifier = Modifier.weight(1f),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = group.appLabel,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = HomeTextColorDim.copy(alpha = 0.72f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            if (group.items.size > 1) {
+                                Spacer(modifier = Modifier.width(6.dp))
                                 Text(
-                                    text = group.appLabel,
-                                    style = MaterialTheme.typography.titleSmall.copy(
-                                        shadow = WallpaperTextShadow,
-                                    ),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = HomeTextColor,
+                                    text = "· ${group.items.size}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = HomeTextColorDim.copy(alpha = 0.48f),
                                     maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f, fill = false),
-                                )
-                                if (group.items.size > 1) {
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text(
-                                        text = "· ${group.items.size}",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = HomeTextColorDim.copy(alpha = 0.65f),
-                                        maxLines = 1,
-                                    )
-                                }
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .clickable(
-                                        role = Role.Button,
-                                        onClick = { onMutePackage(group.packageName, group.appLabel) },
-                                    )
-                                    .semantics { contentDescription = muteLabel },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_notifications_off),
-                                    contentDescription = null,
-                                    tint = HomeTextColorDim.copy(alpha = 0.52f),
-                                    modifier = Modifier.size(16.dp),
                                 )
                             }
                         }
 
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(start = 36.dp, top = 4.dp),
-                        ) {
-                            group.items.forEachIndexed { itemIndex, item ->
-                                if (itemIndex > 0) {
-                                    HorizontalDivider(
-                                        color = Color.White.copy(alpha = 0.06f),
-                                        thickness = 0.5.dp,
-                                        modifier = Modifier.padding(
-                                            start = 4.dp,
-                                            end = 6.dp,
-                                            top = 8.dp,
-                                            bottom = 10.dp,
-                                        ),
-                                    )
-                                }
-                                HubNotificationRow(
-                                    item = item,
-                                    nowMillis = nowMillis,
-                                    onOpen = { onOpenNotificationApp(item) },
-                                    onDismiss = { onDismissNotification(item.key) },
-                                    onMute = { onMutePackage(item.packageName, item.appLabel) },
-                                    onInvokeAction = { action -> onInvokeAction(item, action) },
-                                    onStartReply = { action -> onStartReply(item, action) },
+                        Spacer(modifier = Modifier.height(10.dp))
+
+                        group.items.forEachIndexed { itemIndex, item ->
+                            if (itemIndex > 0) {
+                                HorizontalDivider(
+                                    color = Color.White.copy(alpha = 0.06f),
+                                    thickness = 0.5.dp,
+                                    modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
                                 )
                             }
+                            HubNotificationRow(
+                                item = item,
+                                nowMillis = nowMillis,
+                                muteLabel = muteLabel,
+                                onOpen = { onOpenNotificationApp(item) },
+                                onDismiss = { onDismissNotification(item.key) },
+                                onMute = { onMutePackage(item.packageName, item.appLabel) },
+                                onInvokeAction = { action -> onInvokeAction(item, action) },
+                                onStartReply = { action -> onStartReply(item, action) },
+                            )
                         }
                     }
                 }
@@ -445,11 +417,7 @@ fun NotificationHubOverlay(
         }
 
         if (mutedPackages.isNotEmpty()) {
-            HorizontalDivider(
-                color = Color.White.copy(alpha = 0.08f),
-                thickness = 0.5.dp,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = stringResource(R.string.hub_muted_apps),
                 style = MaterialTheme.typography.labelSmall,
@@ -496,6 +464,7 @@ fun NotificationHubOverlay(
 private fun HubNotificationRow(
     item: HubNotificationItem,
     nowMillis: Long,
+    muteLabel: String,
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
     onMute: () -> Unit,
@@ -514,7 +483,7 @@ private fun HubNotificationRow(
     val relTime = formatRelativeNotificationTime(item.postTime, nowMillis)
     val dismissLabel = stringResource(R.string.inline_notif_dismiss)
 
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer {
@@ -560,86 +529,77 @@ private fun HubNotificationRow(
                     }
                 }
             },
-        verticalAlignment = Alignment.Top,
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .combinedClickable(
-                        onClick = onOpen,
-                        onLongClick = {
-                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(8.dp))
+                .combinedClickable(
+                    onClick = onOpen,
+                    onLongClick = {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        onMute()
+                    },
+                )
+                .semantics(mergeDescendants = true) {
+                    customActions = listOf(
+                        CustomAccessibilityAction(dismissLabel) {
+                            onDismiss()
+                            true
+                        },
+                        CustomAccessibilityAction(muteLabel) {
                             onMute()
+                            true
                         },
                     )
-                    .padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
+                }
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = heading,
-                        style = MaterialTheme.typography.bodyMedium.copy(
-                            shadow = WallpaperTextShadow,
-                        ),
-                        fontWeight = FontWeight.SemiBold,
-                        color = HomeTextColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false),
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = relTime,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = HomeTextColorDim.copy(alpha = 0.72f),
-                        maxLines = 1,
-                    )
-                }
-                if (body.isNotEmpty()) {
-                    Text(
-                        text = body,
-                        style = MaterialTheme.typography.bodySmall.copy(
-                            shadow = WallpaperTextShadow,
-                        ),
-                        color = HomeTextColorDim,
-                        maxLines = 3,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Text(
+                    text = heading,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = HomeTextColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Spacer(modifier = Modifier.width(12.dp))
+                Text(
+                    text = relTime,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = HomeTextColorDim.copy(alpha = 0.52f),
+                    maxLines = 1,
+                )
             }
-            if (item.actions.isNotEmpty()) {
-                NotificationActionChipsRow(
-                    actions = item.actions,
-                    contentColor = HomeTextColor,
-                    onActionClick = { action ->
-                        if (action.isReply) {
-                            onStartReply(action)
-                        } else {
-                            onInvokeAction(action)
-                        }
-                    },
-                    textShadow = WallpaperTextShadow,
-                    modifier = Modifier.fillMaxWidth(),
+            if (body.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = body,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = HomeTextColorDim.copy(alpha = 0.78f),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .clickable(
-                    role = Role.Button,
-                    onClick = onDismiss,
-                )
-                .semantics { contentDescription = dismissLabel },
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_close),
-                contentDescription = null,
-                tint = HomeTextColorDim.copy(alpha = 0.65f),
-                modifier = Modifier.size(15.dp),
+        if (item.actions.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(2.dp))
+            NotificationActionChipsRow(
+                actions = item.actions,
+                contentColor = HomeTextColor,
+                onActionClick = { action ->
+                    if (action.isReply) {
+                        onStartReply(action)
+                    } else {
+                        onInvokeAction(action)
+                    }
+                },
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
