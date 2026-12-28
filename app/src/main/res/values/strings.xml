@@ -533,4 +533,6 @@
     <string name="clock_hidden">Hidden</string>
     <string name="settings_clock_position">Clock position</string>
     <string name="settings_clock_position_desc">Move the clock higher or lower on Home</string>
+    <string name="sort_mode">Edit favorites</string>
+    <string name="save_order">Save order</string>
 </resources>

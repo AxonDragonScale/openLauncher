@@ -536,4 +536,6 @@
     <string name="clock_hidden">Κρυφό</string>
     <string name="settings_clock_position">Θέση ρολογιού</string>
     <string name="settings_clock_position_desc">Μετακινεί το ρολόι ψηλότερα ή χαμηλότερα στην Αρχική</string>
+    <string name="sort_mode">Επεξεργασία αγαπημένων</string>
+    <string name="save_order">Αποθήκευση σειράς</string>
 </resources>

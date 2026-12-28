@@ -533,4 +533,6 @@
     <string name="clock_hidden">Piilotettu</string>
     <string name="settings_clock_position">Kellon sijainti</string>
     <string name="settings_clock_position_desc">Siirrä kelloa ylemmäs tai alemmas aloitusnäytössä</string>
+    <string name="sort_mode">Muokkaa suosikkeja</string>
+    <string name="save_order">Tallenna järjestys</string>
 </resources>

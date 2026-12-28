@@ -540,4 +540,6 @@
     <string name="clock_hidden">Nascosto</string>
     <string name="settings_clock_position">Posizione orologio</string>
     <string name="settings_clock_position_desc">Sposta l\'orologio più in alto o più in basso nella Home</string>
+    <string name="sort_mode">Modifica preferiti</string>
+    <string name="save_order">Salva ordine</string>
 </resources>

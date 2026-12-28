@@ -540,4 +540,6 @@
     <string name="clock_hidden">Oculto</string>
     <string name="settings_clock_position">Posición del reloj</string>
     <string name="settings_clock_position_desc">Mueve el reloj más arriba o más abajo en Inicio</string>
+    <string name="sort_mode">Editar favoritos</string>
+    <string name="save_order">Guardar orden</string>
 </resources>

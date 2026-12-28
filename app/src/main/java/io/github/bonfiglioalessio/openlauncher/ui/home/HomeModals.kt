@@ -71,6 +71,7 @@ internal class HomeModalState {
     var showEditQuickChips by mutableStateOf(false)
     var showEditQuickButton by mutableStateOf(false)
     var showEditWidgets by mutableStateOf(false)
+    var sortFavoritesMode by mutableStateOf(false)
     var showAccessibilityDisclosure by mutableStateOf(false)
 
     fun openNewTodo(
@@ -105,6 +106,7 @@ internal class HomeModalState {
         showEditQuickChips = false
         showEditQuickButton = false
         showEditWidgets = false
+        sortFavoritesMode = false
         showAccessibilityDisclosure = false
     }
 }
@@ -134,6 +136,7 @@ internal fun BoxScope.HomeModalsHost(
     inlineNotificationActions: InlineNotificationActions,
     nowMillis: Long,
     onLaunchApp: (AppInfo, Boolean) -> Unit,
+    onAppLabelRenamed: (AppInfo, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
     val widgetController = LocalWidgetActionController.current
@@ -197,6 +200,16 @@ internal fun BoxScope.HomeModalsHost(
             },
             onRemoveFromFolder = if (activeContextFolderId != null && !activeModalApp.isPrivateSpace) {
                 { viewModel.removeAppFromFolder(activeContextFolderId, activeModalApp) }
+            } else {
+                null
+            },
+            onSortFavorites = if (
+                !activeModalApp.isPrivateSpace &&
+                activeModalApp.appKey in favoriteKeys &&
+                uiMode is HomeUiMode.Home &&
+                modals.openFolderId == null
+            ) {
+                { modals.sortFavoritesMode = true }
             } else {
                 null
             },
@@ -382,7 +395,13 @@ internal fun BoxScope.HomeModalsHost(
     if (activeRenameApp != null) {
         RenameAppSheet(
             app = activeRenameApp,
-            onSave = { label -> viewModel.setCustomAppLabel(activeRenameApp, label) },
+            onSave = { label ->
+                if (modals.sortFavoritesMode) {
+                    onAppLabelRenamed(activeRenameApp, label)
+                } else {
+                    viewModel.setCustomAppLabel(activeRenameApp, label)
+                }
+            },
             onDismiss = { modals.renameApp = null },
         )
     }
