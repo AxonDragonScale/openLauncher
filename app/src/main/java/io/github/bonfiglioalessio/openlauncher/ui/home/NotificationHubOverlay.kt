@@ -469,7 +469,7 @@ private fun HubNotificationCard(
         }
 
         if (item.actions.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             NotificationActionChipsRow(
                 actions = item.actions,
                 contentColor = HomeTextColor,

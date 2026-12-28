@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -106,22 +105,12 @@ fun FolderPopupSheet(
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(SheetInk.copy(alpha = 0.12f))
-                        .padding(horizontal = 8.dp, vertical = 2.dp),
-                ) {
-                    Text(
-                        text = pluralStringResource(
-                            R.plurals.folder_apps_count,
-                            folder.totalItemCount,
-                            folder.totalItemCount,
-                        ),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = SheetInk.copy(alpha = 0.80f),
-                    )
-                }
+                Text(
+                    text = "· ${pluralStringResource(R.plurals.folder_apps_count, folder.totalItemCount, folder.totalItemCount)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = SheetInk.copy(alpha = 0.52f),
+                    maxLines = 1,
+                )
             }
             Spacer(modifier = Modifier.width(8.dp))
             IconButton(

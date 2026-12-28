@@ -8,8 +8,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -38,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -368,7 +367,6 @@ private fun InlineNotificationList(
                     }
                 }
                 if (item.actions.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(2.dp))
                     NotificationActionChipsRow(
                         actions = item.actions,
                         contentColor = overlayText.text,
@@ -379,7 +377,8 @@ private fun InlineNotificationList(
                                 actions.onAction(item, action)
                             }
                         },
-                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
+                        textShadow = overlayText.shadow,
+                        modifier = Modifier.padding(bottom = 2.dp),
                     )
                 }
             }
@@ -437,46 +436,48 @@ fun NotificationActionChipsRow(
     contentColor: Color,
     onActionClick: (NotificationActionInfo) -> Unit,
     modifier: Modifier = Modifier,
+    textShadow: Shadow? = null,
 ) {
     if (actions.isEmpty()) return
-    val shape = RoundedCornerShape(10.dp)
-    val rippleIndication = remember(contentColor) { ripple(color = contentColor.copy(alpha = 0.22f)) }
+    val shape = RoundedCornerShape(8.dp)
+    val typography = MaterialTheme.typography
+    val actionStyle = remember(typography, textShadow) {
+        typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, shadow = textShadow)
+    }
+    val rippleIndication = remember(contentColor) { ripple(color = contentColor.copy(alpha = 0.2f)) }
     Row(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         actions.forEach { action ->
             Row(
                 modifier = Modifier
                     .clip(shape)
-                    .background(contentColor.copy(alpha = 0.10f))
-                    .border(0.8.dp, contentColor.copy(alpha = 0.18f), shape)
                     .clickable(
                         interactionSource = null,
                         indication = rippleIndication,
                         role = Role.Button,
                         onClick = { onActionClick(action) },
                     )
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (action.isReply) {
                     Icon(
                         painter = painterResource(R.drawable.ic_reply),
                         contentDescription = null,
-                        tint = contentColor.copy(alpha = 0.90f),
-                        modifier = Modifier.size(13.dp),
+                        tint = contentColor.copy(alpha = 0.88f),
+                        modifier = Modifier.size(14.dp),
                     )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    Spacer(modifier = Modifier.width(5.dp))
                 }
                 Text(
                     text = action.title,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Medium,
-                    color = contentColor.copy(alpha = 0.94f),
+                    style = actionStyle,
+                    color = contentColor.copy(alpha = if (action.isReply) 0.94f else 0.76f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
