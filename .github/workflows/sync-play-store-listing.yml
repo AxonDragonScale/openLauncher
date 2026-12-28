@@ -1,0 +1,47 @@
+name: Sync Google Play Store Listing
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Validate metadata and convert screenshots without calling Google Play API'
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    name: Sync Store Listing & Graphics
+    if: github.repository == 'bonfiglioalessio/openLauncher'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Ensure ImageMagick is installed
+        run: |
+          if ! command -v magick >/dev/null 2>&1 && ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y imagemagick
+          fi
+
+      - name: Sync listings & screenshots to Google Play
+        env:
+          PLAY_STORE_JSON_KEY: ${{ secrets.PLAY_STORE_JSON_KEY }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          ARGS=(sync-listing)
+          if [ "$DRY_RUN" = "true" ]; then
+            ARGS+=(--dry-run)
+          fi
+          node scripts/play-store.js "${ARGS[@]}"

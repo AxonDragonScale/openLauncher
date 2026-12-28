@@ -1,0 +1,111 @@
+name: Upload AAB to Google Play
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'GitHub release tag to upload (e.g. v1.7.0)'
+        type: string
+        required: true
+      track:
+        description: 'Play Store track override (empty uses PLAY_STORE_TRACK or production)'
+        type: string
+        required: false
+        default: ''
+      status:
+        description: 'Release status'
+        type: choice
+        required: false
+        default: completed
+        options:
+          - completed
+          - draft
+      sync_listing:
+        description: 'Also sync store listing texts, icon, feature graphic, and screenshots'
+        type: boolean
+        required: false
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  upload:
+    name: Upload AAB to Google Play
+    if: github.repository == 'bonfiglioalessio/openLauncher'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Validate inputs
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+          TRACK_OVERRIDE: ${{ inputs.track }}
+          DEFAULT_TRACK: ${{ vars.PLAY_STORE_TRACK || 'production' }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+([-.][0-9A-Za-z.]+)?$ ]]; then
+            echo "ERROR: Invalid release tag format: $RELEASE_TAG" >&2
+            exit 1
+          fi
+          EFFECTIVE_TRACK="${TRACK_OVERRIDE:-$DEFAULT_TRACK}"
+          if ! [[ "$EFFECTIVE_TRACK" =~ ^[a-zA-Z0-9._-]+$ ]]; then
+            echo "ERROR: Invalid track name: $EFFECTIVE_TRACK" >&2
+            exit 1
+          fi
+
+      - name: Checkout release tag
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag }}
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Ensure ImageMagick is installed
+        if: inputs.sync_listing
+        run: |
+          if ! command -v magick >/dev/null 2>&1 && ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y imagemagick
+          fi
+
+      - name: Download AAB from GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh release download "$RELEASE_TAG" --pattern '*.aab' --dir dist --clobber
+          ls -lh dist/
+
+      - name: Upload AAB to Google Play
+        env:
+          PLAY_STORE_JSON_KEY: ${{ secrets.PLAY_STORE_JSON_KEY }}
+          RELEASE_TAG: ${{ inputs.tag }}
+          TRACK_OVERRIDE: ${{ inputs.track }}
+          DEFAULT_TRACK: ${{ vars.PLAY_STORE_TRACK || 'production' }}
+          RELEASE_STATUS: ${{ inputs.status }}
+          SYNC_LISTING: ${{ inputs.sync_listing }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          AABS=(dist/*.aab)
+          if [ "${#AABS[@]}" -ne 1 ]; then
+            echo "ERROR: Expected exactly 1 .aab file in dist/, found ${#AABS[@]}" >&2
+            exit 1
+          fi
+          EFFECTIVE_TRACK="${TRACK_OVERRIDE:-$DEFAULT_TRACK}"
+          ARGS=(
+            upload-release
+            --aab "${AABS[0]}"
+            --track "$EFFECTIVE_TRACK"
+            --status "$RELEASE_STATUS"
+            --release-name "${RELEASE_TAG#v}"
+          )
+          if [ "$SYNC_LISTING" = "true" ]; then
+            ARGS+=(--sync-listing)
+          fi
+          node scripts/play-store.js "${ARGS[@]}"

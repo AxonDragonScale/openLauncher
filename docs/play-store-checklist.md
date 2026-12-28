@@ -83,7 +83,7 @@ All text and graphics are already staged in `fastlane/metadata/android/`:
 - **Full description** (`full_description.txt`): EN 2099 chars / IT 2042 chars (limit 4000)
 - **App icon**: `fastlane/metadata/android/en-US/images/icon.png` (`512×512`)
 - **Feature graphic**: `fastlane/metadata/android/en-US/images/featureGraphic.png` (`1024×500`)
-- **Phone screenshots**: `fastlane/metadata/android/en-US/images/phoneScreenshots/*.png` (5 dark-theme screenshots at `1080×2400`: Home, folder with inline notifications, alphabet rail, app shortcuts, Brave web search)
+- **Phone screenshots**: `fastlane/metadata/android/en-US/images/phoneScreenshots/*.png` (7 dark-theme screenshots at `1080×2400`: Home, folder with inline notifications, alphabet rail, app shortcuts, Brave web search, settings, clock)
 - **App category**: **Personalization**
 - **Tags**: Launcher, Minimalist, Productivity
 - **Content rating (IARC)**: All-ages / PEGI 3 / Everyone (no ads, no IAP, no user-generated content)
@@ -93,3 +93,41 @@ All text and graphics are already staged in `fastlane/metadata/android/`:
 ## 6. Personal Account Closed Testing Gate
 
 If your personal Play Console developer account was created **after November 2023**, Google requires a **Closed Testing** track with at least **12 opted-in testers for 14 consecutive days** before **Production** access is unlocked for each new app. Accounts created earlier can publish directly to Production (or run an optional Internal/Closed test first).
+
+---
+
+## 7. Automated CI/CD Publishing (GitHub Actions)
+
+Releases and store listing updates use a zero-dependency Node.js script (`scripts/play-store.js`) that talks directly to the Google Play Android Developer API v3.
+
+### Setup
+
+1. Reuse an existing Google Cloud Service Account (or create a new one) with the **Google Play Android Developer API** enabled.
+2. In Play Console -> **Users and permissions**, grant the Service Account access **only** to `io.github.bonfiglioalessio.openlauncher` with permissions to:
+   - Release to production and testing tracks.
+   - Manage store presence (listings and graphics).
+3. In GitHub -> **Settings -> Secrets and variables -> Actions**:
+   - Add repository secret `PLAY_STORE_JSON_KEY` containing the full JSON key text.
+   - Optionally add repository variables `PLAY_STORE_TRACK` (defaults to `production`) and `PLAY_STORE_RELEASE_STATUS` (defaults to `completed`).
+   - Make sure the signing secrets (`SIGNING_KEYSTORE_*`) match a keystore accepted by Play Console for `.aab` uploads.
+
+### Open-Source Security Model
+
+- Zero credentials live in the repository or build artifacts; `PLAY_STORE_JSON_KEY` is read strictly from environment memory in `scripts/play-store.js`.
+- No Play Store workflow triggers on `pull_request` or `pull_request_target`; external PRs run only `pr-check.yml` (`contents: read`, zero secrets).
+- No third-party GitHub Actions ever receive `PLAY_STORE_JSON_KEY`.
+- Every Play Store job enforces a fork guard (`github.repository == 'bonfiglioalessio/openLauncher'`). Automatic publishing in `build-apk.yml` also skips pre-release tags containing `-` (such as `-rc.1` / `-beta.1`) and requires `release_signed == 'true'`.
+- All manual workflow inputs are passed through `env:` and validated before execution.
+- If additional maintainers gain write access later, move `PLAY_STORE_JSON_KEY` into a protected GitHub Environment with required reviewers.
+
+### Verification Order & Day-to-Day Flow
+
+1. Run **Test Google Play API Connection** (`test-play-store-api.yml`) to confirm OAuth2 authentication and Play edit access.
+2. Run **Sync Google Play Store Listing** (`sync-play-store-listing.yml`) first with `dry_run: true`, then with `dry_run: false`.
+3. Use **Upload AAB to Google Play** (`upload-play-store-release.yml`) to manually upload an existing GitHub release tag (with optional track override, `draft`/`completed` status, and listing sync).
+4. From then on, pushing a stable `v*` tag automatically builds and attaches APK/AAB to GitHub Releases, updates F-Droid, uploads the AAB with localized changelogs, and syncs the store listing on Google Play in one atomic edit.
+
+### Single Source of Truth (`fastlane/metadata/android/`)
+
+- Both F-Droid and Google Play read `title.txt`, `short_description.txt`, `full_description.txt`, `changelogs/<versionCode>.txt`, and `images/` from `fastlane/metadata/android/` (`en-US` and `it-IT`; `it-IT` falls back to `en-US/images/` until localized assets are added).
+- F-Droid keeps the original `1080×2400` RGBA screenshots untouched. During Play Store sync, `scripts/play-store.js` converts screenshots on the fly in a temporary directory to `1080×2160` 24-bit RGB (2:1 max aspect ratio, no alpha) using ImageMagick.

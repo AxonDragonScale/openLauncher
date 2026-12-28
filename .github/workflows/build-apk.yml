@@ -19,6 +19,9 @@ jobs:
   build:
     name: Test & Build Release APK & AAB
     runs-on: ubuntu-latest
+    outputs:
+      release_signed: ${{ steps.signing.outputs.release_signed }}
+      version_name: ${{ steps.package.outputs.version_name }}
 
     steps:
       - name: Checkout repository
@@ -64,9 +67,11 @@ jobs:
               "keyAlias=$KEY_ALIAS" \
               "keyPassword=$KEY_PASS" > key.properties
             echo "gradle_args=" >> "$GITHUB_OUTPUT"
+            echo "release_signed=true" >> "$GITHUB_OUTPUT"
             echo "Configured release keystore signing"
           else
             echo "gradle_args=-PdebugSignRelease=true" >> "$GITHUB_OUTPUT"
+            echo "release_signed=false" >> "$GITHUB_OUTPUT"
             echo "No release signing secrets set; using default debug keystore fallback"
           fi
 
@@ -74,6 +79,7 @@ jobs:
         run: ./gradlew --no-daemon -Drobolectric.dependency.repo.url=https://maven-central.storage-download.googleapis.com/maven2 :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease ${{ steps.signing.outputs.gradle_args }}
 
       - name: Package versioned APK, AAB & SHA-256 checksums
+        id: package
         run: |
           mkdir -p dist
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
@@ -82,6 +88,7 @@ jobs:
             RAW_VERSION=$(grep -E '^\s*versionName\s*=' app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/')
             VERSION="v${RAW_VERSION}"
           fi
+          echo "version_name=${VERSION#v}" >> "$GITHUB_OUTPUT"
           APK_NAME="OpenLauncher-${VERSION}.apk"
           AAB_NAME="OpenLauncher-${VERSION}.aab"
           cp app/build/outputs/apk/release/app-release.apk "dist/${APK_NAME}"
@@ -127,3 +134,71 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
     uses: ./.github/workflows/fdroid-repo.yml
     secrets: inherit
+
+  publish-play-store:
+    name: Publish to Google Play
+    needs: build
+    if: github.repository == 'bonfiglioalessio/openLauncher' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-') && needs.build.outputs.release_signed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check Play Store credentials
+        id: check
+        env:
+          PLAY_STORE_JSON_KEY: ${{ secrets.PLAY_STORE_JSON_KEY }}
+        run: |
+          if [ -n "$PLAY_STORE_JSON_KEY" ]; then
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "PLAY_STORE_JSON_KEY is not set; skipping Google Play publish."
+          fi
+
+      - name: Checkout repository
+        if: steps.check.outputs.has_key == 'true'
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js 22
+        if: steps.check.outputs.has_key == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Ensure ImageMagick is installed
+        if: steps.check.outputs.has_key == 'true'
+        run: |
+          if ! command -v magick >/dev/null 2>&1 && ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y imagemagick
+          fi
+
+      - name: Download AAB artifact
+        if: steps.check.outputs.has_key == 'true'
+        uses: actions/download-artifact@v7
+        with:
+          name: OpenLauncher-AAB
+          path: dist
+
+      - name: Upload AAB & sync Play Store listing
+        if: steps.check.outputs.has_key == 'true'
+        env:
+          PLAY_STORE_JSON_KEY: ${{ secrets.PLAY_STORE_JSON_KEY }}
+          PLAY_STORE_TRACK: ${{ vars.PLAY_STORE_TRACK || 'production' }}
+          PLAY_STORE_RELEASE_STATUS: ${{ vars.PLAY_STORE_RELEASE_STATUS || 'completed' }}
+          RELEASE_NAME: ${{ needs.build.outputs.version_name }}
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          AABS=(dist/*.aab)
+          if [ "${#AABS[@]}" -ne 1 ]; then
+            echo "ERROR: Expected exactly 1 .aab file in dist/, found ${#AABS[@]}" >&2
+            exit 1
+          fi
+          node scripts/play-store.js upload-release \
+            --aab "${AABS[0]}" \
+            --track "$PLAY_STORE_TRACK" \
+            --status "$PLAY_STORE_RELEASE_STATUS" \
+            --release-name "$RELEASE_NAME" \
+            --sync-listing
