@@ -540,6 +540,11 @@
     <string name="clock_hidden">Oculto</string>
     <string name="settings_clock_position">Posición del reloj</string>
     <string name="settings_clock_position_desc">Mueve el reloj más arriba o más abajo en Inicio</string>
+    <string name="private_space_name">Espacio privado</string>
+    <string name="settings_search_web">Búsqueda web</string>
+    <string name="settings_search_web_desc">Muestra una opción de búsqueda web en Buscar</string>
+    <string name="search_no_results">Sin resultados</string>
+    <string name="private_requires_default_home">Establece como lanzador predeterminado para acceder</string>
     <string name="sort_mode">Editar favoritos</string>
     <string name="save_order">Guardar orden</string>
 </resources>

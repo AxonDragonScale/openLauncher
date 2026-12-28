@@ -179,6 +179,7 @@ import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.expandNotificationDrawer
 import io.github.bonfiglioalessio.openlauncher.util.openCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openClockApp
+import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiApp
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiText
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
@@ -1561,6 +1562,7 @@ fun HomeScreen(
                         BottomBarMode.SEARCH -> HomeSearchBar(
                             onSearchClick = { viewModel.openSearch() },
                             onVoiceClick = { context.openGeminiVoice() },
+                            webSearchEnabled = homePrefs.searchWeb,
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
                         BottomBarMode.GEMINI -> GeminiBar(
@@ -1618,6 +1620,9 @@ fun HomeScreen(
                     onSetPrivateSpaceLocked = { locked -> viewModel.setPrivateSpaceLocked(locked) },
                     onOpenPrivateSpaceSettings = {
                         context.startSystemIntentSender(viewModel.privateSpaceSettingsIntent())
+                    },
+                    onOpenDefaultLauncherSettings = {
+                        context.openDefaultLauncherSettings()
                     },
                 )
             }
@@ -1786,6 +1791,7 @@ fun HomeScreen(
                     HomeSearchLayer(
                         viewModel = viewModel,
                         hiddenAppKeys = hiddenAppKeys,
+                        webSearchEnabled = homePrefs.searchWeb,
                         webSearchEngine = webSearchEngine,
                         onLaunchApp = { launchApp(it, true) },
                         onAppLongClick = { modals.modalApp = it },

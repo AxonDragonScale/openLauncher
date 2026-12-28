@@ -50,6 +50,7 @@ import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.insertCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openCalendarEvent
+import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.openSearch
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.uninstallApp
@@ -578,6 +579,7 @@ internal fun BoxScope.HomeModalsHost(
 internal fun HomeSearchLayer(
     viewModel: HomeViewModel,
     hiddenAppKeys: Set<String>,
+    webSearchEnabled: Boolean,
     webSearchEngine: WebSearchEngine,
     onLaunchApp: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
@@ -589,6 +591,7 @@ internal fun HomeSearchLayer(
     val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
     val filteredShortcuts by viewModel.filteredShortcuts.collectAsStateWithLifecycle()
     val filteredContacts by viewModel.filteredContacts.collectAsStateWithLifecycle()
+    val privateSpaceState by viewModel.privateSpaceState.collectAsStateWithLifecycle()
 
     SearchOverlay(
         query = searchQuery,
@@ -615,10 +618,20 @@ internal fun HomeSearchLayer(
             }
         },
         onClose = { viewModel.closeSearch() },
+        webSearchEnabled = webSearchEnabled,
         webSearchEngineLabel = webSearchEngine.label,
         onWebSearch = { q ->
             context.openSearch(q, webSearchEngine)
             viewModel.closeSearch()
+        },
+        privateSpaceState = privateSpaceState,
+        onPrivateSpaceClick = {
+            if (privateSpaceState.requiresDefaultHome) {
+                viewModel.closeSearch()
+                context.openDefaultLauncherSettings()
+            } else {
+                viewModel.openPrivateSpaceFromSearch()
+            }
         },
         onQuickAddTodo = { rawTodo, scheduledAt, allDay ->
             viewModel.addTodoTask(rawTodo, scheduledAt, allDay)

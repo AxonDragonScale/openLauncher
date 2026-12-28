@@ -536,6 +536,11 @@
     <string name="clock_hidden">Κρυφό</string>
     <string name="settings_clock_position">Θέση ρολογιού</string>
     <string name="settings_clock_position_desc">Μετακινεί το ρολόι ψηλότερα ή χαμηλότερα στην Αρχική</string>
+    <string name="private_space_name">Ιδιωτικός χώρος</string>
+    <string name="settings_search_web">Αναζήτηση ιστού</string>
+    <string name="settings_search_web_desc">Εμφανίζει επιλογή αναζήτησης ιστού στην Αναζήτηση</string>
+    <string name="search_no_results">Κανένα αποτέλεσμα</string>
+    <string name="private_requires_default_home">Ορίστε ως προεπιλεγμένο launcher για πρόσβαση</string>
     <string name="sort_mode">Επεξεργασία αγαπημένων</string>
     <string name="save_order">Αποθήκευση σειράς</string>
 </resources>
