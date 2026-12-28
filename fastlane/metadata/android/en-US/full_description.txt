@@ -1,15 +1,16 @@
-OpenLauncher is a lightweight, minimalist Android home screen inspired by Niagara Launcher and built from scratch with Kotlin and Jetpack Compose.
+OpenLauncher is a lightweight, minimalist Android home screen built from scratch with Kotlin and Jetpack Compose.
 
 Zero ads, zero analytics, and zero INTERNET permission: OpenLauncher never connects to any server.
 
 Key features:
-• Wallpaper-first Home: live clock & battery header, customizable Outline/Classic/Minimal/Stacked clock styles, 5 built-in clock fonts plus custom .ttf/.otf import, and adjustable wallpaper dim scrim.
-• Dynamic Wave Alphabet Rail: optionally visible on Home or summoned from the screen edge, with adjustable resting height for one-handed use, pulling smoothly into a GPU wave arc with circular letter bubble and haptic ticks, paired with a single persistent A–Z list (zero layout jump) and right-edge Back gesture support.
-• Instant Fuzzy & Web Search: diacritic-normalized ranking across exact prefix, word prefix, initials, substring, and subsequence, plus Last result, Frequent searches, and browser web search handoff (DuckDuckGo, Google, Startpage, Brave Search, Kagi).
-• App Swipe Actions & Shortcuts: swipe horizontally or long-press any app for favorites, App info, uninstall, and Android App Shortcuts, plus Hide from drawer (hidden apps stay reachable by typing their full name in search).
-• Work Profile & Private Space: dedicated Work and Private sections at the bottom of the drawer with briefcase/lock entries on the alphabet rail, tap-to-unlock Private Space (Android 15+), and monochrome profile badges that match your icon pack.
-• Media Widget & Privacy-First Badges: optional bottom-docked playback controller and count-only notification badges stored strictly in RAM while Home is active.
-• Optional Bottom Bar & Gestures: choose Off, Search bar, or Ask Gemini; swipe down for notifications, up for search, bind left/right swipes to the drawer or any app, or double-tap empty space on Home to lock the screen (Android 9+, optional zero-content-reading Accessibility Service).
-• Icon Packs: built-in minimalist white Outline pack plus external ADW/Nova/Apex appfilter.xml icon pack support.
+• Clean, distraction-free Home: wallpaper-first layout with live clock and battery header (Outline, Classic, Minimal, and Stacked styles, 7-segment Digital and custom .ttf/.otf fonts, adjustable position, or hidden), Favorites display modes, and Quick Chips (All Apps, Timeline, Hub, + To-Do, or pinned apps).
+• Dynamic Wave Alphabet Rail: one-handed A-Z edge scrolling on either side, pulling smoothly into a GPU wave arc with circular letter bubble, haptic ticks, zero layout jump, and full right-edge Back gesture support.
+• Widgets & Built-in To-Do / Timeline: host Android widgets right on Home (carousel with uniform rounded corners) or inside folders, plus built-in NOW & To-Do widgets and a full Timeline view with calendar filtering.
+• Media Player & Ask Gemini Bar: bottom-docked playback controller (swipe to dismiss and pause) paired with an optional Search bar or Ask Gemini bar right at your thumb.
+• Folders & Privacy-First Notifications: group apps into folders on Home, in the drawer, or both (bottom sheet or centered popup), with custom icons and optional count-only badges, Notification Hub, and on-demand inline notification previews kept strictly in RAM (never stored on disk).
+• Instant Search: fuzzy app matching with initials and accent normalization, Android App Shortcuts, built-in calculator, opt-in in-memory contacts search, and browser web search handoff (DuckDuckGo, Google, Startpage, Brave Search, Kagi).
+• App Actions & Shortcuts: long-press or swipe any app to manage favorites and folders, pin Android App Shortcuts to Home, rename apps, swap individual icons, or hide apps from the drawer.
+• Work Profile & Private Space: dedicated Work and Private sections at the bottom of the drawer with matching monochrome profile badges and tap-to-unlock Private Space (Android 15+).
+• Customizable Typography & Icon Packs: built-in white Outline icon pack plus external ADW/Nova/Apex icon pack support, app-wide font picker (including Monospace and custom .ttf/.otf), adjustable text scale, gestures, optional Quick button, and local JSON backup/restore via the system file picker.
 
 Open-source under GPL-3.0.

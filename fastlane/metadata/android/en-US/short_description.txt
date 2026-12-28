@@ -1,1 +1,1 @@
-Minimalist Android launcher with wave A-Z rail, fuzzy search & media dock
+Minimalist Android launcher: wave A-Z rail, widgets, folders & Ask Gemini

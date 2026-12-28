@@ -1,15 +1,16 @@
-OpenLauncher è una schermata Home Android leggera e minimalista ispirata a Niagara Launcher, progettata in Kotlin e Jetpack Compose.
+OpenLauncher è una schermata Home Android leggera e minimalista progettata da zero in Kotlin e Jetpack Compose.
 
 Zero pubblicità, zero tracciamento e zero permesso INTERNET: OpenLauncher non effettua mai connessioni di rete.
 
 Funzionalità principali:
-• Home sullo sfondo: orologio e stato batteria live, 4 stili orologio (Outline, Classico, Minimal sottile, Impilato), 5 font integrati più importazione .ttf/.otf e regolazione oscuramento sfondo.
-• Barra alfabetica dinamica ad onda: attivabile in Home oppure richiamabile dal bordo, con altezza regolabile per l'uso a una mano, con arco animato su GPU, bolla circolare, feedback aptico, lista A–Z persistente senza scatti e piena compatibilità con il gesto Indietro.
-• Ricerca istantanea e web: ricerca fuzzy con iniziali, normalizzazione accenti, Ultimo risultato, Ricerche frequenti e ricerca web nel browser (DuckDuckGo, Google, Startpage, Brave Search, Kagi).
-• Swipe azioni e App Shortcuts: scorri o tieni premuta un'app per preferiti, info app, disinstallazione, scorciatoie rapide Android e Nascondi dal drawer (le app nascoste restano raggiungibili cercando il nome completo).
-• Profilo di lavoro e Spazio privato: sezioni dedicate Lavoro e Privato in fondo al drawer con icone valigetta/lucchetto sulla barra alfabetica, Spazio privato con tocco per sbloccare (Android 15+) e badge profilo monocromatici coerenti con il tuo icon pack.
-• Widget media e badge privacy-first: controlli di riproduzione in basso e contatore numerico notifiche gestiti esclusivamente in RAM senza lettura dei testi.
-• Barra inferiore e gesture configurabili: scegli tra Off, Barra di ricerca o Chiedi a Gemini; scorri in giù per notifiche, in su per cercare, associa gli swipe sinistra/destra al drawer o a qualsiasi app, oppure doppio tocco sullo sfondo per spegnere lo schermo (Android 9+, Servizio di Accessibilità opzionale che non legge mai i contenuti).
-• Icon pack: tema bianco Outline integrato più supporto pacchetti esterni ADW/Nova/Apex.
+• Home pulita e senza distrazioni: layout sullo sfondo con orologio e batteria live (stili Outline, Classico, Minimal e Impilato, font Digital a 7 segmenti e .ttf/.otf personalizzati, posizione regolabile o nascosto), modalità Preferiti e Chip rapidi (Tutte le app, Timeline, Hub, + To-Do o app rapide).
+• Barra alfabetica dinamica ad onda: navigazione A-Z a una mano su entrambi i bordi, con arco animato su GPU, bolla circolare, feedback aptico, lista persistente senza scatti e piena compatibilità con il gesto Indietro.
+• Widget, To-Do e Timeline integrati: aggiungi widget Android direttamente in Home (carosello con angoli arrotondati uniformi) o dentro le cartelle, insieme ai widget NOW e To-Do integrati e alla vista Timeline con filtro calendari.
+• Controlli media e barra Ask Gemini: player musicale ancorato in basso (scorri per mettere in pausa e nascondere) abbinato alla barra di ricerca o alla barra Chiedi a Gemini sempre a portata di pollice.
+• Cartelle e notifiche privacy-first: raggruppa le app in cartelle in Home, nel drawer o in entrambi (foglio inferiore o popup centrato), con icone personalizzate, badge numerici opzionali, Hub notifiche e anteprime inline su richiesta gestite esclusivamente in RAM (mai salvate su disco).
+• Ricerca istantanea: ricerca fuzzy con iniziali e normalizzazione accenti, App Shortcuts Android, calcolatrice integrata, ricerca contatti opzionale in memoria e ricerca web nel browser (DuckDuckGo, Google, Startpage, Brave Search, Kagi).
+• Azioni rapide e scorciatoie: tieni premuta o scorri qualsiasi app per preferiti e cartelle, fissare scorciatoie Android in Home, rinominare, cambiare singole icone o nascondere app dal drawer.
+• Profilo di lavoro e Spazio privato: sezioni dedicate Lavoro e Privato in fondo al drawer con badge monocromatici coerenti e sblocco con un tocco per lo Spazio privato (Android 15+).
+• Tipografia e icon pack personalizzabili: tema bianco Outline integrato più supporto pacchetti esterni ADW/Nova/Apex, scelta del font globale (incluso Monospace e .ttf/.otf personalizzati), dimensione testo regolabile, gesture, pulsante rapido opzionale e backup/ripristino JSON locale tramite selettore di sistema.
 
 Open-source con licenza GPL-3.0.

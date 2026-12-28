@@ -84,7 +84,7 @@ test('resolveLocaleImages falls back to en-US and allows per-locale overrides', 
   assert.ok(
     itImages.featureGraphic && itImages.featureGraphic.includes(`${path.sep}en-US${path.sep}`)
   );
-  assert.equal(itImages.phoneScreenshots.length, 7);
+  assert.equal(itImages.phoneScreenshots.length, 8);
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'openlauncher-imgres-'));
   try {
@@ -132,7 +132,7 @@ test('preparePhoneScreenshot and prepareFeatureGraphic adapt real assets without
       const prepared = playStore.preparePhoneScreenshot(im, shot, tmp);
       const outInfo = playStore.inspectImage(im, prepared.path);
       assert.equal(outInfo.width, 1080);
-      assert.equal(outInfo.height, 2160);
+      assert.equal(outInfo.height, 1920);
       assert.equal(outInfo.hasAlpha, false);
       assert.ok(Math.max(outInfo.width, outInfo.height) <= Math.min(outInfo.width, outInfo.height) * 2);
       assert.ok(prepared.size <= playStore.MAX_IMAGE_BYTES);
@@ -146,10 +146,30 @@ test('preparePhoneScreenshot and prepareFeatureGraphic adapt real assets without
     for (const shot of images.phoneScreenshots) {
       const origInfo = playStore.inspectImage(im, shot);
       assert.equal(origInfo.width, 1080);
-      assert.equal(origInfo.height, 2400);
+      assert.equal(origInfo.height, 1920);
       const newHash = crypto.createHash('sha256').update(fs.readFileSync(shot)).digest('hex');
       assert.equal(newHash, origHashes.get(shot));
     }
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('preparePhoneScreenshot pillarboxes tall (> 2:1) screenshots to 1080x2160 without alpha', () => {
+  const { execFileSync } = require('child_process');
+  const im = playStore.detectImageMagick();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'openlauncher-talltest-'));
+  try {
+    const src = path.join(tmp, 'tall_input.png');
+    const outDir = path.join(tmp, 'out');
+    execFileSync(im.convertCmd, ['-size', '1080x2400', 'xc:#000000', src]);
+
+    const prepared = playStore.preparePhoneScreenshot(im, src, outDir);
+    const outInfo = playStore.inspectImage(im, prepared.path);
+    assert.equal(outInfo.width, 1080);
+    assert.equal(outInfo.height, 2160);
+    assert.equal(outInfo.hasAlpha, false);
+    assert.ok(prepared.size <= playStore.MAX_IMAGE_BYTES);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
