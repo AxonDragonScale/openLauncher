@@ -557,4 +557,16 @@
     <string name="settings_assistant_search_engine_desc">Käytetään haettaessa avustajalla hausta.</string>
     <string name="assistant_provider_web">Verkko</string>
     <string name="assistant_provider_other_app">Mukautettu sovellus</string>
+    <string name="search_timer_start">Ajastin %1$s</string>
+    <string name="search_alarm_set">Herätys %1$s</string>
+    <string name="search_clock_tap_to_start">Napauta käynnistääksesi ajastimen</string>
+    <string name="search_clock_tap_to_set">Napauta asettaaksesi herätyksen</string>
+    <string name="toast_timer_started">Ajastin käynnistetty: %1$s</string>
+    <string name="toast_alarm_set">Herätys asetettu aikaan %1$s</string>
+    <string name="toast_clock_app_not_found">Kellosovellusta ei löytynyt</string>
+    <string name="search_timer_keywords">ajastin,timer</string>
+    <string name="search_alarm_keywords">herätys,alarm</string>
+    <string name="search_clock_unit_hours">h,hr,hrs,t,tunti,tuntia</string>
+    <string name="search_clock_unit_minutes">m,min,mins,minuutti,minuuttia</string>
+    <string name="search_clock_unit_seconds">s,sec,secs,sekunti,sekuntia</string>
 </resources>

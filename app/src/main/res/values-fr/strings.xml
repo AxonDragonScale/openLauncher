@@ -557,4 +557,16 @@
     <string name="settings_assistant_search_engine_desc">Utilisé lors de la recherche avec un assistant depuis la recherche.</string>
     <string name="assistant_provider_web">Web</string>
     <string name="assistant_provider_other_app">Application personnalisée</string>
+    <string name="search_timer_start">Minuteur %1$s</string>
+    <string name="search_alarm_set">Alarme %1$s</string>
+    <string name="search_clock_tap_to_start">Appuyer pour démarrer le minuteur</string>
+    <string name="search_clock_tap_to_set">Appuyer pour régler l\'alarme</string>
+    <string name="toast_timer_started">Minuteur démarré : %1$s</string>
+    <string name="toast_alarm_set">Alarme réglée à %1$s</string>
+    <string name="toast_clock_app_not_found">Aucune application d\'horloge trouvée</string>
+    <string name="search_timer_keywords">minuteur,timer</string>
+    <string name="search_alarm_keywords">alarme,alarm</string>
+    <string name="search_clock_unit_hours">h,hr,hrs,heure,heures</string>
+    <string name="search_clock_unit_minutes">m,min,mins,minute,minutes</string>
+    <string name="search_clock_unit_seconds">s,sec,secs,seconde,secondes</string>
 </resources>

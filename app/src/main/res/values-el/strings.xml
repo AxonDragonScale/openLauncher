@@ -560,4 +560,16 @@
     <string name="settings_assistant_search_engine_desc">Χρησιμοποιείται όταν αναζητάτε στον βοηθό από την Αναζήτηση.</string>
     <string name="assistant_provider_web">Ιστός</string>
     <string name="assistant_provider_other_app">Προσαρμοσμένη εφαρμογή</string>
+    <string name="search_timer_start">Χρονόμετρο %1$s</string>
+    <string name="search_alarm_set">Ξυπνητήρι %1$s</string>
+    <string name="search_clock_tap_to_start">Πατήστε για έναρξη χρονομέτρου</string>
+    <string name="search_clock_tap_to_set">Πατήστε για ορισμό ξυπνητηριού</string>
+    <string name="toast_timer_started">Το χρονόμετρο ξεκίνησε για %1$s</string>
+    <string name="toast_alarm_set">Το ξυπνητήρι ορίστηκε στις %1$s</string>
+    <string name="toast_clock_app_not_found">Δεν βρέθηκε εφαρμογή ρολογιού</string>
+    <string name="search_timer_keywords">χρονόμετρο,timer</string>
+    <string name="search_alarm_keywords">ξυπνητήρι,alarm</string>
+    <string name="search_clock_unit_hours">h,hr,hrs,ώρα,ώρες</string>
+    <string name="search_clock_unit_minutes">m,min,mins,λεπτό,λεπτά</string>
+    <string name="search_clock_unit_seconds">s,sec,secs,δευτερόλεπτο,δευτερόλεπτα</string>
 </resources>
