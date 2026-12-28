@@ -1146,6 +1146,18 @@ class HomeViewModel internal constructor(
         }
     }
 
+    fun setWebSearchEngine(engineId: String) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setWebSearchEngine(engineId)
+        }
+    }
+
+    fun setAssistantSearchEngine(engineId: String) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setAssistantSearchEngine(engineId)
+        }
+    }
+
     private fun isPrivateSpaceQuickButtonAction(action: QuickButtonAction): Boolean =
         action is QuickButtonAction.LaunchApp &&
             appRepository.appList.value.any { it.isPrivateSpace && it.appKey == action.appKey }

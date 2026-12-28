@@ -45,7 +45,9 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
+import io.github.bonfiglioalessio.openlauncher.ui.settings.AssistantSearchEnginePickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.EditQuickButtonSheet
+import io.github.bonfiglioalessio.openlauncher.ui.settings.SearchEnginePickerSheet
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -606,6 +608,8 @@ internal fun HomeSearchLayer(
     val filteredShortcuts by viewModel.filteredShortcuts.collectAsStateWithLifecycle()
     val filteredContacts by viewModel.filteredContacts.collectAsStateWithLifecycle()
     val privateSpaceState by viewModel.privateSpaceState.collectAsStateWithLifecycle()
+    var showWebSearchEnginePicker by remember { mutableStateOf(false) }
+    var showAssistantSearchEnginePicker by remember { mutableStateOf(false) }
 
     SearchOverlay(
         query = searchQuery,
@@ -638,12 +642,14 @@ internal fun HomeSearchLayer(
             context.openSearch(q, webSearchEngine)
             viewModel.closeSearch()
         },
+        onWebSearchLongClick = { showWebSearchEnginePicker = true },
         assistantSearchEnabled = assistantSearchEnabled,
         assistantSearchEngineLabel = assistantSearchEngine.label,
         onAssistantSearch = { q ->
             context.openAssistantSearch(q, assistantSearchEngine)
             viewModel.closeSearch()
         },
+        onAssistantSearchLongClick = { showAssistantSearchEnginePicker = true },
         privateSpaceState = privateSpaceState,
         onPrivateSpaceClick = {
             if (privateSpaceState.requiresDefaultHome) {
@@ -658,6 +664,28 @@ internal fun HomeSearchLayer(
             viewModel.closeSearch()
         },
     )
+
+    if (showWebSearchEnginePicker) {
+        SearchEnginePickerSheet(
+            selectedEngine = webSearchEngine,
+            onSelect = { engine ->
+                viewModel.setWebSearchEngine(engine.id)
+                showWebSearchEnginePicker = false
+            },
+            onDismiss = { showWebSearchEnginePicker = false },
+        )
+    }
+
+    if (showAssistantSearchEnginePicker) {
+        AssistantSearchEnginePickerSheet(
+            selectedEngine = assistantSearchEngine,
+            onSelect = { engine ->
+                viewModel.setAssistantSearchEngine(engine.id)
+                showAssistantSearchEnginePicker = false
+            },
+            onDismiss = { showAssistantSearchEnginePicker = false },
+        )
+    }
 }
 
 @Composable

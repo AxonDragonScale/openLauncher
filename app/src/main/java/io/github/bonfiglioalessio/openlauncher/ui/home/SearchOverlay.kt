@@ -10,9 +10,11 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -67,8 +69,10 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -107,7 +111,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import java.util.Calendar
 
-@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SearchOverlay(
     query: String,
@@ -121,9 +125,11 @@ fun SearchOverlay(
     webSearchEnabled: Boolean = true,
     webSearchEngineLabel: String = WebSearchEngine.DUCKDUCKGO.label,
     onWebSearch: (String) -> Unit = {},
+    onWebSearchLongClick: (() -> Unit)? = null,
     assistantSearchEnabled: Boolean = false,
     assistantSearchEngineLabel: String = AssistantSearchEngine.GEMINI.label,
     onAssistantSearch: (String) -> Unit = {},
+    onAssistantSearchLongClick: (() -> Unit)? = null,
     privateSpaceState: PrivateSpaceState = PrivateSpaceState.Absent,
     onPrivateSpaceClick: () -> Unit = {},
     onQuickAddTodo: (text: String, scheduledAt: Long?, allDay: Boolean) -> Unit = { _, _, _ -> },
@@ -135,6 +141,7 @@ fun SearchOverlay(
     onContactClick: (SearchContact) -> Unit = {},
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val use24h = LocalUse24hClock.current ?: remember(context) { DateFormat.is24HourFormat(context) }
     val locale = rememberAppLocale()
     val scheduleLabels = rememberScheduleLabels()
@@ -722,10 +729,19 @@ fun SearchOverlay(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable {
-                                            keyboardController?.hide()
-                                            onWebSearch(trimmedQuery)
-                                        }
+                                        .combinedClickable(
+                                            onClick = {
+                                                keyboardController?.hide()
+                                                onWebSearch(trimmedQuery)
+                                            },
+                                            onLongClick = onWebSearchLongClick?.let { openPicker ->
+                                                {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    keyboardController?.hide()
+                                                    openPicker()
+                                                }
+                                            },
+                                        )
                                         .padding(horizontal = 6.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
@@ -781,10 +797,19 @@ fun SearchOverlay(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clickable {
-                                            keyboardController?.hide()
-                                            onAssistantSearch(trimmedQuery)
-                                        }
+                                        .combinedClickable(
+                                            onClick = {
+                                                keyboardController?.hide()
+                                                onAssistantSearch(trimmedQuery)
+                                            },
+                                            onLongClick = onAssistantSearchLongClick?.let { openPicker ->
+                                                {
+                                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                    keyboardController?.hide()
+                                                    openPicker()
+                                                }
+                                            },
+                                        )
                                         .padding(horizontal = 6.dp, vertical = 12.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
