@@ -1158,6 +1158,15 @@ class HomeViewModel internal constructor(
         }
     }
 
+    fun setAssistantAppKey(appKey: String?) {
+        if (appKey != null && appRepository.appList.value.any { it.isPrivateSpace && it.appKey == appKey }) {
+            return
+        }
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setAssistantAppKey(appKey)
+        }
+    }
+
     private fun isPrivateSpaceQuickButtonAction(action: QuickButtonAction): Boolean =
         action is QuickButtonAction.LaunchApp &&
             appRepository.appList.value.any { it.isPrivateSpace && it.appKey == action.appKey }

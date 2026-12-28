@@ -1,8 +1,9 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -26,6 +27,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,6 +43,7 @@ fun GeminiBar(
     onLiveClick: () -> Unit,
     modifier: Modifier = Modifier,
     assistantApp: AppInfo? = null,
+    onLongClick: (() -> Unit)? = null,
 ) {
     val label = assistantApp?.let {
         stringResource(R.string.assistant_ask_app, it.appLabel)
@@ -68,18 +72,21 @@ fun GeminiBar(
         },
         label = label,
         onMainClick = onAskClick,
+        onMainLongClick = onLongClick,
         modifier = modifier,
     ) {
         PillActionButton(
             iconRes = R.drawable.ic_mic_outline,
             contentDescription = voiceCd,
             onClick = onVoiceClick,
+            onLongClick = onLongClick,
         )
         Spacer(modifier = Modifier.width(2.dp))
         PillActionButton(
             iconRes = R.drawable.ic_voice_wave,
             contentDescription = openCd,
             onClick = onLiveClick,
+            onLongClick = onLongClick,
         )
     }
 }
@@ -91,6 +98,8 @@ fun HomeSearchBar(
     modifier: Modifier = Modifier,
     webSearchEnabled: Boolean = true,
     assistantAppLabel: String? = null,
+    onSearchLongClick: (() -> Unit)? = null,
+    onVoiceLongClick: (() -> Unit)? = null,
 ) {
     val voiceCd = assistantAppLabel?.let {
         stringResource(R.string.assistant_voice_app_cd, it)
@@ -107,24 +116,29 @@ fun HomeSearchBar(
         },
         label = stringResource(if (webSearchEnabled) R.string.search_bar_hint else R.string.search_placeholder),
         onMainClick = onSearchClick,
+        onMainLongClick = onSearchLongClick,
         modifier = modifier,
     ) {
         PillActionButton(
             iconRes = R.drawable.ic_mic_outline,
             contentDescription = voiceCd,
             onClick = onVoiceClick,
+            onLongClick = onVoiceLongClick,
         )
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun HomeBottomPill(
     leadingIcon: @Composable () -> Unit,
     label: String,
     onMainClick: () -> Unit,
+    onMainLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     trailingActions: @Composable () -> Unit,
 ) {
+    val haptic = LocalHapticFeedback.current
     val pillShape = RoundedCornerShape(30.dp)
     Row(
         modifier = modifier
@@ -140,10 +154,16 @@ private fun HomeBottomPill(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxHeight()
-                .clickable(
+                .combinedClickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = ripple(bounded = true, color = Color.White.copy(alpha = 0.16f)),
                     onClick = onMainClick,
+                    onLongClick = onMainLongClick?.let { cb ->
+                        {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            cb()
+                        }
+                    },
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -162,20 +182,29 @@ private fun HomeBottomPill(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PillActionButton(
     iconRes: Int,
     contentDescription: String,
     onClick: () -> Unit,
+    onLongClick: (() -> Unit)? = null,
 ) {
+    val haptic = LocalHapticFeedback.current
     Box(
         modifier = Modifier
             .size(40.dp)
             .clip(CircleShape)
-            .clickable(
+            .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(bounded = true, color = Color.White.copy(alpha = 0.22f)),
                 onClick = onClick,
+                onLongClick = onLongClick?.let { cb ->
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        cb()
+                    }
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {

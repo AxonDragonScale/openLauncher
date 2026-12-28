@@ -1633,6 +1633,12 @@ fun HomeScreen(
                             onVoiceClick = { openAssistantVoice() },
                             webSearchEnabled = homePrefs.searchWeb,
                             assistantAppLabel = assistantApp?.appLabel,
+                            onSearchLongClick = if (homePrefs.searchWeb) {
+                                { modals.showEditWebSearchEngine = true }
+                            } else {
+                                null
+                            },
+                            onVoiceLongClick = { modals.showEditAssistantApp = true },
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
                         BottomBarMode.GEMINI -> GeminiBar(
@@ -1640,6 +1646,7 @@ fun HomeScreen(
                             onVoiceClick = { openAssistantVoice() },
                             onLiveClick = { openAssistantApp() },
                             assistantApp = assistantApp,
+                            onLongClick = { modals.showEditAssistantApp = true },
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
                         BottomBarMode.NONE -> Unit

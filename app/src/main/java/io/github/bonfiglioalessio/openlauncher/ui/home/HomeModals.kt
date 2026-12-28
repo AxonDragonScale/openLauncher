@@ -46,6 +46,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.settings.AssistantSearchEnginePickerSheet
+import io.github.bonfiglioalessio.openlauncher.ui.settings.DefaultAppPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.EditQuickButtonSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SearchEnginePickerSheet
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
@@ -76,6 +77,8 @@ internal class HomeModalState {
     var todoEditorInitialKind by mutableStateOf(EditorEntryKind.TODO)
     var showEditQuickChips by mutableStateOf(false)
     var showEditQuickButton by mutableStateOf(false)
+    var showEditAssistantApp by mutableStateOf(false)
+    var showEditWebSearchEngine by mutableStateOf(false)
     var showEditWidgets by mutableStateOf(false)
     var sortFavoritesMode by mutableStateOf(false)
     var showAccessibilityDisclosure by mutableStateOf(false)
@@ -111,6 +114,8 @@ internal class HomeModalState {
         todoInitialDayMillis = null
         showEditQuickChips = false
         showEditQuickButton = false
+        showEditAssistantApp = false
+        showEditWebSearchEngine = false
         showEditWidgets = false
         sortFavoritesMode = false
         showAccessibilityDisclosure = false
@@ -545,6 +550,35 @@ internal fun BoxScope.HomeModalsHost(
                 )
             }
         }
+    }
+
+    // 8c. Quick-pick default Assistant app from Home bottom bar long-press
+    if (modals.showEditAssistantApp) {
+        NiagaraBottomSheet(onDismiss = { modals.showEditAssistantApp = false }) {
+            CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                DefaultAppPickerSheet(
+                    title = stringResource(R.string.settings_assistant_app),
+                    selectedAppKey = homePrefs.assistantAppKey,
+                    apps = allApps.filterNot { it.isPrivateSpace },
+                    onSelect = { key ->
+                        viewModel.setAssistantAppKey(key)
+                        modals.showEditAssistantApp = false
+                    },
+                )
+            }
+        }
+    }
+
+    // 8d. Quick-pick Web search engine from Home search bar long-press
+    if (modals.showEditWebSearchEngine) {
+        SearchEnginePickerSheet(
+            selectedEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine),
+            onSelect = { engine ->
+                viewModel.setWebSearchEngine(engine.id)
+                modals.showEditWebSearchEngine = false
+            },
+            onDismiss = { modals.showEditWebSearchEngine = false },
+        )
     }
 
     // 9. Customize Home Widget Carousel Bottom Sheet
