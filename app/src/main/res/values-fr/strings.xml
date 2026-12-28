@@ -544,4 +544,7 @@
     <string name="settings_search_web_desc">Afficher une option de recherche Web dans la recherche</string>
     <string name="search_no_results">Aucun résultat</string>
     <string name="private_requires_default_home">Définir comme lanceur par défaut pour accéder</string>
+    <string name="settings_system_default">Par défaut du système</string>
+    <string name="settings_assistant_app">Application d\'assistant</string>
+    <string name="settings_calendar_app">Application de calendrier</string>
 </resources>

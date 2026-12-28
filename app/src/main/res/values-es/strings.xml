@@ -551,4 +551,7 @@
     <string name="private_requires_default_home">Establece como lanzador predeterminado para acceder</string>
     <string name="sort_mode">Editar favoritos</string>
     <string name="save_order">Guardar orden</string>
+    <string name="settings_system_default">Predeterminada del sistema</string>
+    <string name="settings_assistant_app">App de asistente</string>
+    <string name="settings_calendar_app">App de calendario</string>
 </resources>

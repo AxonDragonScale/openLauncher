@@ -547,4 +547,7 @@
     <string name="quick_button_action_edit">Επεξεργασία γρήγορου κουμπιού</string>
     <string name="sort_mode">Επεξεργασία αγαπημένων</string>
     <string name="save_order">Αποθήκευση σειράς</string>
+    <string name="settings_system_default">Προεπιλογή συστήματος</string>
+    <string name="settings_assistant_app">Εφαρμογή βοηθού</string>
+    <string name="settings_calendar_app">Εφαρμογή ημερολογίου</string>
 </resources>

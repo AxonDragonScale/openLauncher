@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Private Space Placeholder Before Default Home** (#70): On Android 15+, when OpenLauncher is not yet set as the default launcher, the app drawer and Search now show a Private Space placeholder that opens Default Home settings directly.
 - **Notification Badges on App Quick Chips** (#67): Single-app Quick Chips now show inline unread counts and highlighted styling when Notification badges are enabled, matching the Hub chip.
 - **Quick Button Long-Press & Expand Notifications** (#65): Added a configurable **Long press** action on the Quick button (defaulting to **Edit quick button** so existing behavior stays unchanged, included in backups) and a new **Expand notifications** action available for tap, swipe up, and long press.
+- **Configurable Assistant & Calendar Apps** (#68): Added **Assistant app** (under Settings -> Navigation & Search) and **Calendar app** (under Settings -> Home & Notifications -> Widgets & Quick Bar) pickers so Ask Gemini, voice/assistant actions, and Up Next / Timeline calendar taps can target a preferred app directly instead of triggering the system chooser (included in backups).
 
 ---
 

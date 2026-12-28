@@ -74,6 +74,8 @@ internal val RESTORED_PREF_KEYS: List<Preferences.Key<*>> = BackupSetting.all.ma
     PrefsRepository.QUICK_BUTTON_TAP_ACTION,
     PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION,
     PrefsRepository.QUICK_BUTTON_LONG_PRESS_ACTION,
+    PrefsRepository.ASSISTANT_APP_KEY,
+    PrefsRepository.CALENDAR_APP_KEY,
     PrefsRepository.MUTED_HUB_PACKAGES,
 )
 
@@ -140,6 +142,8 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
             DEFAULT_QUICK_BUTTON_LONG_PRESS,
             profiles,
         ),
+        assistantApp = prefs[PrefsRepository.ASSISTANT_APP_KEY]?.let(profiles::toPortable),
+        calendarApp = prefs[PrefsRepository.CALENDAR_APP_KEY]?.let(profiles::toPortable),
         mutedHubPackages = prefs[PrefsRepository.MUTED_HUB_PACKAGES].orEmpty().toList(),
     )
 }
@@ -333,6 +337,12 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
     }
     restoreQuickButton(s.quickButtonLongPress, DEFAULT_QUICK_BUTTON_LONG_PRESS)?.let {
         values[PrefsRepository.QUICK_BUTTON_LONG_PRESS_ACTION] = it
+    }
+    s.assistantApp?.let(::resolve)?.let {
+        values[PrefsRepository.ASSISTANT_APP_KEY] = it.appKey
+    }
+    s.calendarApp?.let(::resolve)?.let {
+        values[PrefsRepository.CALENDAR_APP_KEY] = it.appKey
     }
 
     if (s.mutedHubPackages.isNotEmpty()) {

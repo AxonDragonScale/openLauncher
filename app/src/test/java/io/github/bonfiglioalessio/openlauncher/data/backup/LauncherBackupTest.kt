@@ -475,6 +475,51 @@ class LauncherBackupTest {
     }
 
     @Test
+    fun `assistant and calendar default apps round-trip with profile remapping and skip missing apps`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.ASSISTANT_APP_KEY to "com.example.assistant|0",
+            PrefsRepository.CALENDAR_APP_KEY to "org.fossify.calendar|10",
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(PortableAppKey("com.example.assistant", BackupProfile.PERSONAL), decoded.settings.assistantApp)
+        assertEquals(PortableAppKey("org.fossify.calendar", BackupProfile.WORK), decoded.settings.calendarApp)
+
+        val remapped = planRestore(
+            decoded,
+            target(
+                listOf(
+                    app("com.example.assistant", serial = 0L),
+                    app("org.fossify.calendar", serial = 13L),
+                ),
+            ),
+        )
+        assertEquals("com.example.assistant|0", remapped.prefValues[PrefsRepository.ASSISTANT_APP_KEY])
+        assertEquals("org.fossify.calendar|13", remapped.prefValues[PrefsRepository.CALENDAR_APP_KEY])
+        assertEquals(0, remapped.skippedApps)
+
+        val missing = planRestore(decoded, target(emptyList()))
+        assertNull(missing.prefValues[PrefsRepository.ASSISTANT_APP_KEY])
+        assertNull(missing.prefValues[PrefsRepository.CALENDAR_APP_KEY])
+        assertEquals(2, missing.skippedApps)
+
+        val privatePrefs = mutablePreferencesOf(
+            PrefsRepository.ASSISTANT_APP_KEY to "com.secret.assistant|99",
+            PrefsRepository.CALENDAR_APP_KEY to "com.secret.calendar|99",
+        )
+        val exportedPrivate = exportSettings(privatePrefs, oldPhone)
+        assertNull(exportedPrivate.assistantApp)
+        assertNull(exportedPrivate.calendarApp)
+    }
+
+    @Test
     fun `folderOpenStyle backs up and restores, while folder widgets are never exported`() {
         val prefs = mutablePreferencesOf(
             PrefsRepository.FOLDER_OPEN_STYLE to "popup",

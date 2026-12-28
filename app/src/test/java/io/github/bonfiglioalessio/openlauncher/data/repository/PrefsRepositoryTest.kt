@@ -459,6 +459,27 @@ class PrefsRepositoryTest {
         }
 
     @Test
+    fun `assistantAppKey and calendarAppKey persist and clear back to null`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            assertNull(repo.homePrefs.first().assistantAppKey)
+            assertNull(repo.homePrefs.first().calendarAppKey)
+
+            repo.setAssistantAppKey("com.example.assistant|0")
+            repo.setCalendarAppKey("org.fossify.calendar|10")
+            val updated = repo.homePrefs.first()
+            assertEquals("com.example.assistant|0", updated.assistantAppKey)
+            assertEquals("org.fossify.calendar|10", updated.calendarAppKey)
+
+            repo.setAssistantAppKey(null)
+            repo.setCalendarAppKey("   ")
+            val cleared = repo.homePrefs.first()
+            assertNull(cleared.assistantAppKey)
+            assertNull(cleared.calendarAppKey)
+        }
+
+    @Test
     fun `clockFontWeight persists updates and migrates legacy josefin_light preference`() =
         runTest(UnconfinedTestDispatcher()) {
             val file = tempFolder.newFile("legacy_clock_weight_${System.nanoTime()}.preferences_pb")

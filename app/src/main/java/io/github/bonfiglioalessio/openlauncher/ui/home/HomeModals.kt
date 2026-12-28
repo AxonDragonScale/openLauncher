@@ -46,6 +46,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.settings.EditQuickButtonSheet
+import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.insertCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
@@ -472,11 +473,16 @@ internal fun BoxScope.HomeModalsHost(
                 onUpdateExisting = { updated -> viewModel.updateTodoTask(updated) },
                 onDeleteExisting = { id -> viewModel.deleteTodoTask(id) },
                 onOpenGoogleCalendarInsert = { startMillis, endMillis, allDay, title ->
+                    val preferredCalendarPkg = homePrefs.calendarAppKey
+                        ?.let(viewModel::resolveAppByKey)
+                        ?.takeIf { it.userSerialNumber == 0L }
+                        ?.packageName
                     context.insertCalendarEvent(
                         startMillis = startMillis,
                         endMillis = endMillis,
                         allDay = allDay,
                         title = title,
+                        preferredPackage = preferredCalendarPkg,
                     )
                 },
                 onDismiss = { modals.showTodoEditor = false },
@@ -676,11 +682,22 @@ internal fun HomeTimelineLayer(
         onToggleTask = { task -> viewModel.toggleTodoTask(task) },
         onEditTask = onEditTask,
         onOpenCalendarEvent = { event ->
-            context.openCalendarEvent(
-                eventId = event.eventId,
-                startMillis = event.startMillis,
-                endMillis = event.endMillis,
-            )
+            val target = homePrefs.calendarAppKey?.let(viewModel::resolveAppByKey)
+            if (target != null && target.userSerialNumber != 0L) {
+                AppLauncher.launch(
+                    context = context,
+                    packageName = target.packageName,
+                    activityClassName = target.activityClassName,
+                    userHandle = target.userHandle,
+                )
+            } else {
+                context.openCalendarEvent(
+                    eventId = event.eventId,
+                    startMillis = event.startMillis,
+                    endMillis = event.endMillis,
+                    preferredPackage = target?.packageName,
+                )
+            }
         },
         onClose = { viewModel.returnHome() },
         shownCalendarCount = shownCalendarCount,

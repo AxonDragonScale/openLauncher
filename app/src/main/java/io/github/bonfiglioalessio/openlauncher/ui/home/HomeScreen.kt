@@ -183,6 +183,7 @@ import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiApp
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiText
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
+import io.github.bonfiglioalessio.openlauncher.util.openVoiceAssistantPackage
 import io.github.bonfiglioalessio.openlauncher.util.openQuickWebSearch
 import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.showToast
@@ -759,6 +760,46 @@ fun HomeScreen(
         }
     }
 
+    val openAssistantText: () -> Unit = {
+        val target = homePrefs.assistantAppKey?.let(viewModel::resolveAppByKey)
+        if (target != null) {
+            launchApp(target, false)
+        } else {
+            context.openGeminiText()
+        }
+    }
+    val openAssistantApp: () -> Unit = {
+        val target = homePrefs.assistantAppKey?.let(viewModel::resolveAppByKey)
+        if (target != null) {
+            launchApp(target, false)
+        } else {
+            context.openGeminiApp()
+        }
+    }
+    val openAssistantVoice: () -> Unit = {
+        val target = homePrefs.assistantAppKey?.let(viewModel::resolveAppByKey)
+        if (target != null) {
+            if (target.userSerialNumber != 0L || !context.openVoiceAssistantPackage(target.packageName)) {
+                launchApp(target, false)
+            }
+        } else {
+            context.openGeminiVoice()
+        }
+    }
+    val openCalendarEventWithPref: (Long, Long, Long) -> Unit = { eventId, startMillis, endMillis ->
+        val target = homePrefs.calendarAppKey?.let(viewModel::resolveAppByKey)
+        if (target != null && target.userSerialNumber != 0L) {
+            launchApp(target, false)
+        } else {
+            context.openCalendarEvent(
+                eventId = eventId,
+                startMillis = startMillis,
+                endMillis = endMillis,
+                preferredPackage = target?.packageName,
+            )
+        }
+    }
+
     val openNotificationApp: (HubNotificationItem) -> Unit = { item ->
         if (NotificationPreviewStore.openNotification(context, item.key)) {
             viewModel.returnHome()
@@ -1170,10 +1211,10 @@ fun HomeScreen(
                                         inCarousel = true,
                                         onOpenTimeline = { viewModel.openTimeline() },
                                         onOpenCalendarEvent = { item ->
-                                            context.openCalendarEvent(
-                                                eventId = item.event.eventId,
-                                                startMillis = item.event.startMillis,
-                                                endMillis = item.event.endMillis,
+                                            openCalendarEventWithPref(
+                                                item.event.eventId,
+                                                item.event.startMillis,
+                                                item.event.endMillis,
                                             )
                                         },
                                         onCompleteUpcomingTask = { task -> viewModel.toggleTodoTask(task) },
@@ -1207,10 +1248,10 @@ fun HomeScreen(
                                 nowMillis = nowMillis,
                                 onOpenTimeline = { viewModel.openTimeline() },
                                 onOpenCalendarEvent = { item ->
-                                    context.openCalendarEvent(
-                                        eventId = item.event.eventId,
-                                        startMillis = item.event.startMillis,
-                                        endMillis = item.event.endMillis,
+                                    openCalendarEventWithPref(
+                                        item.event.eventId,
+                                        item.event.startMillis,
+                                        item.event.endMillis,
                                     )
                                 },
                                 onCompleteUpcomingTask = { task -> viewModel.toggleTodoTask(task) },
@@ -1468,7 +1509,7 @@ fun HomeScreen(
                                 QuickButtonAction.None -> Unit
                                 QuickButtonAction.Search -> viewModel.openSearch()
                                 QuickButtonAction.WebSearch -> context.openQuickWebSearch(webSearchEngine)
-                                QuickButtonAction.Assistant -> context.openGeminiText()
+                                QuickButtonAction.Assistant -> openAssistantText()
                                 QuickButtonAction.LockScreen -> {
                                     if (!ScreenLockAccessibilityService.lockScreen()) {
                                         modals.showAccessibilityDisclosure = true
@@ -1579,14 +1620,14 @@ fun HomeScreen(
                     when (bottomBarMode) {
                         BottomBarMode.SEARCH -> HomeSearchBar(
                             onSearchClick = { viewModel.openSearch() },
-                            onVoiceClick = { context.openGeminiVoice() },
+                            onVoiceClick = { openAssistantVoice() },
                             webSearchEnabled = homePrefs.searchWeb,
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
                         BottomBarMode.GEMINI -> GeminiBar(
-                            onAskClick = { context.openGeminiText() },
-                            onVoiceClick = { context.openGeminiVoice() },
-                            onLiveClick = { context.openGeminiApp() },
+                            onAskClick = { openAssistantText() },
+                            onVoiceClick = { openAssistantVoice() },
+                            onLiveClick = { openAssistantApp() },
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
                         BottomBarMode.NONE -> Unit

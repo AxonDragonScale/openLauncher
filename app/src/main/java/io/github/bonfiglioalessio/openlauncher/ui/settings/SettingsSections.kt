@@ -550,6 +550,8 @@ internal fun HomeSettingsContent(
     onShowMediaWidgetChange: (Boolean) -> Unit,
     onRequestCalendarAccess: () -> Unit,
     onOpenCalendarPicker: () -> Unit,
+    calendarAppSubtitle: String,
+    onOpenCalendarAppPicker: () -> Unit,
     onOpenNotifAccess: () -> Unit,
     onShowNotificationPreviewsChange: (Boolean) -> Unit,
     onOpenInlineNotificationsDialog: () -> Unit,
@@ -625,6 +627,11 @@ internal fun HomeSettingsContent(
             onClick = onOpenCalendarPicker,
         )
     }
+    SettingsAction(
+        title = stringResource(R.string.settings_calendar_app),
+        subtitle = calendarAppSubtitle,
+        onClick = onOpenCalendarAppPicker,
+    )
     val carouselHeightPreset = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight)
     val carouselHeightLabel = stringResource(widgetHeightLabelRes(carouselHeightPreset))
     SettingsAction(
@@ -704,6 +711,8 @@ internal fun NavigationAndSearchSettingsContent(
     accessibilityMissing: Boolean,
     hiddenAppsCount: Int,
     onOpenBottomBarDialog: () -> Unit,
+    assistantAppSubtitle: String,
+    onOpenAssistantAppPicker: () -> Unit,
     onSearchWebChange: (Boolean) -> Unit,
     onOpenSearchEngineDialog: () -> Unit,
     onSearchContactsChange: (Boolean) -> Unit,
@@ -737,6 +746,20 @@ internal fun NavigationAndSearchSettingsContent(
         },
         onClick = onOpenBottomBarDialog,
     )
+    val showAssistantAppSetting = selectedBottomBarMode != BottomBarMode.NONE || (
+        homePrefs.showQuickButton && (
+            homePrefs.resolvedQuickButtonTap == QuickButtonAction.Assistant ||
+                homePrefs.resolvedQuickButtonSwipeUp == QuickButtonAction.Assistant ||
+                homePrefs.resolvedQuickButtonLongPress == QuickButtonAction.Assistant
+            )
+        )
+    if (showAssistantAppSetting) {
+        SettingsAction(
+            title = stringResource(R.string.settings_assistant_app),
+            subtitle = assistantAppSubtitle,
+            onClick = onOpenAssistantAppPicker,
+        )
+    }
     SettingsToggle(
         title = stringResource(R.string.settings_search_web),
         subtitle = stringResource(R.string.settings_search_web_desc),

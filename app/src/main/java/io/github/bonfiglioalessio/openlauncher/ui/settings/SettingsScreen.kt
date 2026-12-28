@@ -156,6 +156,8 @@ fun SettingsScreen(
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
     var showHiddenApps by remember { mutableStateOf(false) }
     var showCalendarPicker by remember { mutableStateOf(false) }
+    var showAssistantAppPicker by remember { mutableStateOf(false) }
+    var showCalendarAppPicker by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockFontDialog by remember { mutableStateOf(false) }
     var showAppFontDialog by remember { mutableStateOf(false) }
@@ -661,6 +663,10 @@ fun SettingsScreen(
                                 calendarPermLauncher.launch(Manifest.permission.READ_CALENDAR)
                             },
                             onOpenCalendarPicker = { showCalendarPicker = true },
+                            calendarAppSubtitle = homePrefs.calendarAppKey
+                                ?.let { key -> appList.firstOrNull { it.appKey == key }?.appLabel ?: key.substringBefore('|') }
+                                ?: stringResource(R.string.settings_system_default),
+                            onOpenCalendarAppPicker = { showCalendarAppPicker = true },
                             onOpenNotifAccess = { MediaNotificationListener.openSettings(context) },
                             onShowNotificationPreviewsChange = { enabled ->
                                 scope.launch { prefsRepository.setShowNotificationPreviews(enabled) }
@@ -704,6 +710,10 @@ fun SettingsScreen(
                                 accessibilityMissing = accessibilityMissing,
                                 hiddenAppsCount = hiddenApps.size,
                                 onOpenBottomBarDialog = { showBottomBarDialog = true },
+                                assistantAppSubtitle = homePrefs.assistantAppKey
+                                    ?.let { key -> appList.firstOrNull { it.appKey == key }?.appLabel ?: key.substringBefore('|') }
+                                    ?: stringResource(R.string.settings_system_default),
+                                onOpenAssistantAppPicker = { showAssistantAppPicker = true },
                                 onSearchWebChange = { enabled ->
                                     scope.launch { prefsRepository.setSearchWeb(enabled) }
                                 },
@@ -1120,6 +1130,46 @@ fun SettingsScreen(
                             }
                         }
                         editingSwipeDirection = null
+                    },
+                )
+            }
+        }
+    }
+
+    if (showAssistantAppPicker) {
+        NiagaraBottomSheet(onDismiss = { showAssistantAppPicker = false }) {
+            CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
+                DefaultAppPickerSheet(
+                    title = stringResource(R.string.settings_assistant_app),
+                    selectedAppKey = homePrefs.assistantAppKey,
+                    apps = appList.filterNot { it.isPrivateSpace },
+                    onSelect = { selectedKey ->
+                        val isPrivate = selectedKey != null &&
+                            appList.any { it.isPrivateSpace && it.appKey == selectedKey }
+                        if (!isPrivate) {
+                            scope.launch { prefsRepository.setAssistantAppKey(selectedKey) }
+                        }
+                        showAssistantAppPicker = false
+                    },
+                )
+            }
+        }
+    }
+
+    if (showCalendarAppPicker) {
+        NiagaraBottomSheet(onDismiss = { showCalendarAppPicker = false }) {
+            CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
+                DefaultAppPickerSheet(
+                    title = stringResource(R.string.settings_calendar_app),
+                    selectedAppKey = homePrefs.calendarAppKey,
+                    apps = appList.filterNot { it.isPrivateSpace },
+                    onSelect = { selectedKey ->
+                        val isPrivate = selectedKey != null &&
+                            appList.any { it.isPrivateSpace && it.appKey == selectedKey }
+                        if (!isPrivate) {
+                            scope.launch { prefsRepository.setCalendarAppKey(selectedKey) }
+                        }
+                        showCalendarAppPicker = false
                     },
                 )
             }

@@ -544,4 +544,7 @@
     <string name="private_requires_default_home">Set as default launcher to access</string>
     <string name="sort_mode">Edit favorites</string>
     <string name="save_order">Save order</string>
+    <string name="settings_system_default">System default</string>
+    <string name="settings_assistant_app">Assistant app</string>
+    <string name="settings_calendar_app">Calendar app</string>
 </resources>

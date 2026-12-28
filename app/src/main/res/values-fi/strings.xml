@@ -544,4 +544,7 @@
     <string name="quick_button_action_edit">Muokkaa pikapainiketta</string>
     <string name="sort_mode">Muokkaa suosikkeja</string>
     <string name="save_order">Tallenna järjestys</string>
+    <string name="settings_system_default">Järjestelmän oletus</string>
+    <string name="settings_assistant_app">Avustajasovellus</string>
+    <string name="settings_calendar_app">Kalenterisovellus</string>
 </resources>

@@ -106,6 +106,8 @@ data class HomePrefs(
     val showAlphabetOnHome: Boolean = false,
     val alphabetRailPositionPercent: Int = 50,
     val bottomBarMode: String = BottomBarMode.NONE.id,
+    val assistantAppKey: String? = null,
+    val calendarAppKey: String? = null,
     val searchWeb: Boolean = true,
     val webSearchEngine: String = WebSearchEngine.DUCKDUCKGO.id,
     /** Search lists matching contacts; also needs READ_CONTACTS. */
@@ -217,6 +219,8 @@ class PrefsRepository internal constructor(
         val SHOW_ALPHABET_ON_HOME = booleanPreferencesKey("show_alphabet_on_home")
         val ALPHABET_RAIL_POSITION_PERCENT = intPreferencesKey("alphabet_rail_position_percent")
         val BOTTOM_BAR_MODE = stringPreferencesKey("bottom_bar_mode")
+        val ASSISTANT_APP_KEY = stringPreferencesKey("assistant_app_key")
+        val CALENDAR_APP_KEY = stringPreferencesKey("calendar_app_key")
         val SEARCH_WEB = booleanPreferencesKey("search_web")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
         val SEARCH_CONTACTS = booleanPreferencesKey("search_contacts")
@@ -339,6 +343,8 @@ class PrefsRepository internal constructor(
             showAlphabetOnHome = p[SHOW_ALPHABET_ON_HOME] ?: false,
             alphabetRailPositionPercent = (p[ALPHABET_RAIL_POSITION_PERCENT] ?: 50).coerceIn(0, 100),
             bottomBarMode = resolvedBottomBarMode,
+            assistantAppKey = p[ASSISTANT_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
+            calendarAppKey = p[CALENDAR_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
             searchWeb = p[SEARCH_WEB] ?: true,
             webSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE]).id,
             searchContacts = p[SEARCH_CONTACTS] ?: false,
@@ -641,6 +647,20 @@ class PrefsRepository internal constructor(
 
     suspend fun setQuickButtonLongPressAction(action: QuickButtonAction) {
         dataStore.edit { it[QUICK_BUTTON_LONG_PRESS_ACTION] = action.toStorageValue() }
+    }
+
+    suspend fun setAssistantAppKey(appKey: String?) {
+        val clean = appKey?.trim()?.takeIf { it.isNotEmpty() && it.contains('|') }
+        dataStore.edit { prefs ->
+            if (clean == null) prefs.remove(ASSISTANT_APP_KEY) else prefs[ASSISTANT_APP_KEY] = clean
+        }
+    }
+
+    suspend fun setCalendarAppKey(appKey: String?) {
+        val clean = appKey?.trim()?.takeIf { it.isNotEmpty() && it.contains('|') }
+        dataStore.edit { prefs ->
+            if (clean == null) prefs.remove(CALENDAR_APP_KEY) else prefs[CALENDAR_APP_KEY] = clean
+        }
     }
 
     suspend fun setHubPackageMuted(packageName: String, muted: Boolean) {

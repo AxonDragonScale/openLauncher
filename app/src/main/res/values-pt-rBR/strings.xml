@@ -545,4 +545,7 @@
     <string name="private_requires_default_home">Defina como launcher padrão para acessar</string>
     <string name="sort_mode">Editar favoritos</string>
     <string name="save_order">Salvar ordem</string>
+    <string name="settings_system_default">Padrão do sistema</string>
+    <string name="settings_assistant_app">App de assistente</string>
+    <string name="settings_calendar_app">App de calendário</string>
 </resources>

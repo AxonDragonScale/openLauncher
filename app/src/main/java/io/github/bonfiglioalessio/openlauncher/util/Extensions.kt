@@ -314,21 +314,69 @@ fun Context.openGeminiApp() {
     openGeminiText()
 }
 
-fun Context.openCalendarEvent(
+fun Context.openVoiceAssistantPackage(packageName: String): Boolean {
+    if (packageName.isBlank()) return false
+    val voiceAssist = Intent("android.intent.action.VOICE_ASSIST")
+        .setPackage(packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (tryStartActivity(voiceAssist)) return true
+
+    val voiceCommand = Intent(Intent.ACTION_VOICE_COMMAND)
+        .setPackage(packageName)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return tryStartActivity(voiceCommand)
+}
+
+internal fun buildCalendarEventIntents(
     eventId: Long,
     startMillis: Long,
     endMillis: Long,
-) {
-    val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
-    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+    preferredPackage: String? = null,
+): List<Intent> {
+    val eventUri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
+    val timeUri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build()
+    val timedUri = ContentUris.appendId(timeUri.buildUpon(), startMillis).build()
+
+    fun viewEventIntent(pkg: String?): Intent = Intent(Intent.ACTION_VIEW, eventUri).apply {
+        if (!pkg.isNullOrBlank()) setPackage(pkg)
         putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, startMillis)
         putExtra(CalendarContract.EXTRA_EVENT_END_TIME, endMillis)
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
-    if (!tryStartActivity(intent)) {
-        val fallbackUri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build()
-        val fallback = Intent(Intent.ACTION_VIEW, fallbackUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        tryStartActivity(fallback)
+
+    fun viewTimeIntent(uri: Uri, pkg: String?): Intent = Intent(Intent.ACTION_VIEW, uri).apply {
+        if (!pkg.isNullOrBlank()) setPackage(pkg)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+
+    return buildList {
+        if (!preferredPackage.isNullOrBlank()) {
+            add(viewEventIntent(preferredPackage))
+            add(viewTimeIntent(timedUri, preferredPackage))
+        }
+        add(viewEventIntent(null))
+        add(viewTimeIntent(timeUri, null))
+    }
+}
+
+fun Context.openCalendarEvent(
+    eventId: Long,
+    startMillis: Long,
+    endMillis: Long,
+    preferredPackage: String? = null,
+) {
+    val intents = buildCalendarEventIntents(eventId, startMillis, endMillis, preferredPackage)
+    if (!preferredPackage.isNullOrBlank()) {
+        for (intent in intents.take(2)) {
+            if (tryStartActivity(intent)) return
+        }
+        val launch = packageManager.getLaunchIntentForPackage(preferredPackage)
+            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (tryStartActivity(launch)) return
+    }
+    val untargeted = if (!preferredPackage.isNullOrBlank()) intents.drop(2) else intents
+    for (intent in untargeted) {
+        if (tryStartActivity(intent)) return
     }
 }
 
@@ -337,6 +385,7 @@ fun Context.insertCalendarEvent(
     endMillis: Long = startMillis + 3_600_000L,
     allDay: Boolean = false,
     title: String? = null,
+    preferredPackage: String? = null,
 ) {
     val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).apply {
         putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, startMillis)
@@ -348,6 +397,10 @@ fun Context.insertCalendarEvent(
             putExtra(CalendarContract.Events.TITLE, title.trim())
         }
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    if (!preferredPackage.isNullOrBlank()) {
+        val targeted = Intent(intent).setPackage(preferredPackage)
+        if (tryStartActivity(targeted)) return
     }
     if (!tryStartActivity(intent)) {
         showToast(AppLocale.localizedString(this, R.string.toast_no_calendar_app))
