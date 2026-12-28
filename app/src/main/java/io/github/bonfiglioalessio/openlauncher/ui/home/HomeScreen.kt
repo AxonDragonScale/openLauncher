@@ -187,6 +187,7 @@ import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
 import io.github.bonfiglioalessio.openlauncher.util.openVoiceAssistantPackage
 import io.github.bonfiglioalessio.openlauncher.util.openQuickWebSearch
 import io.github.bonfiglioalessio.openlauncher.util.openUrl
+import io.github.bonfiglioalessio.openlauncher.util.openWeatherApp
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.startSystemIntentSender
 import io.github.bonfiglioalessio.openlauncher.util.toggleTorch
@@ -203,6 +204,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalInvertOutlineI
 @Composable
 fun HomeScreen(
     onNavigateToSettings: () -> Unit,
+    onNavigateToWeatherSettings: () -> Unit = onNavigateToSettings,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -227,6 +229,7 @@ fun HomeScreen(
     val prefsLoaded by viewModel.prefsLoaded.collectAsStateWithLifecycle()
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
     val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
+    val weatherSnapshot by viewModel.weatherSnapshot.collectAsStateWithLifecycle()
     val notificationPreviews by viewModel.notificationPreviews.collectAsStateWithLifecycle()
     val allApps by viewModel.allApps.collectAsStateWithLifecycle()
     val todoTasks by viewModel.todoTasks.collectAsStateWithLifecycle()
@@ -833,6 +836,22 @@ fun HomeScreen(
             )
         }
     }
+    val openWeatherAppOrToast: () -> Unit = {
+        val target = homePrefs.weatherAppKey?.let(viewModel::resolveAppByKey)
+        if (target != null && target.userSerialNumber != 0L) {
+            launchApp(target, false)
+        } else if (!context.openWeatherApp(preferredPackageName = target?.packageName)) {
+            context.showToast(resources.getString(R.string.toast_no_weather_app))
+        }
+    }
+    val openWeatherAppWithPref: () -> Unit = {
+        val target = homePrefs.weatherAppKey?.let(viewModel::resolveAppByKey)
+        if (target != null && target.userSerialNumber != 0L) {
+            launchApp(target, false)
+        } else if (!context.openWeatherApp(preferredPackageName = target?.packageName)) {
+            modals.showWeatherDetails = true
+        }
+    }
 
     val openNotificationApp: (HubNotificationItem) -> Unit = { item ->
         if (NotificationPreviewStore.openNotification(context, item.key)) {
@@ -1292,6 +1311,10 @@ fun HomeScreen(
                             appFontPreset = homePrefs.appFontPreset,
                             clockStyle = homePrefs.clockStyle,
                             clockFormat = homePrefs.clockFormat,
+                            weather = if (homePrefs.showWeather) weatherSnapshot else null,
+                            weatherTempUnit = homePrefs.resolvedWeatherTempUnit,
+                            onWeatherClick = openWeatherAppWithPref,
+                            onWeatherLongClick = { modals.showWeatherDetails = true },
                         )
                     }
                 }
@@ -2008,6 +2031,12 @@ fun HomeScreen(
             inlineNotifications = inlineNotifications,
             inlineNotificationActions = inlineNotificationActions,
             nowMillis = nowMillis,
+            weatherSnapshot = weatherSnapshot,
+            onOpenWeatherApp = openWeatherAppOrToast,
+            onOpenSettings = {
+                viewModel.returnHome()
+                onNavigateToWeatherSettings()
+            },
             onLaunchApp = launchApp,
             onAppLabelRenamed = { app, label -> applyRenamedAppLabel(app, label) },
         )

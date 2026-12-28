@@ -18,6 +18,8 @@ import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.github.bonfiglioalessio.openlauncher.data.db.TodoTaskDao
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackMonitor
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
@@ -394,6 +396,9 @@ class HomeViewModel internal constructor(
     val allApps: StateFlow<List<AppInfo>> = labeledApps
 
     val mediaState: StateFlow<MediaPlaybackState?> = mediaPlaybackMonitor.playbackState
+
+    val weatherSnapshot: StateFlow<WeatherSnapshot?> = prefsRepository.weatherSnapshot
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val notificationPreviews: StateFlow<Map<String, AppNotificationPreview>> =
         NotificationPreviewStore.previews
@@ -1168,6 +1173,18 @@ class HomeViewModel internal constructor(
     fun setAssistantSearchEngine(engineId: String) {
         viewModelScope.launch(ioDispatcher) {
             prefsRepository.setAssistantSearchEngine(engineId)
+        }
+    }
+
+    fun setWeatherTempUnit(unit: WeatherTempUnit) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setWeatherTempUnit(unit)
+        }
+    }
+
+    fun setWeatherAppKey(appKey: String?) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setWeatherAppKey(appKey)
         }
     }
 

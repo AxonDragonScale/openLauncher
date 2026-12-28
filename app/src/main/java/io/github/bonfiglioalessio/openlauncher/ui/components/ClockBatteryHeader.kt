@@ -8,15 +8,28 @@ import android.graphics.Paint as AndroidPaint
 import android.graphics.Path as AndroidPath
 import android.graphics.RectF
 import android.os.BatteryManager
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -25,23 +38,38 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherConditionKind
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
+import io.github.bonfiglioalessio.openlauncher.data.weather.formatWeatherTemperature
+import io.github.bonfiglioalessio.openlauncher.data.weather.isWeatherSnapshotFresh
+import io.github.bonfiglioalessio.openlauncher.data.weather.resolveWeatherConditionKind
 import io.github.bonfiglioalessio.openlauncher.ui.theme.DigitalSevenSegment
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
@@ -58,6 +86,7 @@ import io.github.bonfiglioalessio.openlauncher.util.resolveClockOutlineTypeface
 import java.text.SimpleDateFormat
 import java.util.Date
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun ClockBatteryHeader(
     onClockClick: () -> Unit,
@@ -68,6 +97,10 @@ fun ClockBatteryHeader(
     appFontPreset: String = AppFontPreset.DEFAULT.id,
     clockStyle: String = ClockStyle.OUTLINE.id,
     clockFormat: String = ClockFormat.SYSTEM.id,
+    weather: WeatherSnapshot? = null,
+    weatherTempUnit: WeatherTempUnit = WeatherTempUnit.AUTO,
+    onWeatherClick: (() -> Unit)? = null,
+    onWeatherLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -161,24 +194,14 @@ fun ClockBatteryHeader(
     val minutesFormat = remember(locale) { SimpleDateFormat("mm", locale) }
     val dateFormat = remember(locale) { SimpleDateFormat("EEE d MMM", locale) }
     val overlayTextColor = LocalOverlayText.current.text
-    val dateAnnotated = remember(date, batteryPercent, locale, overlayTextColor) {
-        val rawDate = dateFormat.format(date)
+    val haptic = LocalHapticFeedback.current
+    val formattedDate = remember(date, locale) {
+        dateFormat.format(date)
             .lowercase(locale)
             .replace(".", "")
             .replaceFirstChar { ch ->
                 if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString()
             }
-        buildAnnotatedString {
-            append(rawDate)
-            if (batteryPercent >= 0) {
-                withStyle(SpanStyle(color = overlayTextColor.copy(alpha = 0.50f))) {
-                    append("  ·  ")
-                }
-                withStyle(SpanStyle(color = overlayTextColor.copy(alpha = 0.90f))) {
-                    append("$batteryPercent%")
-                }
-            }
-        }
     }
 
     val appFontVersion by customAppFontVersion.collectAsState()
@@ -186,8 +209,23 @@ fun ClockBatteryHeader(
         resolveClockFontSpec(context, clockFontPreset, appFontPreset, clockFontWeight)
     }
     val resolvedStyle = remember(clockStyle) { ClockStyle.fromId(clockStyle) }
+    val subtitleStyle = MaterialTheme.typography.titleMedium.copy(
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = (-0.15).sp,
+        fontFeatureSettings = "tnum",
+        shadow = LocalOverlayText.current.shadow,
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.Both,
+        ),
+    )
+    val activeWeather = remember(weather, currentTimeMs / 60_000L) {
+        weather?.takeIf { isWeatherSnapshotFresh(it, maxOf(currentTimeMs, System.currentTimeMillis())) }
+    }
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
         ClockTimeText(
             hours = hoursFormat.format(date),
             minutes = minutesFormat.format(date),
@@ -204,26 +242,132 @@ fun ClockBatteryHeader(
                 onClick = onClockClick,
             ),
         )
-        Text(
-            text = dateAnnotated,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 16.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = (-0.15).sp,
-                fontFeatureSettings = "tnum",
-                shadow = LocalOverlayText.current.shadow,
-            ),
-            color = LocalOverlayText.current.text,
+        Row(
             modifier = Modifier
-                .padding(top = 8.dp)
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = onDateClick,
-                ),
-        )
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .weight(1f, fill = false)
+                    .padding(end = if (activeWeather != null) 12.dp else 0.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = ripple(color = overlayTextColor),
+                        onClick = onDateClick,
+                    )
+                    .padding(top = 4.dp, bottom = 4.dp, end = 4.dp),
+            ) {
+                Text(
+                    text = formattedDate,
+                    style = subtitleStyle,
+                    color = overlayTextColor.copy(alpha = 0.94f),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (batteryPercent >= 0) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .size(3.dp)
+                            .clip(CircleShape)
+                            .background(overlayTextColor.copy(alpha = 0.42f)),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "$batteryPercent%",
+                        style = subtitleStyle,
+                        color = overlayTextColor.copy(alpha = 0.72f),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+            if (activeWeather != null) {
+                val conditionKind = resolveWeatherConditionKind(
+                    code = activeWeather.conditionCode,
+                    nowSec = currentTimeMs / 1000L,
+                    sunRiseSec = activeWeather.sunRiseSec,
+                    sunSetSec = activeWeather.sunSetSec,
+                )
+                val tempDisplay = formatWeatherTemperature(
+                    tempKelvin = activeWeather.tempKelvin,
+                    unit = weatherTempUnit,
+                    locale = locale,
+                    includeUnitSymbol = false,
+                )
+                val tempFull = formatWeatherTemperature(
+                    tempKelvin = activeWeather.tempKelvin,
+                    unit = weatherTempUnit,
+                    locale = locale,
+                    includeUnitSymbol = true,
+                )
+                val openWeatherLabel = stringResource(R.string.weather_open_app_cd)
+                val weatherA11y = buildList {
+                    add(tempFull)
+                    if (activeWeather.conditionLabel.isNotBlank()) add(activeWeather.conditionLabel)
+                    if (activeWeather.location.isNotBlank()) add(activeWeather.location)
+                    add(openWeatherLabel)
+                }.joinToString(", ")
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = weatherA11y
+                        }
+                        .clip(RoundedCornerShape(8.dp))
+                        .combinedClickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(color = overlayTextColor),
+                            onClick = { onWeatherClick?.invoke() },
+                            onLongClick = onWeatherLongClick?.let { callback ->
+                                {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    callback()
+                                }
+                            },
+                        )
+                        .padding(start = 6.dp, top = 4.dp, bottom = 4.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(weatherConditionIconRes(conditionKind)),
+                        contentDescription = null,
+                        tint = overlayTextColor.copy(alpha = 0.94f),
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(5.dp))
+                    Text(
+                        text = tempDisplay,
+                        style = subtitleStyle.copy(lineHeight = 18.sp),
+                        color = overlayTextColor.copy(alpha = 0.94f),
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
     }
+}
+
+@DrawableRes
+internal fun weatherConditionIconRes(kind: WeatherConditionKind): Int = when (kind) {
+    WeatherConditionKind.CLEAR_DAY -> R.drawable.ic_weather_clear_day
+    WeatherConditionKind.CLEAR_NIGHT -> R.drawable.ic_weather_clear_night
+    WeatherConditionKind.PARTLY_CLOUDY_DAY -> R.drawable.ic_weather_partly_cloudy_day
+    WeatherConditionKind.PARTLY_CLOUDY_NIGHT -> R.drawable.ic_weather_partly_cloudy_night
+    WeatherConditionKind.CLOUDY -> R.drawable.ic_weather_cloudy
+    WeatherConditionKind.RAIN -> R.drawable.ic_weather_rain
+    WeatherConditionKind.THUNDERSTORM -> R.drawable.ic_weather_thunderstorm
+    WeatherConditionKind.SNOW -> R.drawable.ic_weather_snow
+    WeatherConditionKind.FOG -> R.drawable.ic_weather_fog
+    WeatherConditionKind.WIND -> R.drawable.ic_weather_wind
+    WeatherConditionKind.UNKNOWN -> R.drawable.ic_weather_cloudy
 }
 
 @Composable
