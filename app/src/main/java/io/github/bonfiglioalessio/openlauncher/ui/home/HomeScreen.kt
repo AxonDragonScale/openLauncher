@@ -707,6 +707,9 @@ fun HomeScreen(
                         }
                     }
                 }
+                if (BottomBarMode.fromId(homePrefs.bottomBarMode) == BottomBarMode.GEMINI) {
+                    homePrefs.assistantAppKey?.let(viewModel::resolveAppByKey)?.let(::add)
+                }
             }.distinctBy { it.appKey }
             homeAppsToWarm.forEach { resolved ->
                 AppIconCache.loadIcon(
@@ -1617,17 +1620,22 @@ fun HomeScreen(
                         }
                     }
 
+                    val assistantApp = remember(homePrefs.assistantAppKey, allApps) {
+                        homePrefs.assistantAppKey?.let { key -> allApps.firstOrNull { it.appKey == key } }
+                    }
                     when (bottomBarMode) {
                         BottomBarMode.SEARCH -> HomeSearchBar(
                             onSearchClick = { viewModel.openSearch() },
                             onVoiceClick = { openAssistantVoice() },
                             webSearchEnabled = homePrefs.searchWeb,
+                            assistantAppLabel = assistantApp?.appLabel,
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
                         BottomBarMode.GEMINI -> GeminiBar(
                             onAskClick = { openAssistantText() },
                             onVoiceClick = { openAssistantVoice() },
                             onLiveClick = { openAssistantApp() },
+                            assistantApp = assistantApp,
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
                         BottomBarMode.NONE -> Unit

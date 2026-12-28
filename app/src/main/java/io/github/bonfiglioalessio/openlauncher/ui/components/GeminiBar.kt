@@ -20,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 
 @Composable
 fun GeminiBar(
@@ -37,22 +39,46 @@ fun GeminiBar(
     onVoiceClick: () -> Unit,
     onLiveClick: () -> Unit,
     modifier: Modifier = Modifier,
+    assistantApp: AppInfo? = null,
 ) {
+    val label = assistantApp?.let {
+        stringResource(R.string.assistant_ask_app, it.appLabel)
+    } ?: stringResource(R.string.gemini_ask)
+    val voiceCd = assistantApp?.let {
+        stringResource(R.string.assistant_voice_app_cd, it.appLabel)
+    } ?: stringResource(R.string.gemini_voice_cd)
+    val openCd = assistantApp?.let {
+        stringResource(R.string.assistant_open_app_cd, it.appLabel)
+    } ?: stringResource(R.string.gemini_open_cd)
+
     HomeBottomPill(
-        iconRes = R.drawable.ic_gemini_sparkle,
-        label = stringResource(R.string.gemini_ask),
+        leadingIcon = {
+            if (assistantApp != null) {
+                CompositionLocalProvider(LocalInvertOutlineIcons provides false) {
+                    AppIcon(app = assistantApp, size = 22.dp)
+                }
+            } else {
+                Icon(
+                    painter = painterResource(R.drawable.ic_gemini_sparkle),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        },
+        label = label,
         onMainClick = onAskClick,
         modifier = modifier,
     ) {
         PillActionButton(
             iconRes = R.drawable.ic_mic_outline,
-            contentDescription = stringResource(R.string.gemini_voice_cd),
+            contentDescription = voiceCd,
             onClick = onVoiceClick,
         )
         Spacer(modifier = Modifier.width(2.dp))
         PillActionButton(
             iconRes = R.drawable.ic_voice_wave,
-            contentDescription = stringResource(R.string.gemini_open_cd),
+            contentDescription = openCd,
             onClick = onLiveClick,
         )
     }
@@ -64,16 +90,28 @@ fun HomeSearchBar(
     onVoiceClick: () -> Unit,
     modifier: Modifier = Modifier,
     webSearchEnabled: Boolean = true,
+    assistantAppLabel: String? = null,
 ) {
+    val voiceCd = assistantAppLabel?.let {
+        stringResource(R.string.assistant_voice_app_cd, it)
+    } ?: stringResource(R.string.gemini_voice_cd)
+
     HomeBottomPill(
-        iconRes = R.drawable.ic_search,
+        leadingIcon = {
+            Icon(
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(20.dp),
+            )
+        },
         label = stringResource(if (webSearchEnabled) R.string.search_bar_hint else R.string.search_placeholder),
         onMainClick = onSearchClick,
         modifier = modifier,
     ) {
         PillActionButton(
             iconRes = R.drawable.ic_mic_outline,
-            contentDescription = stringResource(R.string.gemini_voice_cd),
+            contentDescription = voiceCd,
             onClick = onVoiceClick,
         )
     }
@@ -81,7 +119,7 @@ fun HomeSearchBar(
 
 @Composable
 private fun HomeBottomPill(
-    iconRes: Int,
+    leadingIcon: @Composable () -> Unit,
     label: String,
     onMainClick: () -> Unit,
     modifier: Modifier = Modifier,
@@ -109,12 +147,7 @@ private fun HomeBottomPill(
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = Color.White,
-                modifier = Modifier.size(20.dp),
-            )
+            leadingIcon()
             Spacer(modifier = Modifier.width(14.dp))
             Text(
                 text = label,
