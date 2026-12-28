@@ -163,6 +163,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
+import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_POSITION_PERCENT
@@ -962,6 +963,9 @@ fun HomeScreen(
     val dimAlpha = (homePrefs.wallpaperDimPercent.coerceIn(0, 70)) / 100f
     val bottomBarMode = BottomBarMode.fromId(homePrefs.bottomBarMode)
     val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
+    val assistantSearchEngine = remember(homePrefs.assistantSearchEngine) {
+        AssistantSearchEngine.fromId(homePrefs.assistantSearchEngine)
+    }
     val homeDarkText = LocalHomeDarkText.current
     val use24hClock = remember(homePrefs.clockFormat, nowMillis, context) {
         ClockFormat.fromId(homePrefs.clockFormat).is24Hour(context)
@@ -1860,6 +1864,8 @@ fun HomeScreen(
                         hiddenAppKeys = hiddenAppKeys,
                         webSearchEnabled = homePrefs.searchWeb,
                         webSearchEngine = webSearchEngine,
+                        assistantSearchEnabled = homePrefs.searchAssistant,
+                        assistantSearchEngine = assistantSearchEngine,
                         onLaunchApp = { launchApp(it, true) },
                         onAppLongClick = { modals.modalApp = it },
                     )

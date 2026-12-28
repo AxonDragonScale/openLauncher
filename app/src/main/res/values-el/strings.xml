@@ -553,4 +553,9 @@
     <string name="assistant_ask_app">Ρωτήστε το %1$s</string>
     <string name="assistant_voice_app_cd">Φωνή %1$s</string>
     <string name="assistant_open_app_cd">Άνοιγμα %1$s</string>
+    <string name="search_assistant_for">Αναζήτηση στον βοηθό "%1$s"</string>
+    <string name="settings_search_assistant">Αναζήτηση στον βοηθό</string>
+    <string name="settings_search_assistant_desc">Εμφανίζει επιλογή αναζήτησης με βοηθό AI στην Αναζήτηση</string>
+    <string name="settings_assistant_search_engine">Βοηθός αναζήτησης</string>
+    <string name="settings_assistant_search_engine_desc">Χρησιμοποιείται όταν αναζητάτε στον βοηθό από την Αναζήτηση.</string>
 </resources>

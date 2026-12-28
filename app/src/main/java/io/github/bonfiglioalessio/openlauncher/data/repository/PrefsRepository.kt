@@ -40,6 +40,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
@@ -110,6 +111,8 @@ data class HomePrefs(
     val calendarAppKey: String? = null,
     val searchWeb: Boolean = true,
     val webSearchEngine: String = WebSearchEngine.DUCKDUCKGO.id,
+    val searchAssistant: Boolean = true,
+    val assistantSearchEngine: String = AssistantSearchEngine.GEMINI.id,
     /** Search lists matching contacts; also needs READ_CONTACTS. */
     val searchContacts: Boolean = false,
     val swipeRightAction: String? = null,
@@ -223,6 +226,8 @@ class PrefsRepository internal constructor(
         val CALENDAR_APP_KEY = stringPreferencesKey("calendar_app_key")
         val SEARCH_WEB = booleanPreferencesKey("search_web")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
+        val SEARCH_ASSISTANT = booleanPreferencesKey("search_assistant")
+        val ASSISTANT_SEARCH_ENGINE = stringPreferencesKey("assistant_search_engine")
         val SEARCH_CONTACTS = booleanPreferencesKey("search_contacts")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
@@ -347,6 +352,8 @@ class PrefsRepository internal constructor(
             calendarAppKey = p[CALENDAR_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
             searchWeb = p[SEARCH_WEB] ?: true,
             webSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE]).id,
+            searchAssistant = p[SEARCH_ASSISTANT] ?: true,
+            assistantSearchEngine = AssistantSearchEngine.fromId(p[ASSISTANT_SEARCH_ENGINE]).id,
             searchContacts = p[SEARCH_CONTACTS] ?: false,
             swipeRightAction = HomeSwipeAction.fromStorageValue(p[SWIPE_RIGHT_ACTION]).toStorageValue(),
             swipeLeftAction = HomeSwipeAction.fromStorageValue(p[SWIPE_LEFT_ACTION]).toStorageValue(),
@@ -555,6 +562,14 @@ class PrefsRepository internal constructor(
 
     suspend fun setWebSearchEngine(engineId: String) {
         dataStore.edit { it[WEB_SEARCH_ENGINE] = WebSearchEngine.fromId(engineId).id }
+    }
+
+    suspend fun setSearchAssistant(enabled: Boolean) {
+        dataStore.edit { it[SEARCH_ASSISTANT] = enabled }
+    }
+
+    suspend fun setAssistantSearchEngine(engineId: String) {
+        dataStore.edit { it[ASSISTANT_SEARCH_ENGINE] = AssistantSearchEngine.fromId(engineId).id }
     }
 
     suspend fun setSwipeRightAction(action: HomeSwipeAction) {

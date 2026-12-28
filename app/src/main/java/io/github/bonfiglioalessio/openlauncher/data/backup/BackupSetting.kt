@@ -13,6 +13,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_A
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
@@ -65,6 +66,7 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.WIDGET_MONOCHROME_THEME),
             Flag(PrefsRepository.SEPARATE_TEXT_SIZES),
             Flag(PrefsRepository.SEARCH_WEB),
+            Flag(PrefsRepository.SEARCH_ASSISTANT),
             Flag(PrefsRepository.SEARCH_CONTACTS),
             Flag(PrefsRepository.SHOW_CLOCK),
             Number(PrefsRepository.TEXT_SIZE_SCALE, MIN_TEXT_SCALE_PERCENT..MAX_TEXT_SCALE_PERCENT),
@@ -94,6 +96,9 @@ sealed class BackupSetting(val name: String) {
             Choice(PrefsRepository.APP_FONT_PRESET) { id -> AppFontPreset.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.BOTTOM_BAR_MODE) { id -> BottomBarMode.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.WEB_SEARCH_ENGINE) { id -> WebSearchEngine.entries.idOrNull(id) { it.id } },
+            Choice(PrefsRepository.ASSISTANT_SEARCH_ENGINE) { id ->
+                AssistantSearchEngine.entries.idOrNull(id) { it.id }
+            },
             Choice(PrefsRepository.WIDGET_CAROUSEL_HEIGHT) { id ->
                 WidgetCarouselHeight.entries.idOrNull(id) { it.id }
             },

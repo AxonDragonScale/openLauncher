@@ -520,6 +520,29 @@ class LauncherBackupTest {
     }
 
     @Test
+    fun `searchAssistant and assistantSearchEngine round-trip through backup`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.SEARCH_ASSISTANT to false,
+            PrefsRepository.ASSISTANT_SEARCH_ENGINE to "claude",
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(false, decoded.settings.flags[PrefsRepository.SEARCH_ASSISTANT.name])
+        assertEquals("claude", decoded.settings.choices[PrefsRepository.ASSISTANT_SEARCH_ENGINE.name])
+
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(false, plan.prefValues[PrefsRepository.SEARCH_ASSISTANT])
+        assertEquals("claude", plan.prefValues[PrefsRepository.ASSISTANT_SEARCH_ENGINE])
+    }
+
+    @Test
     fun `folderOpenStyle backs up and restores, while folder widgets are never exported`() {
         val prefs = mutablePreferencesOf(
             PrefsRepository.FOLDER_OPEN_STYLE to "popup",

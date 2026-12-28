@@ -103,6 +103,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
+import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import java.util.Calendar
 
@@ -120,6 +121,9 @@ fun SearchOverlay(
     webSearchEnabled: Boolean = true,
     webSearchEngineLabel: String = WebSearchEngine.DUCKDUCKGO.label,
     onWebSearch: (String) -> Unit = {},
+    assistantSearchEnabled: Boolean = false,
+    assistantSearchEngineLabel: String = AssistantSearchEngine.GEMINI.label,
+    onAssistantSearch: (String) -> Unit = {},
     privateSpaceState: PrivateSpaceState = PrivateSpaceState.Absent,
     onPrivateSpaceClick: () -> Unit = {},
     onQuickAddTodo: (text: String, scheduledAt: Long?, allDay: Boolean) -> Unit = { _, _, _ -> },
@@ -350,6 +354,9 @@ fun SearchOverlay(
                                         } else if (trimmed.isNotEmpty() && webSearchEnabled) {
                                             keyboardController?.hide()
                                             onWebSearch(trimmed)
+                                        } else if (trimmed.isNotEmpty() && assistantSearchEnabled) {
+                                            keyboardController?.hide()
+                                            onAssistantSearch(trimmed)
                                         }
                                     }
                                 },
@@ -760,7 +767,67 @@ fun SearchOverlay(
                                 }
                             }
                         }
-                    } else if (!hasAnyResult) {
+                    }
+                    if (assistantSearchEnabled) {
+                        item(key = "assistant_search_action") {
+                            val trimmedQuery = query.trim()
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                if (hasAnyResult && !webSearchEnabled) {
+                                    HorizontalDivider(
+                                        color = HomeTextColor.copy(alpha = 0.12f),
+                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                                    )
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable {
+                                            keyboardController?.hide()
+                                            onAssistantSearch(trimmedQuery)
+                                        }
+                                        .padding(horizontal = 6.dp, vertical = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Box(
+                                        modifier = Modifier.size(32.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_gemini_sparkle),
+                                            contentDescription = null,
+                                            tint = HomeTextColor,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(18.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = stringResource(R.string.search_assistant_for, trimmedQuery),
+                                            style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
+                                            color = HomeTextColor,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                        Text(
+                                            text = assistantSearchEngineLabel,
+                                            style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
+                                            color = HomeTextColorDim,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_open_in_new),
+                                        contentDescription = null,
+                                        tint = HomeTextColorDim,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (!webSearchEnabled && !assistantSearchEnabled && !hasAnyResult) {
                         item(key = "search_no_results") {
                             Text(
                                 text = stringResource(R.string.search_no_results),

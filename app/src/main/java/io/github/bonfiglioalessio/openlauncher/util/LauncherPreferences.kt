@@ -87,6 +87,35 @@ enum class WebSearchEngine(
     }
 }
 
+enum class AssistantSearchEngine(
+    val id: String,
+    val label: String,
+    val searchUrlTemplate: String,
+    val homeUrl: String,
+    val sharePackage: String? = null,
+) {
+    GEMINI(
+        id = "gemini",
+        label = "Gemini",
+        searchUrlTemplate = "https://www.google.com/search?udm=50&q=%s",
+        homeUrl = "https://gemini.google.com/",
+        sharePackage = "com.google.android.apps.bard",
+    ),
+    CHATGPT("chatgpt", "ChatGPT", "https://chatgpt.com/?q=%s", "https://chatgpt.com/"),
+    PERPLEXITY("perplexity", "Perplexity", "https://www.perplexity.ai/search?q=%s", "https://www.perplexity.ai/"),
+    CLAUDE("claude", "Claude", "https://claude.ai/new?q=%s", "https://claude.ai/"),
+    DUCK_AI("duck_ai", "Duck.ai", "https://duckduckgo.com/?ia=chat&prompt=1&q=%s", "https://duck.ai/"),
+    MISTRAL("mistral", "Mistral", "https://chat.mistral.ai/chat?q=%s", "https://chat.mistral.ai/");
+
+    fun buildSearchUrl(query: String): String =
+        searchUrlTemplate.format(Uri.encode(query.trim()))
+
+    companion object {
+        fun fromId(id: String?): AssistantSearchEngine =
+            entries.firstOrNull { it.id == id } ?: GEMINI
+    }
+}
+
 /** Theme for launcher-drawn surfaces (Settings, sheets, dialogs); Home follows the wallpaper. */
 enum class ThemeMode(val id: String) {
     SYSTEM("system"),

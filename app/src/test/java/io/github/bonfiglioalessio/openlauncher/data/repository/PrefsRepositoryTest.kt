@@ -480,6 +480,24 @@ class PrefsRepositoryTest {
         }
 
     @Test
+    fun `searchAssistant and assistantSearchEngine persist and fall back to Gemini`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            assertTrue(repo.homePrefs.first().searchAssistant)
+            assertEquals("gemini", repo.homePrefs.first().assistantSearchEngine)
+
+            repo.setSearchAssistant(false)
+            repo.setAssistantSearchEngine("perplexity")
+            val updated = repo.homePrefs.first()
+            assertFalse(updated.searchAssistant)
+            assertEquals("perplexity", updated.assistantSearchEngine)
+
+            repo.setAssistantSearchEngine("unknown_provider")
+            assertEquals("gemini", repo.homePrefs.first().assistantSearchEngine)
+        }
+
+    @Test
     fun `clockFontWeight persists updates and migrates legacy josefin_light preference`() =
         runTest(UnconfinedTestDispatcher()) {
             val file = tempFolder.newFile("legacy_clock_weight_${System.nanoTime()}.preferences_pb")

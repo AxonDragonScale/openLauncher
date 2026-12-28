@@ -550,4 +550,9 @@
     <string name="assistant_ask_app">Demander à %1$s</string>
     <string name="assistant_voice_app_cd">Voix %1$s</string>
     <string name="assistant_open_app_cd">Ouvrir %1$s</string>
+    <string name="search_assistant_for">Rechercher sur l\'assistant « %1$s »</string>
+    <string name="settings_search_assistant">Recherche par assistant</string>
+    <string name="settings_search_assistant_desc">Afficher une option de recherche par assistant IA dans la recherche</string>
+    <string name="settings_assistant_search_engine">Assistant de recherche</string>
+    <string name="settings_assistant_search_engine_desc">Utilisé lors de la recherche avec un assistant depuis la recherche.</string>
 </resources>

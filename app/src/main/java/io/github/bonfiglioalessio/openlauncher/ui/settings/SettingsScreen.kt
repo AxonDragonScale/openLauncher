@@ -87,6 +87,7 @@ import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
+import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.PROJECT_SUPPORT_URL
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.customAppFontVersion
@@ -164,6 +165,7 @@ fun SettingsScreen(
     var showInlineNotificationsDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
+    var showAssistantSearchEngineDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
     var showDrawerFoldersModeDialog by remember { mutableStateOf(false) }
@@ -303,6 +305,9 @@ fun SettingsScreen(
     }
     val selectedWebSearchEngine = remember(homePrefs.webSearchEngine) {
         WebSearchEngine.fromId(homePrefs.webSearchEngine)
+    }
+    val selectedAssistantSearchEngine = remember(homePrefs.assistantSearchEngine) {
+        AssistantSearchEngine.fromId(homePrefs.assistantSearchEngine)
     }
     val appLanguageTag = remember { AppLocale.selectedTag(context) }
     val languageSystemLabel = stringResource(R.string.settings_language_system)
@@ -702,6 +707,7 @@ fun SettingsScreen(
                                 homePrefs = homePrefs,
                                 selectedBottomBarMode = selectedBottomBarMode,
                                 selectedWebSearchEngine = selectedWebSearchEngine,
+                                selectedAssistantSearchEngine = selectedAssistantSearchEngine,
                                 isContactsGranted = isContactsGranted,
                                 swipeRightSubtitle = formatSwipeSubtitle(resolvedSwipeRight),
                                 swipeLeftSubtitle = formatSwipeSubtitle(resolvedSwipeLeft),
@@ -718,6 +724,10 @@ fun SettingsScreen(
                                     scope.launch { prefsRepository.setSearchWeb(enabled) }
                                 },
                                 onOpenSearchEngineDialog = { showSearchEngineDialog = true },
+                                onSearchAssistantChange = { enabled ->
+                                    scope.launch { prefsRepository.setSearchAssistant(enabled) }
+                                },
+                                onOpenAssistantSearchEngineDialog = { showAssistantSearchEngineDialog = true },
                                 onSearchContactsChange = { enabled ->
                                     if (enabled && !isContactsGranted) {
                                         contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS)
@@ -1102,6 +1112,17 @@ fun SettingsScreen(
                 showSearchEngineDialog = false
             },
             onDismiss = { showSearchEngineDialog = false },
+        )
+    }
+
+    if (showAssistantSearchEngineDialog) {
+        AssistantSearchEnginePickerSheet(
+            selectedEngine = selectedAssistantSearchEngine,
+            onSelect = { engine ->
+                scope.launch { prefsRepository.setAssistantSearchEngine(engine.id) }
+                showAssistantSearchEngineDialog = false
+            },
+            onDismiss = { showAssistantSearchEngineDialog = false },
         )
     }
 

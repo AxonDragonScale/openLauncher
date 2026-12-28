@@ -70,6 +70,33 @@ fun Context.openSearch(
     }
 }
 
+fun Context.openAssistantSearch(
+    query: String,
+    engine: AssistantSearchEngine = AssistantSearchEngine.GEMINI,
+) {
+    val trimmed = query.trim()
+    val sharePkg = engine.sharePackage
+    if (!sharePkg.isNullOrBlank() && trimmed.isNotEmpty()) {
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, trimmed)
+            setPackage(sharePkg)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (shareIntent.resolveActivity(packageManager) != null && tryStartActivity(shareIntent)) {
+            return
+        }
+    }
+    try {
+        val url = engine.buildSearchUrl(trimmed)
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+    } catch (_: Exception) {
+        showToast(AppLocale.localizedString(this, R.string.toast_no_browser))
+    }
+}
+
 fun Context.openQuickWebSearch(engine: WebSearchEngine = WebSearchEngine.DUCKDUCKGO) {
     if (engine == WebSearchEngine.GOOGLE) {
         val webSearch = Intent(Intent.ACTION_WEB_SEARCH)

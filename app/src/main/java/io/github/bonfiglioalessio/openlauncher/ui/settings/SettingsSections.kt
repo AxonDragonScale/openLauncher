@@ -76,6 +76,7 @@ import io.github.bonfiglioalessio.openlauncher.util.toBugReportUrl
 import io.github.bonfiglioalessio.openlauncher.util.toMarkdown
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
+import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.supportsClockFontWeight
@@ -703,6 +704,7 @@ internal fun NavigationAndSearchSettingsContent(
     homePrefs: HomePrefs,
     selectedBottomBarMode: BottomBarMode,
     selectedWebSearchEngine: WebSearchEngine,
+    selectedAssistantSearchEngine: AssistantSearchEngine,
     isContactsGranted: Boolean,
     swipeRightSubtitle: String,
     swipeLeftSubtitle: String,
@@ -715,6 +717,8 @@ internal fun NavigationAndSearchSettingsContent(
     onOpenAssistantAppPicker: () -> Unit,
     onSearchWebChange: (Boolean) -> Unit,
     onOpenSearchEngineDialog: () -> Unit,
+    onSearchAssistantChange: (Boolean) -> Unit,
+    onOpenAssistantSearchEngineDialog: () -> Unit,
     onSearchContactsChange: (Boolean) -> Unit,
     onEditSwipeRight: () -> Unit,
     onEditSwipeLeft: () -> Unit,
@@ -778,6 +782,19 @@ internal fun NavigationAndSearchSettingsContent(
             title = stringResource(R.string.settings_web_search_engine),
             subtitle = selectedWebSearchEngine.label,
             onClick = onOpenSearchEngineDialog,
+        )
+    }
+    SettingsToggle(
+        title = stringResource(R.string.settings_search_assistant),
+        subtitle = stringResource(R.string.settings_search_assistant_desc),
+        checked = homePrefs.searchAssistant,
+        onCheckedChange = onSearchAssistantChange,
+    )
+    if (homePrefs.searchAssistant) {
+        SettingsAction(
+            title = stringResource(R.string.settings_assistant_search_engine),
+            subtitle = selectedAssistantSearchEngine.label,
+            onClick = onOpenAssistantSearchEngineDialog,
         )
     }
     SettingsToggle(

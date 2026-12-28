@@ -47,9 +47,11 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.settings.EditQuickButtonSheet
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
+import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.insertCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
+import io.github.bonfiglioalessio.openlauncher.util.openAssistantSearch
 import io.github.bonfiglioalessio.openlauncher.util.openCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.openSearch
@@ -591,6 +593,8 @@ internal fun HomeSearchLayer(
     hiddenAppKeys: Set<String>,
     webSearchEnabled: Boolean,
     webSearchEngine: WebSearchEngine,
+    assistantSearchEnabled: Boolean,
+    assistantSearchEngine: AssistantSearchEngine,
     onLaunchApp: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
 ) {
@@ -632,6 +636,12 @@ internal fun HomeSearchLayer(
         webSearchEngineLabel = webSearchEngine.label,
         onWebSearch = { q ->
             context.openSearch(q, webSearchEngine)
+            viewModel.closeSearch()
+        },
+        assistantSearchEnabled = assistantSearchEnabled,
+        assistantSearchEngineLabel = assistantSearchEngine.label,
+        onAssistantSearch = { q ->
+            context.openAssistantSearch(q, assistantSearchEngine)
             viewModel.closeSearch()
         },
         privateSpaceState = privateSpaceState,

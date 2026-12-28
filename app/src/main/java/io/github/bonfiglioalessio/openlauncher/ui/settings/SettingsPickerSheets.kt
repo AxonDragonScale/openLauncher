@@ -49,6 +49,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
+import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.customAppFontFile
@@ -535,6 +536,43 @@ internal fun SearchEnginePickerSheet(
                     onClick = { onSelect(engine) },
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun AssistantSearchEnginePickerSheet(
+    selectedEngine: AssistantSearchEngine,
+    onSelect: (AssistantSearchEngine) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_assistant_search_engine),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            AssistantSearchEngine.entries.forEach { engine ->
+                PickerOptionRow(
+                    title = engine.label,
+                    selected = selectedEngine == engine,
+                    onClick = { onSelect(engine) },
+                )
+            }
+            Text(
+                text = stringResource(R.string.settings_assistant_search_engine_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = SheetInk.copy(alpha = 0.62f),
+                modifier = Modifier.padding(top = 12.dp),
+            )
         }
     }
 }
