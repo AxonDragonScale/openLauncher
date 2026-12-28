@@ -557,7 +557,7 @@
     <string name="assistant_ask_app">Chiedi a %1$s</string>
     <string name="assistant_voice_app_cd">Voce %1$s</string>
     <string name="assistant_open_app_cd">Apri %1$s</string>
-    <string name="search_assistant_for">Chiedi a %1$s "%2$s"</string>
+    <string name="search_assistant_for">Chiedi all\'assistente \"%1$s\"</string>
     <string name="settings_search_assistant">Ricerca su assistente</string>
     <string name="settings_search_assistant_desc">Mostra un\'opzione di ricerca su assistente IA nella Ricerca</string>
     <string name="settings_assistant_search_engine">Assistente di ricerca</string>

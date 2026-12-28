@@ -827,18 +827,14 @@ fun SearchOverlay(
                                     Spacer(modifier = Modifier.width(18.dp))
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = stringResource(
-                                                R.string.search_assistant_for,
-                                                assistantSearchEngineLabel,
-                                                trimmedQuery,
-                                            ),
+                                            text = stringResource(R.string.search_assistant_for, trimmedQuery),
                                             style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
                                             color = HomeTextColor,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
-                                            text = stringResource(R.string.quick_button_action_assistant),
+                                            text = assistantSearchEngineLabel,
                                             style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
                                             color = HomeTextColorDim,
                                             maxLines = 1,
