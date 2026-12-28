@@ -108,6 +108,7 @@ data class BackupSettingValues(
     val swipeLeft: String? = null,
     val quickButtonTap: String? = null,
     val quickButtonSwipeUp: String? = null,
+    val quickButtonLongPress: String? = null,
     val mutedHubPackages: List<String> = emptyList(),
 )
 
@@ -138,6 +139,7 @@ private const val SETTING_SWIPE_RIGHT = "swipe_right_action"
 private const val SETTING_SWIPE_LEFT = "swipe_left_action"
 private const val SETTING_QUICK_BUTTON_TAP = "quick_button_tap_action"
 private const val SETTING_QUICK_BUTTON_SWIPE_UP = "quick_button_swipe_up_action"
+private const val SETTING_QUICK_BUTTON_LONG_PRESS = "quick_button_long_press_action"
 private const val SETTING_MUTED_HUB = "muted_hub_packages"
 
 fun encodeLauncherBackup(backup: LauncherBackup): String {
@@ -174,6 +176,7 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
     s.swipeLeft?.let { settings.put(SETTING_SWIPE_LEFT, it) }
     s.quickButtonTap?.let { settings.put(SETTING_QUICK_BUTTON_TAP, it) }
     s.quickButtonSwipeUp?.let { settings.put(SETTING_QUICK_BUTTON_SWIPE_UP, it) }
+    s.quickButtonLongPress?.let { settings.put(SETTING_QUICK_BUTTON_LONG_PRESS, it) }
     if (s.mutedHubPackages.isNotEmpty()) {
         settings.put(SETTING_MUTED_HUB, JSONArray(s.mutedHubPackages.sorted()))
     }
@@ -308,6 +311,7 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
         swipeLeft = json.optStringOrNull(SETTING_SWIPE_LEFT)?.takeIf(::isValidSwipeValue),
         quickButtonTap = json.optStringOrNull(SETTING_QUICK_BUTTON_TAP)?.takeIf(::isValidQuickButtonValue),
         quickButtonSwipeUp = json.optStringOrNull(SETTING_QUICK_BUTTON_SWIPE_UP)?.takeIf(::isValidQuickButtonValue),
+        quickButtonLongPress = json.optStringOrNull(SETTING_QUICK_BUTTON_LONG_PRESS)?.takeIf(::isValidQuickButtonValue),
         mutedHubPackages = json.optJSONArray(SETTING_MUTED_HUB)
             ?.strings()
             ?.filter(::isPlausiblePackageName)

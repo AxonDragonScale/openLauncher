@@ -225,11 +225,15 @@
     <string name="action_clear">Cancella</string>
     <string name="settings_quick_button_title">Pulsante rapido</string>
     <string name="settings_show_quick_button">Mostra pulsante rapido</string>
-    <string name="settings_show_quick_button_desc">Pulsante fluttuante nell\'angolo con azioni al tocco e scorrendo su</string>
+    <string name="settings_show_quick_button_desc">Pulsante fluttuante nell\'angolo con azioni al tocco, scorrendo su e pressione prolungata</string>
     <string name="quick_button_tap">Tocca</string>
     <string name="quick_button_swipe_up">Scorri verso l\'alto</string>
     <string name="quick_button_pick_tap">Azione al tocco</string>
     <string name="quick_button_pick_swipe_up">Azione scorrendo su</string>
+    <string name="quick_button_long_press">Pressione prolungata</string>
+    <string name="quick_button_pick_long_press">Azione pressione prolungata</string>
+    <string name="quick_button_action_expand_notifications">Espandi notifiche</string>
+    <string name="quick_button_action_edit">Modifica pulsante rapido</string>
     <string name="quick_button_action_web_search">Ricerca web</string>
     <string name="quick_button_action_assistant">Assistente</string>
     <string name="quick_button_action_lock_screen">Blocca schermo</string>

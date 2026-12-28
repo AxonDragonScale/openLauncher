@@ -223,7 +223,7 @@
     <string name="action_clear">Tyhjennä</string>
     <string name="settings_quick_button_title">Pikapainike</string>
     <string name="settings_show_quick_button">Näytä pikapainike</string>
-    <string name="settings_show_quick_button_desc">Kelluva kulmapainike, jossa on napautus- ja ylöspyyhkäisytoiminnot</string>
+    <string name="settings_show_quick_button_desc">Kelluva kulmapainike, jossa on napautus-, ylöspyyhkäisy- ja pitkän painalluksen toiminnot</string>
     <string name="quick_button_tap">Napautus</string>
     <string name="quick_button_swipe_up">Pyyhkäisy ylös</string>
     <string name="quick_button_pick_tap">Napautustoiminto</string>
@@ -538,6 +538,10 @@
     <string name="settings_search_web_desc">Näytä verkkohakuvaihtoehto haussa</string>
     <string name="search_no_results">Ei tuloksia</string>
     <string name="private_requires_default_home">Aseta oletuskäynnistimeksi käyttääksesi</string>
+    <string name="quick_button_long_press">Pitkä painallus</string>
+    <string name="quick_button_pick_long_press">Pitkän painalluksen toiminto</string>
+    <string name="quick_button_action_expand_notifications">Avaa ilmoitukset</string>
+    <string name="quick_button_action_edit">Muokkaa pikapainiketta</string>
     <string name="sort_mode">Muokkaa suosikkeja</string>
     <string name="save_order">Tallenna järjestys</string>
 </resources>

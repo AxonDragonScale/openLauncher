@@ -53,6 +53,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 private enum class QuickButtonSlot {
     TAP,
     SWIPE_UP,
+    LONG_PRESS,
 }
 
 @Composable
@@ -73,11 +74,13 @@ fun EditQuickButtonSheet(
     showQuickButton: Boolean,
     tapAction: QuickButtonAction,
     swipeUpAction: QuickButtonAction,
+    longPressAction: QuickButtonAction,
     apps: List<AppInfo>,
     isAccessibilityEnabled: Boolean,
     onShowQuickButtonChange: (Boolean) -> Unit,
     onTapActionChange: (QuickButtonAction) -> Unit,
     onSwipeUpActionChange: (QuickButtonAction) -> Unit,
+    onLongPressActionChange: (QuickButtonAction) -> Unit,
     onOpenAccessibilityDisclosure: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -91,11 +94,13 @@ fun EditQuickButtonSheet(
             showQuickButton = showQuickButton,
             tapAction = tapAction,
             swipeUpAction = swipeUpAction,
+            longPressAction = longPressAction,
             apps = selectableApps,
             isAccessibilityEnabled = isAccessibilityEnabled,
             onShowQuickButtonChange = onShowQuickButtonChange,
             onPickTap = { pickingSlot = QuickButtonSlot.TAP },
             onPickSwipeUp = { pickingSlot = QuickButtonSlot.SWIPE_UP },
+            onPickLongPress = { pickingSlot = QuickButtonSlot.LONG_PRESS },
             onOpenAccessibilityDisclosure = onOpenAccessibilityDisclosure,
             onDismiss = onDismiss,
             modifier = modifier,
@@ -104,20 +109,24 @@ fun EditQuickButtonSheet(
         val currentSelection = when (activeSlot) {
             QuickButtonSlot.TAP -> tapAction
             QuickButtonSlot.SWIPE_UP -> swipeUpAction
+            QuickButtonSlot.LONG_PRESS -> longPressAction
         }
         val title = when (activeSlot) {
             QuickButtonSlot.TAP -> stringResource(R.string.quick_button_pick_tap)
             QuickButtonSlot.SWIPE_UP -> stringResource(R.string.quick_button_pick_swipe_up)
+            QuickButtonSlot.LONG_PRESS -> stringResource(R.string.quick_button_pick_long_press)
         }
         QuickButtonActionPickerContent(
             title = title,
             selectedAction = currentSelection,
+            includeEditQuickButton = activeSlot == QuickButtonSlot.LONG_PRESS,
             apps = selectableApps,
             onBack = { pickingSlot = null },
             onSelect = { chosen ->
                 when (activeSlot) {
                     QuickButtonSlot.TAP -> onTapActionChange(chosen)
                     QuickButtonSlot.SWIPE_UP -> onSwipeUpActionChange(chosen)
+                    QuickButtonSlot.LONG_PRESS -> onLongPressActionChange(chosen)
                 }
                 pickingSlot = null
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
@@ -137,11 +146,13 @@ private fun QuickButtonOverviewContent(
     showQuickButton: Boolean,
     tapAction: QuickButtonAction,
     swipeUpAction: QuickButtonAction,
+    longPressAction: QuickButtonAction,
     apps: List<AppInfo>,
     isAccessibilityEnabled: Boolean,
     onShowQuickButtonChange: (Boolean) -> Unit,
     onPickTap: () -> Unit,
     onPickSwipeUp: () -> Unit,
+    onPickLongPress: () -> Unit,
     onOpenAccessibilityDisclosure: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -152,9 +163,16 @@ private fun QuickButtonOverviewContent(
     val swipeApp = (swipeUpAction as? QuickButtonAction.LaunchApp)?.let { target ->
         apps.firstOrNull { it.appKey == target.appKey }
     }
+    val longPressApp = (longPressAction as? QuickButtonAction.LaunchApp)?.let { target ->
+        apps.firstOrNull { it.appKey == target.appKey }
+    }
     val needsAccessibility = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
         showQuickButton &&
-        (tapAction.requiresAccessibility || swipeUpAction.requiresAccessibility) &&
+        (
+            tapAction.requiresAccessibility ||
+                swipeUpAction.requiresAccessibility ||
+                longPressAction.requiresAccessibility
+            ) &&
         !isAccessibilityEnabled
 
     Column(
@@ -227,6 +245,12 @@ private fun QuickButtonOverviewContent(
                 action = swipeUpAction,
                 resolvedApp = swipeApp,
                 onClick = onPickSwipeUp,
+            )
+            QuickButtonSlotRow(
+                title = stringResource(R.string.quick_button_long_press),
+                action = longPressAction,
+                resolvedApp = longPressApp,
+                onClick = onPickLongPress,
             )
 
             if (needsAccessibility) {
@@ -326,6 +350,7 @@ private fun QuickButtonSlotRow(
 private fun QuickButtonActionPickerContent(
     title: String,
     selectedAction: QuickButtonAction,
+    includeEditQuickButton: Boolean,
     apps: List<AppInfo>,
     onBack: () -> Unit,
     onSelect: (QuickButtonAction) -> Unit,
@@ -334,9 +359,10 @@ private fun QuickButtonActionPickerContent(
     var query by remember { mutableStateOf("") }
     val trimmedQuery = query.trim()
 
-    val builtInOptions = remember {
+    val builtInOptions = remember(includeEditQuickButton) {
         QuickButtonAction.builtInActions.filterNot {
-            it == QuickButtonAction.LockScreen && Build.VERSION.SDK_INT < Build.VERSION_CODES.P
+            (it == QuickButtonAction.LockScreen && Build.VERSION.SDK_INT < Build.VERSION_CODES.P) ||
+                (!includeEditQuickButton && it == QuickButtonAction.EditQuickButton)
         }
     }
 

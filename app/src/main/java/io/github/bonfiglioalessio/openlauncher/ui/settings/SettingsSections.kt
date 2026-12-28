@@ -746,7 +746,8 @@ internal fun NavigationAndSearchSettingsContent(
     val showSearchEngineSetting = homePrefs.searchWeb || (
         homePrefs.showQuickButton && (
             homePrefs.resolvedQuickButtonTap == QuickButtonAction.WebSearch ||
-                homePrefs.resolvedQuickButtonSwipeUp == QuickButtonAction.WebSearch
+                homePrefs.resolvedQuickButtonSwipeUp == QuickButtonAction.WebSearch ||
+                homePrefs.resolvedQuickButtonLongPress == QuickButtonAction.WebSearch
             )
         )
     if (showSearchEngineSetting) {

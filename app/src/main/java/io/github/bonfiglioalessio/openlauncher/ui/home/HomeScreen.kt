@@ -525,7 +525,8 @@ fun HomeScreen(
     val needsHubSync = (homePrefs.showQuickChips && homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) }) ||
         (homePrefs.showQuickButton && (
             homePrefs.resolvedQuickButtonTap.requiresNotificationAccess ||
-                homePrefs.resolvedQuickButtonSwipeUp.requiresNotificationAccess
+                homePrefs.resolvedQuickButtonSwipeUp.requiresNotificationAccess ||
+                homePrefs.resolvedQuickButtonLongPress.requiresNotificationAccess
             )) ||
         uiMode is HomeUiMode.NotificationHub
     LaunchedEffect(needsHubSync) {
@@ -695,9 +696,14 @@ fun HomeScreen(
                     }
                 }
                 if (homePrefs.showQuickButton) {
-                    val tapAction = homePrefs.resolvedQuickButtonTap
-                    if (tapAction is QuickButtonAction.LaunchApp) {
-                        viewModel.resolveAppByKey(tapAction.appKey)?.let(::add)
+                    listOf(
+                        homePrefs.resolvedQuickButtonTap,
+                        homePrefs.resolvedQuickButtonSwipeUp,
+                        homePrefs.resolvedQuickButtonLongPress,
+                    ).forEach { action ->
+                        if (action is QuickButtonAction.LaunchApp) {
+                            viewModel.resolveAppByKey(action.appKey)?.let(::add)
+                        }
                     }
                 }
             }.distinctBy { it.appKey }
@@ -1441,6 +1447,7 @@ fun HomeScreen(
                     if (showQuickButton) {
                         val tapAction = homePrefs.resolvedQuickButtonTap
                         val swipeUpAction = homePrefs.resolvedQuickButtonSwipeUp
+                        val longPressAction = homePrefs.resolvedQuickButtonLongPress
                         val resolvedTapApp = remember(tapAction, allApps) {
                             (tapAction as? QuickButtonAction.LaunchApp)?.let { target ->
                                 allApps.firstOrNull { it.appKey == target.appKey }
@@ -1448,6 +1455,11 @@ fun HomeScreen(
                         }
                         val resolvedSwipeUpApp = remember(swipeUpAction, allApps) {
                             (swipeUpAction as? QuickButtonAction.LaunchApp)?.let { target ->
+                                allApps.firstOrNull { it.appKey == target.appKey }
+                            }
+                        }
+                        val resolvedLongPressApp = remember(longPressAction, allApps) {
+                            (longPressAction as? QuickButtonAction.LaunchApp)?.let { target ->
                                 allApps.firstOrNull { it.appKey == target.appKey }
                             }
                         }
@@ -1462,6 +1474,8 @@ fun HomeScreen(
                                         modals.showAccessibilityDisclosure = true
                                     }
                                 }
+                                QuickButtonAction.ExpandNotifications -> context.expandNotificationDrawer()
+                                QuickButtonAction.EditQuickButton -> modals.showEditQuickButton = true
                                 QuickButtonAction.AllApps -> viewModel.openAlphabetList()
                                 QuickButtonAction.Timeline -> viewModel.openTimeline()
                                 QuickButtonAction.Hub -> viewModel.openNotificationHub()
@@ -1491,13 +1505,15 @@ fun HomeScreen(
                         QuickActionButton(
                             tapAction = tapAction,
                             swipeUpAction = swipeUpAction,
+                            longPressAction = longPressAction,
                             resolvedTapApp = resolvedTapApp,
                             resolvedSwipeUpApp = resolvedSwipeUpApp,
+                            resolvedLongPressApp = resolvedLongPressApp,
                             hubNotificationCount = hubNotifications.size,
                             isTorchOn = isTorchOn,
                             onTap = { executeQuickButtonAction(tapAction) },
                             onSwipeUp = { executeQuickButtonAction(swipeUpAction) },
-                            onLongClick = { modals.showEditQuickButton = true },
+                            onLongClick = { executeQuickButtonAction(longPressAction) },
                             modifier = Modifier
                                 .align(if (homePrefs.leftHandMode) Alignment.Start else Alignment.End)
                                 .padding(horizontal = 64.dp),

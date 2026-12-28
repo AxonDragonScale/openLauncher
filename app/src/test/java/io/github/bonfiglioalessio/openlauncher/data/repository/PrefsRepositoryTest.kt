@@ -449,11 +449,13 @@ class PrefsRepositoryTest {
             repo.setShowQuickButton(true)
             repo.setQuickButtonTapAction(QuickButtonAction.LaunchApp("com.example.camera|0"))
             repo.setQuickButtonSwipeUpAction(QuickButtonAction.LockScreen)
+            repo.setQuickButtonLongPressAction(QuickButtonAction.ExpandNotifications)
 
             val updated = repo.homePrefs.first()
             assertTrue(updated.showQuickButton)
             assertEquals(QuickButtonAction.LaunchApp("com.example.camera|0"), updated.resolvedQuickButtonTap)
             assertEquals(QuickButtonAction.LockScreen, updated.resolvedQuickButtonSwipeUp)
+            assertEquals(QuickButtonAction.ExpandNotifications, updated.resolvedQuickButtonLongPress)
         }
 
     @Test

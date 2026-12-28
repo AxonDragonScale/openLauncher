@@ -49,5 +49,10 @@ class QuickButtonActionTest {
         assertTrue(QuickButtonAction.Hub.requiresNotificationAccess)
         assertFalse(QuickButtonAction.LockScreen.requiresNotificationAccess)
         assertFalse(QuickButtonAction.WebSearch.requiresNotificationAccess)
+        assertFalse(QuickButtonAction.ExpandNotifications.requiresNotificationAccess)
+        assertFalse(QuickButtonAction.ExpandNotifications.requiresAccessibility)
+        assertFalse(QuickButtonAction.EditQuickButton.requiresNotificationAccess)
+        assertFalse(QuickButtonAction.EditQuickButton.requiresAccessibility)
+        assertEquals(QuickButtonAction.EditQuickButton, DEFAULT_QUICK_BUTTON_LONG_PRESS)
     }
 }

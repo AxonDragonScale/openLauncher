@@ -16,6 +16,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Open Private Space from Search** (#70): Typing **Private space** (localized) in Search now opens or unlocks Android Private Space directly. When Android hides Private Space while locked, only an exact name match surfaces it so partial typing never reveals it.
 - **Private Space Placeholder Before Default Home** (#70): On Android 15+, when OpenLauncher is not yet set as the default launcher, the app drawer and Search now show a Private Space placeholder that opens Default Home settings directly.
 - **Notification Badges on App Quick Chips** (#67): Single-app Quick Chips now show inline unread counts and highlighted styling when Notification badges are enabled, matching the Hub chip.
+- **Quick Button Long-Press & Expand Notifications** (#65): Added a configurable **Long press** action on the Quick button (defaulting to **Edit quick button** so existing behavior stays unchanged, included in backups) and a new **Expand notifications** action available for tap, swipe up, and long press.
 
 ---
 

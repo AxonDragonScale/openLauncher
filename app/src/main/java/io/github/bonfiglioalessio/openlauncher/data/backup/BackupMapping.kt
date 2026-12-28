@@ -13,6 +13,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.encodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeFolderName
 import io.github.bonfiglioalessio.openlauncher.data.model.parseQuickChips
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_LONG_PRESS
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_SWIPE_UP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_TAP
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
@@ -72,6 +73,7 @@ internal val RESTORED_PREF_KEYS: List<Preferences.Key<*>> = BackupSetting.all.ma
     PrefsRepository.SWIPE_LEFT_ACTION,
     PrefsRepository.QUICK_BUTTON_TAP_ACTION,
     PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION,
+    PrefsRepository.QUICK_BUTTON_LONG_PRESS_ACTION,
     PrefsRepository.MUTED_HUB_PACKAGES,
 )
 
@@ -131,6 +133,11 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
         quickButtonSwipeUp = exportQuickButton(
             prefs[PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION],
             DEFAULT_QUICK_BUTTON_SWIPE_UP,
+            profiles,
+        ),
+        quickButtonLongPress = exportQuickButton(
+            prefs[PrefsRepository.QUICK_BUTTON_LONG_PRESS_ACTION],
+            DEFAULT_QUICK_BUTTON_LONG_PRESS,
             profiles,
         ),
         mutedHubPackages = prefs[PrefsRepository.MUTED_HUB_PACKAGES].orEmpty().toList(),
@@ -323,6 +330,9 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
     }
     restoreQuickButton(s.quickButtonSwipeUp, DEFAULT_QUICK_BUTTON_SWIPE_UP)?.let {
         values[PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION] = it
+    }
+    restoreQuickButton(s.quickButtonLongPress, DEFAULT_QUICK_BUTTON_LONG_PRESS)?.let {
+        values[PrefsRepository.QUICK_BUTTON_LONG_PRESS_ACTION] = it
     }
 
     if (s.mutedHubPackages.isNotEmpty()) {

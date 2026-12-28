@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_LONG_PRESS
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import kotlinx.coroutines.launch
@@ -69,6 +70,8 @@ internal fun quickButtonIconRes(action: QuickButtonAction): Int = when (action) 
     QuickButtonAction.WebSearch -> R.drawable.ic_open_in_new
     QuickButtonAction.Assistant -> R.drawable.ic_gemini_sparkle
     QuickButtonAction.LockScreen -> R.drawable.ic_lock
+    QuickButtonAction.ExpandNotifications -> R.drawable.ic_notifications
+    QuickButtonAction.EditQuickButton -> R.drawable.ic_edit
     QuickButtonAction.AllApps -> R.drawable.ic_apps
     QuickButtonAction.Timeline -> R.drawable.ic_calendar
     QuickButtonAction.Hub -> R.drawable.ic_notifications
@@ -89,6 +92,8 @@ internal fun quickButtonActionLabel(
     QuickButtonAction.WebSearch -> stringResource(R.string.quick_button_action_web_search)
     QuickButtonAction.Assistant -> stringResource(R.string.quick_button_action_assistant)
     QuickButtonAction.LockScreen -> stringResource(R.string.quick_button_action_lock_screen)
+    QuickButtonAction.ExpandNotifications -> stringResource(R.string.quick_button_action_expand_notifications)
+    QuickButtonAction.EditQuickButton -> stringResource(R.string.quick_button_action_edit)
     QuickButtonAction.AllApps -> stringResource(R.string.swipe_action_all_apps)
     QuickButtonAction.Timeline -> stringResource(R.string.chip_timeline)
     QuickButtonAction.Hub -> stringResource(R.string.chip_hub)
@@ -110,6 +115,8 @@ fun QuickActionButton(
     onSwipeUp: () -> Unit,
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
+    longPressAction: QuickButtonAction = DEFAULT_QUICK_BUTTON_LONG_PRESS,
+    resolvedLongPressApp: AppInfo? = null,
 ) {
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
@@ -121,22 +128,39 @@ fun QuickActionButton(
 
     val currentTapAction by rememberUpdatedState(tapAction)
     val currentSwipeUpAction by rememberUpdatedState(swipeUpAction)
+    val currentLongPressAction by rememberUpdatedState(longPressAction)
     val currentOnTap by rememberUpdatedState(onTap)
     val currentOnSwipeUp by rememberUpdatedState(onSwipeUp)
     val currentOnLongClick by rememberUpdatedState(onLongClick)
 
-    val displayedAction = if (tapAction != QuickButtonAction.None) tapAction else swipeUpAction
-    val displayedApp = if (tapAction != QuickButtonAction.None) resolvedTapApp else resolvedSwipeUpApp
+    val displayedAction = when {
+        tapAction != QuickButtonAction.None -> tapAction
+        swipeUpAction != QuickButtonAction.None -> swipeUpAction
+        else -> longPressAction
+    }
+    val displayedApp = when {
+        tapAction != QuickButtonAction.None -> resolvedTapApp
+        swipeUpAction != QuickButtonAction.None -> resolvedSwipeUpApp
+        else -> resolvedLongPressApp
+    }
 
     val torchActive = displayedAction == QuickButtonAction.Torch && isTorchOn
-    val hubUnread = (tapAction == QuickButtonAction.Hub || swipeUpAction == QuickButtonAction.Hub) &&
-        hubNotificationCount > 0
+    val hubUnread = (
+        tapAction == QuickButtonAction.Hub ||
+            swipeUpAction == QuickButtonAction.Hub ||
+            longPressAction == QuickButtonAction.Hub
+        ) && hubNotificationCount > 0
     val displayedHubUnread = displayedAction == QuickButtonAction.Hub && hubNotificationCount > 0
 
     val buttonLabel = stringResource(R.string.settings_quick_button_title)
     val tapLabel = quickButtonActionLabel(tapAction, resolvedTapApp)
     val swipeUpLabel = quickButtonActionLabel(swipeUpAction, resolvedSwipeUpApp)
     val customizeCd = stringResource(R.string.quick_button_customize_cd)
+    val longPressLabel = if (longPressAction == QuickButtonAction.EditQuickButton) {
+        customizeCd
+    } else {
+        quickButtonActionLabel(longPressAction, resolvedLongPressApp)
+    }
     val swipeUpCd = stringResource(R.string.quick_button_swipe_up_cd, swipeUpLabel)
 
     Box(
@@ -155,9 +179,11 @@ fun QuickActionButton(
                         true
                     }
                 }
-                onLongClick(label = customizeCd) {
-                    currentOnLongClick()
-                    true
+                if (longPressAction != QuickButtonAction.None) {
+                    onLongClick(label = longPressLabel) {
+                        currentOnLongClick()
+                        true
+                    }
                 }
                 if (swipeUpAction != QuickButtonAction.None) {
                     customActions = listOf(
@@ -186,7 +212,11 @@ fun QuickActionButton(
                     val startTimeMs = System.currentTimeMillis()
 
                     while (!released) {
-                        val remainingMs = if (!isDragging && !triggeredLongPress) {
+                        val remainingMs = if (
+                            !isDragging &&
+                            !triggeredLongPress &&
+                            currentLongPressAction != QuickButtonAction.None
+                        ) {
                             (longPressTimeoutMs - (System.currentTimeMillis() - startTimeMs)).coerceAtLeast(1L)
                         } else {
                             null

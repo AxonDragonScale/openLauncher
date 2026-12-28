@@ -223,7 +223,7 @@
     <string name="action_clear">Effacer</string>
     <string name="settings_quick_button_title">Bouton rapide</string>
     <string name="settings_show_quick_button">Afficher le bouton rapide</string>
-    <string name="settings_show_quick_button_desc">Bouton flottant dans un coin, avec actions au toucher et au balayage vers le haut</string>
+    <string name="settings_show_quick_button_desc">Bouton flottant dans un coin, avec actions au toucher, au balayage vers le haut et à l\'appui long</string>
     <string name="quick_button_tap">Toucher</string>
     <string name="quick_button_swipe_up">Balayer vers le haut</string>
     <string name="quick_button_pick_tap">Action au toucher</string>
@@ -528,6 +528,10 @@
     <string name="folder_widget_height">Hauteur du widget</string>
     <string name="media_dismiss">Fermer le lecteur multimédia</string>
     <string name="edit_favorites_sort_az">Trier de A à Z</string>
+    <string name="quick_button_long_press">Appui long</string>
+    <string name="quick_button_pick_long_press">Action d\'appui long</string>
+    <string name="quick_button_action_expand_notifications">Déplier les notifications</string>
+    <string name="quick_button_action_edit">Modifier le bouton rapide</string>
     <string name="sort_mode">Modifier les favoris</string>
     <string name="save_order">Enregistrer l\'ordre</string>
     <string name="settings_show_clock">Afficher l\'horloge sur l\'accueil</string>

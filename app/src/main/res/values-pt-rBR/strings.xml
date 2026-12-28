@@ -223,11 +223,15 @@
     <string name="action_clear">Limpar</string>
     <string name="settings_quick_button_title">Botão rápido</string>
     <string name="settings_show_quick_button">Mostrar botão rápido</string>
-    <string name="settings_show_quick_button_desc">Botão flutuante no canto com ações ao tocar e deslizar para cima</string>
+    <string name="settings_show_quick_button_desc">Botão flutuante no canto com ações ao tocar, deslizar para cima e manter pressionado</string>
     <string name="quick_button_tap">Toque</string>
     <string name="quick_button_swipe_up">Deslizar para cima</string>
     <string name="quick_button_pick_tap">Ação ao tocar</string>
     <string name="quick_button_pick_swipe_up">Ação ao deslizar para cima</string>
+    <string name="quick_button_long_press">Toque longo</string>
+    <string name="quick_button_pick_long_press">Ação ao manter pressionado</string>
+    <string name="quick_button_action_expand_notifications">Expandir notificações</string>
+    <string name="quick_button_action_edit">Editar botão rápido</string>
     <string name="quick_button_action_web_search">Busca na web</string>
     <string name="quick_button_action_assistant">Assistente</string>
     <string name="quick_button_action_lock_screen">Bloquear tela</string>

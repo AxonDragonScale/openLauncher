@@ -223,11 +223,15 @@
     <string name="action_clear">Clear</string>
     <string name="settings_quick_button_title">Quick button</string>
     <string name="settings_show_quick_button">Show quick button</string>
-    <string name="settings_show_quick_button_desc">Floating corner button with tap and swipe-up actions</string>
+    <string name="settings_show_quick_button_desc">Floating corner button with tap, swipe-up, and long-press actions</string>
     <string name="quick_button_tap">Tap</string>
     <string name="quick_button_swipe_up">Swipe up</string>
     <string name="quick_button_pick_tap">Tap action</string>
     <string name="quick_button_pick_swipe_up">Swipe up action</string>
+    <string name="quick_button_long_press">Long press</string>
+    <string name="quick_button_pick_long_press">Long press action</string>
+    <string name="quick_button_action_expand_notifications">Expand notifications</string>
+    <string name="quick_button_action_edit">Edit quick button</string>
     <string name="quick_button_action_web_search">Web search</string>
     <string name="quick_button_action_assistant">Assistant</string>
     <string name="quick_button_action_lock_screen">Lock screen</string>

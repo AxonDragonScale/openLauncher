@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.bonfiglioalessio.openlauncher.data.model.APP_LABEL_BASE_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_LONG_PRESS
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_SWIPE_UP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_TAP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
@@ -117,6 +118,7 @@ data class HomePrefs(
     val showQuickButton: Boolean = false,
     val quickButtonTapAction: String = QuickButtonAction.ID_SEARCH,
     val quickButtonSwipeUpAction: String = QuickButtonAction.ID_WEB_SEARCH,
+    val quickButtonLongPressAction: String = QuickButtonAction.ID_EDIT_QUICK_BUTTON,
     val mutedHubPackages: Set<String> = emptySet(),
     /** Device-local CalendarContract calendar IDs hidden from NOW & Timeline. */
     val hiddenCalendarIds: Set<Long> = emptySet(),
@@ -155,6 +157,9 @@ data class HomePrefs(
 
     val resolvedQuickButtonSwipeUp: QuickButtonAction
         get() = QuickButtonAction.fromStorageValue(quickButtonSwipeUpAction, DEFAULT_QUICK_BUTTON_SWIPE_UP)
+
+    val resolvedQuickButtonLongPress: QuickButtonAction
+        get() = QuickButtonAction.fromStorageValue(quickButtonLongPressAction, DEFAULT_QUICK_BUTTON_LONG_PRESS)
 
     /** True when at least one surface shows notifications inline, so their texts must be read. */
     val anyInlineNotifications: Boolean
@@ -230,6 +235,7 @@ class PrefsRepository internal constructor(
         val SHOW_QUICK_BUTTON = booleanPreferencesKey("show_quick_button")
         val QUICK_BUTTON_TAP_ACTION = stringPreferencesKey("quick_button_tap_action")
         val QUICK_BUTTON_SWIPE_UP_ACTION = stringPreferencesKey("quick_button_swipe_up_action")
+        val QUICK_BUTTON_LONG_PRESS_ACTION = stringPreferencesKey("quick_button_long_press_action")
         val MUTED_HUB_PACKAGES = stringSetPreferencesKey("muted_hub_packages")
         /** Device-local CalendarContract._ID values the user unticked from NOW & Timeline. */
         val HIDDEN_CALENDAR_IDS = stringSetPreferencesKey("hidden_calendar_ids")
@@ -349,6 +355,10 @@ class PrefsRepository internal constructor(
             quickButtonSwipeUpAction = QuickButtonAction.fromStorageValue(
                 p[QUICK_BUTTON_SWIPE_UP_ACTION],
                 DEFAULT_QUICK_BUTTON_SWIPE_UP,
+            ).toStorageValue(),
+            quickButtonLongPressAction = QuickButtonAction.fromStorageValue(
+                p[QUICK_BUTTON_LONG_PRESS_ACTION],
+                DEFAULT_QUICK_BUTTON_LONG_PRESS,
             ).toStorageValue(),
             mutedHubPackages = p[MUTED_HUB_PACKAGES] ?: emptySet(),
             hiddenCalendarIds = (p[HIDDEN_CALENDAR_IDS] ?: emptySet())
@@ -627,6 +637,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setQuickButtonSwipeUpAction(action: QuickButtonAction) {
         dataStore.edit { it[QUICK_BUTTON_SWIPE_UP_ACTION] = action.toStorageValue() }
+    }
+
+    suspend fun setQuickButtonLongPressAction(action: QuickButtonAction) {
+        dataStore.edit { it[QUICK_BUTTON_LONG_PRESS_ACTION] = action.toStorageValue() }
     }
 
     suspend fun setHubPackageMuted(packageName: String, muted: Boolean) {

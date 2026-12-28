@@ -512,6 +512,7 @@ internal fun BoxScope.HomeModalsHost(
                     showQuickButton = homePrefs.showQuickButton,
                     tapAction = homePrefs.resolvedQuickButtonTap,
                     swipeUpAction = homePrefs.resolvedQuickButtonSwipeUp,
+                    longPressAction = homePrefs.resolvedQuickButtonLongPress,
                     apps = allApps,
                     isAccessibilityEnabled = ScreenLockAccessibilityService.isEnabled(context),
                     onShowQuickButtonChange = { enabled ->
@@ -522,6 +523,9 @@ internal fun BoxScope.HomeModalsHost(
                     },
                     onSwipeUpActionChange = { action ->
                         viewModel.setQuickButtonSwipeUpAction(action)
+                    },
+                    onLongPressActionChange = { action ->
+                        viewModel.setQuickButtonLongPressAction(action)
                     },
                     onOpenAccessibilityDisclosure = {
                         modals.showEditQuickButton = false

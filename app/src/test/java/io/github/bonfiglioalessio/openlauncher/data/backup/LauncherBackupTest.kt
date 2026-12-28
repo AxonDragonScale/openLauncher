@@ -441,6 +441,7 @@ class LauncherBackupTest {
             PrefsRepository.SHOW_QUICK_BUTTON to true,
             PrefsRepository.QUICK_BUTTON_TAP_ACTION to "app:com.mail.app|10",
             PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION to "web_search",
+            PrefsRepository.QUICK_BUTTON_LONG_PRESS_ACTION to "expand_notifications",
         )
         val decoded = roundTrip(
             LauncherBackup(
@@ -454,11 +455,13 @@ class LauncherBackupTest {
         assertEquals(true, decoded.settings.flags[PrefsRepository.SHOW_QUICK_BUTTON.name])
         assertEquals("app:com.mail.app|work", decoded.settings.quickButtonTap)
         assertEquals("web_search", decoded.settings.quickButtonSwipeUp)
+        assertEquals("expand_notifications", decoded.settings.quickButtonLongPress)
 
         val remappedPlan = planRestore(decoded, target(listOf(app("com.mail.app", serial = 13L))))
         assertEquals(true, remappedPlan.prefValues[PrefsRepository.SHOW_QUICK_BUTTON])
         assertEquals("app:com.mail.app|13", remappedPlan.prefValues[PrefsRepository.QUICK_BUTTON_TAP_ACTION])
         assertEquals("web_search", remappedPlan.prefValues[PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION])
+        assertEquals("expand_notifications", remappedPlan.prefValues[PrefsRepository.QUICK_BUTTON_LONG_PRESS_ACTION])
         assertEquals(0, remappedPlan.skippedApps)
 
         val missingPlan = planRestore(decoded, target(emptyList()))

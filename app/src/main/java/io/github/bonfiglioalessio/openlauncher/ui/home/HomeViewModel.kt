@@ -1139,6 +1139,13 @@ class HomeViewModel internal constructor(
         }
     }
 
+    fun setQuickButtonLongPressAction(action: QuickButtonAction) {
+        if (isPrivateSpaceQuickButtonAction(action)) return
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setQuickButtonLongPressAction(action)
+        }
+    }
+
     private fun isPrivateSpaceQuickButtonAction(action: QuickButtonAction): Boolean =
         action is QuickButtonAction.LaunchApp &&
             appRepository.appList.value.any { it.isPrivateSpace && it.appKey == action.appKey }

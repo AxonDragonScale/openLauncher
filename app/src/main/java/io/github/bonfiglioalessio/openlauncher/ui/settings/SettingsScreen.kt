@@ -468,14 +468,16 @@ fun SettingsScreen(
         homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) }
     val hasHubQuickButton = homePrefs.showQuickButton && (
         homePrefs.resolvedQuickButtonTap.requiresNotificationAccess ||
-            homePrefs.resolvedQuickButtonSwipeUp.requiresNotificationAccess
+            homePrefs.resolvedQuickButtonSwipeUp.requiresNotificationAccess ||
+            homePrefs.resolvedQuickButtonLongPress.requiresNotificationAccess
         )
     val needsNotifAccess = homePrefs.showMediaWidget || homePrefs.showNotificationPreviews ||
         hasHubChip || hasHubQuickButton || homePrefs.anyInlineNotifications
     val notifAccessMissing = needsNotifAccess && !isNotifAccessEnabled
     val quickButtonNeedsAccessibility = homePrefs.showQuickButton && (
         homePrefs.resolvedQuickButtonTap.requiresAccessibility ||
-            homePrefs.resolvedQuickButtonSwipeUp.requiresAccessibility
+            homePrefs.resolvedQuickButtonSwipeUp.requiresAccessibility ||
+            homePrefs.resolvedQuickButtonLongPress.requiresAccessibility
         )
     val accessibilityMissing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
         (homePrefs.doubleTapToLock || quickButtonNeedsAccessibility) &&
@@ -671,16 +673,24 @@ fun SettingsScreen(
                         SettingsDestination.NAVIGATION_AND_SEARCH -> {
                             val quickButtonTap = homePrefs.resolvedQuickButtonTap
                             val quickButtonSwipeUp = homePrefs.resolvedQuickButtonSwipeUp
+                            val quickButtonLongPress = homePrefs.resolvedQuickButtonLongPress
                             val quickButtonTapLabel = formatQuickButtonActionLabel(quickButtonTap, appList)
                             val quickButtonSwipeLabel = formatQuickButtonActionLabel(quickButtonSwipeUp, appList)
-                            val quickButtonSubtitle = when {
-                                !homePrefs.showQuickButton -> swipeOffLabel
-                                quickButtonTap != QuickButtonAction.None &&
-                                    quickButtonSwipeUp != QuickButtonAction.None ->
-                                    "$quickButtonTapLabel · ↑ $quickButtonSwipeLabel"
-                                quickButtonTap != QuickButtonAction.None -> quickButtonTapLabel
-                                quickButtonSwipeUp != QuickButtonAction.None -> "↑ $quickButtonSwipeLabel"
-                                else -> swipeOffLabel
+                            val quickButtonLongPressLabel = formatQuickButtonActionLabel(quickButtonLongPress, appList)
+                            val quickButtonParts = buildList {
+                                if (quickButtonTap != QuickButtonAction.None) add(quickButtonTapLabel)
+                                if (quickButtonSwipeUp != QuickButtonAction.None) add("↑ $quickButtonSwipeLabel")
+                                if (
+                                    quickButtonLongPress != QuickButtonAction.None &&
+                                    quickButtonLongPress != QuickButtonAction.EditQuickButton
+                                ) {
+                                    add(quickButtonLongPressLabel)
+                                }
+                            }
+                            val quickButtonSubtitle = if (!homePrefs.showQuickButton || quickButtonParts.isEmpty()) {
+                                swipeOffLabel
+                            } else {
+                                quickButtonParts.joinToString(" · ")
                             }
                             NavigationAndSearchSettingsContent(
                                 homePrefs = homePrefs,
@@ -828,6 +838,7 @@ fun SettingsScreen(
                     showQuickButton = homePrefs.showQuickButton,
                     tapAction = homePrefs.resolvedQuickButtonTap,
                     swipeUpAction = homePrefs.resolvedQuickButtonSwipeUp,
+                    longPressAction = homePrefs.resolvedQuickButtonLongPress,
                     apps = appList.filterNot { it.isPrivateSpace },
                     isAccessibilityEnabled = isAccessibilityEnabled,
                     onShowQuickButtonChange = { enabled ->
@@ -845,6 +856,13 @@ fun SettingsScreen(
                             appList.any { it.isPrivateSpace && it.appKey == action.appKey }
                         if (!isPrivate) {
                             scope.launch { prefsRepository.setQuickButtonSwipeUpAction(action) }
+                        }
+                    },
+                    onLongPressActionChange = { action ->
+                        val isPrivate = action is QuickButtonAction.LaunchApp &&
+                            appList.any { it.isPrivateSpace && it.appKey == action.appKey }
+                        if (!isPrivate) {
+                            scope.launch { prefsRepository.setQuickButtonLongPressAction(action) }
                         }
                     },
                     onOpenAccessibilityDisclosure = {
