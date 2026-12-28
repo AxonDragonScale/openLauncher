@@ -342,6 +342,7 @@
     <string name="hub_open_settings">Avaa asetukset</string>
     <string name="hub_muted_apps">Mykistetty keskittimessä (napauta poistaaksesi mykistyksen)</string>
     <string name="hub_mute_toast">%1$s mykistetty keskittimessä</string>
+    <string name="hub_mute_app">Mykistä %1$s</string>
     <string name="hub_time_now">nyt</string>
     <string name="hub_time_mins">%1$dm sitten</string>
     <string name="hub_time_hours">%1$dh sitten</string>

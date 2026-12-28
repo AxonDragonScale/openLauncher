@@ -346,6 +346,7 @@
     <string name="hub_open_settings">Open settings</string>
     <string name="hub_muted_apps">Muted in Hub (tap to unmute)</string>
     <string name="hub_mute_toast">Muted %1$s in Hub</string>
+    <string name="hub_mute_app">Mute %1$s</string>
     <string name="hub_time_now">now</string>
     <string name="hub_time_mins">%1$dm ago</string>
     <string name="hub_time_hours">%1$dh ago</string>

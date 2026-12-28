@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -30,17 +29,17 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +60,9 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -72,19 +74,48 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationActionInfo
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
+import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.NotificationActionChipsRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.formatRelativeNotificationTime
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
-import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-private val HubCardBg: Color
-    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.card
-private val HubCardBorder = Color.White.copy(alpha = 0.14f)
+@Immutable
+internal data class HubAppGroup(
+    val appKey: String,
+    val packageName: String,
+    val userSerialNumber: Long,
+    val appLabel: String,
+    val items: List<HubNotificationItem>,
+)
+
+/**
+ * Groups notifications by profile-scoped [HubNotificationItem.appKey], keeping first-seen
+ * group order (newest notification first) and original item order within each group.
+ */
+internal fun groupHubNotifications(
+    notifications: List<HubNotificationItem>,
+): List<HubAppGroup> {
+    if (notifications.isEmpty()) return emptyList()
+    val grouped = LinkedHashMap<String, MutableList<HubNotificationItem>>()
+    for (item in notifications) {
+        grouped.getOrPut(item.appKey) { mutableListOf() }.add(item)
+    }
+    return grouped.map { (appKey, items) ->
+        val first = items.first()
+        HubAppGroup(
+            appKey = appKey,
+            packageName = first.packageName,
+            userSerialNumber = first.userSerialNumber,
+            appLabel = first.appLabel,
+            items = items,
+        )
+    }
+}
 
 @Composable
 fun NotificationHubOverlay(
@@ -127,31 +158,31 @@ fun NotificationHubOverlay(
         }
     }
 
-    val packageLabels = remember(allApps) {
-        allApps.associate { it.packageName to it.appLabel }
-    }
+    val appsByKey = remember(allApps) { allApps.associateBy { it.appKey } }
+    val appsByPackage = remember(allApps) { allApps.associateBy { it.packageName } }
+    val groups = remember(notifications) { groupHubNotifications(notifications) }
 
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.68f))
+            .background(Color.Black.copy(alpha = 0.76f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding()
             .padding(horizontal = 24.dp),
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(8.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
+            Box(
                 modifier = Modifier
-                    .weight(1f)
+                    .size(36.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .clickable(onClick = onClose)
-                    .padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+                    .clickable(role = Role.Button, onClick = onClose),
+                contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_back),
@@ -159,42 +190,72 @@ fun NotificationHubOverlay(
                     tint = HomeTextColor,
                     modifier = Modifier.size(22.dp),
                 )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = if (notifications.isNotEmpty()) {
-                        "${stringResource(R.string.hub_title)} · ${notifications.size}"
-                    } else {
-                        stringResource(R.string.hub_title)
-                    },
-                    style = MaterialTheme.typography.titleLarge.copy(shadow = WallpaperTextShadow),
-                    color = HomeTextColor,
-                    fontWeight = FontWeight.SemiBold,
-                )
             }
 
             if (notifications.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.hub_clear_all),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = HomeTextColor,
-                    fontWeight = FontWeight.SemiBold,
+                Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(10.dp))
-                        .clickable(onClick = onClearAll)
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .clickable(role = Role.Button, onClick = onClearAll)
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = null,
+                        tint = HomeTextColorDim,
+                        modifier = Modifier.size(14.dp),
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = stringResource(R.string.hub_clear_all),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = HomeTextColor,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.hub_title),
+                style = MaterialTheme.typography.headlineSmall.copy(shadow = WallpaperTextShadow),
+                color = HomeTextColor,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
+            if (notifications.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                    text = "· ${notifications.size}",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = HomeTextColorDim.copy(alpha = 0.72f),
+                    maxLines = 1,
                 )
             }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
+        HorizontalDivider(
+            color = Color.White.copy(alpha = 0.08f),
+            thickness = 0.5.dp,
+        )
 
         if (!isAccessEnabled) {
+            Spacer(modifier = Modifier.height(14.dp))
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(HubCardBg)
-                    .border(1.dp, HubCardBorder, RoundedCornerShape(18.dp))
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.White.copy(alpha = 0.06f))
                     .padding(16.dp),
             ) {
                 Row(
@@ -227,27 +288,24 @@ fun NotificationHubOverlay(
                     fontWeight = FontWeight.SemiBold,
                     color = HomeTextColor,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White.copy(alpha = 0.14f))
-                        .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.White.copy(alpha = 0.12f))
                         .clickable { MediaNotificationListener.openSettings(context) }
                         .padding(horizontal = 14.dp, vertical = 8.dp),
                 )
             }
-            Spacer(modifier = Modifier.height(12.dp))
         }
 
         LazyColumn(
-            contentPadding = PaddingValues(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            contentPadding = PaddingValues(top = 14.dp, bottom = 24.dp),
             modifier = Modifier.weight(1f),
         ) {
-            if (isAccessEnabled && notifications.isEmpty()) {
+            if (isAccessEnabled && groups.isEmpty()) {
                 item(key = "hub_empty") {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 36.dp, horizontal = 8.dp),
+                            .padding(vertical = 40.dp, horizontal = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Icon(
@@ -272,47 +330,146 @@ fun NotificationHubOverlay(
                     }
                 }
             } else {
-                items(
-                    items = notifications,
-                    key = { it.key },
-                ) { item ->
-                    HubNotificationCard(
-                        item = item,
-                        nowMillis = nowMillis,
-                        onOpen = { onOpenNotificationApp(item) },
-                        onDismiss = { onDismissNotification(item.key) },
-                        onMute = { onMutePackage(item.packageName, item.appLabel) },
-                        onInvokeAction = { action -> onInvokeAction(item, action) },
-                        onStartReply = { action -> onStartReply(item, action) },
-                    )
+                itemsIndexed(
+                    items = groups,
+                    key = { _, group -> group.appKey },
+                ) { groupIndex, group ->
+                    if (groupIndex > 0) {
+                        HorizontalDivider(
+                            color = Color.White.copy(alpha = 0.08f),
+                            thickness = 0.5.dp,
+                            modifier = Modifier.padding(vertical = 14.dp),
+                        )
+                    }
+                    val matchedApp = appsByKey[group.appKey] ?: appsByPackage[group.packageName]
+                    val muteLabel = stringResource(R.string.hub_mute_app, group.appLabel)
+
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (matchedApp != null) {
+                                AppIcon(app = matchedApp, size = 28.dp)
+                            } else {
+                                Box(
+                                    modifier = Modifier.size(28.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_notifications),
+                                        contentDescription = null,
+                                        tint = HomeTextColorDim.copy(alpha = 0.72f),
+                                        modifier = Modifier.size(20.dp),
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    text = group.appLabel,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        shadow = WallpaperTextShadow,
+                                    ),
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = HomeTextColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f, fill = false),
+                                )
+                                if (group.items.size > 1) {
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "· ${group.items.size}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = HomeTextColorDim.copy(alpha = 0.65f),
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClick = { onMutePackage(group.packageName, group.appLabel) },
+                                    )
+                                    .semantics { contentDescription = muteLabel },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_notifications_off),
+                                    contentDescription = null,
+                                    tint = HomeTextColorDim.copy(alpha = 0.52f),
+                                    modifier = Modifier.size(16.dp),
+                                )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = 36.dp, top = 4.dp),
+                        ) {
+                            group.items.forEachIndexed { itemIndex, item ->
+                                if (itemIndex > 0) {
+                                    HorizontalDivider(
+                                        color = Color.White.copy(alpha = 0.06f),
+                                        thickness = 0.5.dp,
+                                        modifier = Modifier.padding(
+                                            start = 4.dp,
+                                            end = 6.dp,
+                                            top = 8.dp,
+                                            bottom = 10.dp,
+                                        ),
+                                    )
+                                }
+                                HubNotificationRow(
+                                    item = item,
+                                    nowMillis = nowMillis,
+                                    onOpen = { onOpenNotificationApp(item) },
+                                    onDismiss = { onDismissNotification(item.key) },
+                                    onMute = { onMutePackage(item.packageName, item.appLabel) },
+                                    onInvokeAction = { action -> onInvokeAction(item, action) },
+                                    onStartReply = { action -> onStartReply(item, action) },
+                                )
+                            }
+                        }
+                    }
                 }
             }
         }
 
         if (mutedPackages.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(8.dp))
+            HorizontalDivider(
+                color = Color.White.copy(alpha = 0.08f),
+                thickness = 0.5.dp,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = stringResource(R.string.hub_muted_apps),
-                style = MaterialTheme.typography.labelMedium,
-                color = HomeTextColorDim,
+                style = MaterialTheme.typography.labelSmall,
+                color = HomeTextColorDim.copy(alpha = 0.65f),
             )
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState())
                     .padding(bottom = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 mutedPackages.sorted().forEach { pkg ->
-                    val label = packageLabels[pkg] ?: pkg
+                    val label = appsByPackage[pkg]?.appLabel ?: pkg
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(HubCardBg)
-                            .border(1.dp, HubCardBorder, RoundedCornerShape(14.dp))
-                            .clickable { onUnmutePackage(pkg) }
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) { onUnmutePackage(pkg) }
+                            .padding(horizontal = 4.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
@@ -321,7 +478,7 @@ fun NotificationHubOverlay(
                             tint = HomeTextColorDim,
                             modifier = Modifier.size(13.dp),
                         )
-                        Spacer(modifier = Modifier.width(6.dp))
+                        Spacer(modifier = Modifier.width(5.dp))
                         Text(
                             text = label,
                             style = MaterialTheme.typography.labelMedium,
@@ -336,7 +493,7 @@ fun NotificationHubOverlay(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HubNotificationCard(
+private fun HubNotificationRow(
     item: HubNotificationItem,
     nowMillis: Long,
     onOpen: () -> Unit,
@@ -352,26 +509,18 @@ private fun HubNotificationCard(
     val scope = rememberCoroutineScope()
     val offsetX = remember(item.key) { Animatable(0f) }
 
-    val shape = RoundedCornerShape(16.dp)
+    val heading = item.title.ifEmpty { item.text }
+    val body = if (item.title.isEmpty()) "" else item.text
     val relTime = formatRelativeNotificationTime(item.postTime, nowMillis)
+    val dismissLabel = stringResource(R.string.inline_notif_dismiss)
 
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer {
                 translationX = offsetX.value
                 alpha = (1f - (offsetX.value / (dismissThresholdPx * 1.4f))).coerceIn(0.25f, 1f)
             }
-            .clip(shape)
-            .background(HubCardBg)
-            .border(1.dp, HubCardBorder, shape)
-            .combinedClickable(
-                onClick = onOpen,
-                onLongClick = {
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    onMute()
-                },
-            )
             .pointerInput(item.key, dismissThresholdPx) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -410,76 +559,87 @@ private fun HubNotificationCard(
                         }
                     }
                 }
-            }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
+            },
+        verticalAlignment = Alignment.Top,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.weight(1f),
+        Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(8.dp))
+                    .combinedClickable(
+                        onClick = onOpen,
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            onMute()
+                        },
+                    )
+                    .padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(6.dp)
-                        .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.85f)),
-                )
-                Text(
-                    text = item.appLabel,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = HomeTextColorDim,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = heading,
+                        style = MaterialTheme.typography.bodyMedium.copy(
+                            shadow = WallpaperTextShadow,
+                        ),
+                        fontWeight = FontWeight.SemiBold,
+                        color = HomeTextColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = relTime,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = HomeTextColorDim.copy(alpha = 0.72f),
+                        maxLines = 1,
+                    )
+                }
+                if (body.isNotEmpty()) {
+                    Text(
+                        text = body,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            shadow = WallpaperTextShadow,
+                        ),
+                        color = HomeTextColorDim,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (item.actions.isNotEmpty()) {
+                NotificationActionChipsRow(
+                    actions = item.actions,
+                    contentColor = HomeTextColor,
+                    onActionClick = { action ->
+                        if (action.isReply) {
+                            onStartReply(action)
+                        } else {
+                            onInvokeAction(action)
+                        }
+                    },
+                    textShadow = WallpaperTextShadow,
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = relTime,
-                style = MaterialTheme.typography.labelSmall,
-                color = HomeTextColorDim.copy(alpha = 0.75f),
-            )
         }
-
-        if (item.title.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = item.title,
-                style = MaterialTheme.typography.bodyLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = HomeTextColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        if (item.text.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = item.text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = HomeTextColorDim,
-                maxLines = 3,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-
-        if (item.actions.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(4.dp))
-            NotificationActionChipsRow(
-                actions = item.actions,
-                contentColor = HomeTextColor,
-                onActionClick = { action ->
-                    if (action.isReply) {
-                        onStartReply(action)
-                    } else {
-                        onInvokeAction(action)
-                    }
-                },
+        Box(
+            modifier = Modifier
+                .size(34.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .clickable(
+                    role = Role.Button,
+                    onClick = onDismiss,
+                )
+                .semantics { contentDescription = dismissLabel },
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_close),
+                contentDescription = null,
+                tint = HomeTextColorDim.copy(alpha = 0.65f),
+                modifier = Modifier.size(15.dp),
             )
         }
     }

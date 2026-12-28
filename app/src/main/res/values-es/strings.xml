@@ -348,6 +348,7 @@
     <string name="hub_open_settings">Abrir ajustes</string>
     <string name="hub_muted_apps">Silenciadas en el centro (toca para reactivar)</string>
     <string name="hub_mute_toast">%1$s silenciada en el centro</string>
+    <string name="hub_mute_app">Silenciar %1$s</string>
     <string name="hub_time_now">ahora</string>
     <string name="hub_time_mins">hace %1$d min</string>
     <string name="hub_time_hours">hace %1$d h</string>

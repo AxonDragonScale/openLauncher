@@ -346,6 +346,7 @@
     <string name="hub_open_settings">Abrir configurações</string>
     <string name="hub_muted_apps">Silenciados na Central (toque para reativar)</string>
     <string name="hub_mute_toast">%1$s silenciado na Central</string>
+    <string name="hub_mute_app">Silenciar %1$s</string>
     <string name="hub_time_now">agora</string>
     <string name="hub_time_mins">há %1$dm</string>
     <string name="hub_time_hours">há %1$dh</string>

@@ -342,6 +342,7 @@
     <string name="hub_open_settings">Ouvrir les paramètres</string>
     <string name="hub_muted_apps">Masquées dans le Hub (toucher pour réactiver)</string>
     <string name="hub_mute_toast">%1$s masquée dans le Hub</string>
+    <string name="hub_mute_app">Masquer %1$s</string>
     <string name="hub_time_now">à l\'instant</string>
     <string name="hub_time_mins">il y a %1$d min</string>
     <string name="hub_time_hours">il y a %1$d h</string>

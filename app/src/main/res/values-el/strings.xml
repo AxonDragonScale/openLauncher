@@ -330,6 +330,7 @@
     <string name="hub_open_settings">Άνοιγμα ρυθμίσεων</string>
     <string name="hub_muted_apps">Σε σίγαση στο Κέντρο (πατήστε για κατάργηση σίγασης)</string>
     <string name="hub_mute_toast">Σίγαση %1$s στο Κέντρο</string>
+    <string name="hub_mute_app">Σίγαση %1$s</string>
     <string name="hub_time_now">τώρα</string>
     <string name="hub_time_mins">πριν από %1$dλ</string>
     <string name="hub_time_hours">πριν από %1$dω</string>
