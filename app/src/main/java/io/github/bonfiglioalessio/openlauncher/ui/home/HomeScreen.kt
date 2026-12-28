@@ -1509,6 +1509,8 @@ fun HomeScreen(
                             chips = resolvedQuickChips,
                             hubNotificationCount = hubNotifications.size,
                             isTorchOn = isTorchOn,
+                            notificationPreviews = notificationPreviews,
+                            showNotificationBadges = homePrefs.showNotificationPreviews,
                             contentPadding = PaddingValues(horizontal = 24.dp),
                             onActionClick = { action ->
                                 when (action) {

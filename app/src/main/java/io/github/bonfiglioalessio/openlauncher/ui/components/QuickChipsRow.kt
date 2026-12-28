@@ -36,6 +36,8 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
+import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
+import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.home.ResolvedQuickChip
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
@@ -45,6 +47,20 @@ private val ChipFillUnread = Color(0xE0222228)
 private val ChipBorder = Color.White.copy(alpha = 0.14f)
 private val ChipBorderHighlight = Color.White.copy(alpha = 0.55f)
 private val ChipOnWhiteInk = Color(0xFF141416)
+
+internal fun resolveQuickChipAppNotificationCount(
+    appKey: String,
+    previews: Map<String, AppNotificationPreview>,
+    showBadges: Boolean,
+): Int = if (showBadges) previews[appKey]?.count ?: 0 else 0
+
+internal fun formatQuickChipAppLabel(
+    appLabel: String,
+    notificationCount: Int,
+): String {
+    val badge = formatNotificationBadge(notificationCount) ?: return appLabel
+    return "$appLabel · $badge"
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -57,6 +73,8 @@ fun QuickChipsRow(
     onCustomizeChips: () -> Unit,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp),
+    notificationPreviews: Map<String, AppNotificationPreview> = emptyMap(),
+    showNotificationBadges: Boolean = false,
 ) {
     if (chips.isEmpty()) return
 
@@ -169,11 +187,22 @@ fun QuickChipsRow(
                 }
 
                 is ResolvedQuickChip.App -> {
+                    val unreadCount = resolveQuickChipAppNotificationCount(
+                        appKey = item.app.appKey,
+                        previews = notificationPreviews,
+                        showBadges = showNotificationBadges,
+                    )
+                    val hasUnread = unreadCount > 0
+                    val label = formatQuickChipAppLabel(item.app.appLabel, unreadCount)
                     Row(
                         modifier = Modifier
                             .clip(chipShape)
-                            .background(ChipFill)
-                            .border(1.dp, ChipBorder, chipShape)
+                            .background(if (hasUnread) ChipFillUnread else ChipFill)
+                            .border(
+                                width = 1.dp,
+                                color = if (hasUnread) ChipBorderHighlight else ChipBorder,
+                                shape = chipShape,
+                            )
                             .combinedClickable(
                                 onClick = { onAppClick(item.app) },
                                 onLongClick = {
@@ -187,9 +216,10 @@ fun QuickChipsRow(
                         AppIcon(app = item.app, size = 16.dp)
                         Spacer(modifier = Modifier.width(5.dp))
                         Text(
-                            text = item.app.appLabel,
+                            text = label,
                             style = MaterialTheme.typography.labelLarge,
-                            color = HomeTextColor.copy(alpha = 0.90f),
+                            fontWeight = if (hasUnread) FontWeight.SemiBold else FontWeight.Medium,
+                            color = if (hasUnread) HomeTextColor else HomeTextColor.copy(alpha = 0.90f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
