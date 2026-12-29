@@ -39,8 +39,8 @@ class BuiltInOutlineIconsTest {
     }
 
     @Test
-    fun `resolveOutlineGlyph leaves AI apps to synthesized outline fallback`() {
-        assertNull(resolveOutlineGlyph("com.google.android.apps.bard", "Gemini"))
+    fun `resolveOutlineGlyph uses sparkle for Gemini and synthesized fallback for other AI apps`() {
+        assertEquals(OutlineGlyph.AI_SPARKLE, resolveOutlineGlyph("com.google.android.apps.bard", "Gemini"))
         assertNull(resolveOutlineGlyph("com.openai.chatgpt", "ChatGPT"))
         assertNull(resolveOutlineGlyph("com.anthropic.claude", "Claude"))
         assertNull(resolveOutlineGlyph("ai.perplexity.app.android", "Perplexity"))

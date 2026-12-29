@@ -137,6 +137,7 @@ private val PACKAGE_GLYPH_MAP: Map<String, OutlineGlyph> = mapOf(
     "com.paypal.android.p2pmobile" to OutlineGlyph.WALLET_BANK,
     "com.revolut.revolut" to OutlineGlyph.WALLET_BANK,
     "com.satispay.customer" to OutlineGlyph.WALLET_BANK,
+    "com.google.android.apps.bard" to OutlineGlyph.AI_SPARKLE,
     "com.github.android" to OutlineGlyph.CODE_DEV,
     "com.termux" to OutlineGlyph.CODE_DEV,
     "host.exp.exponent" to OutlineGlyph.CODE_DEV,
