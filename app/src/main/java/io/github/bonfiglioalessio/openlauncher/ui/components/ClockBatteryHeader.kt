@@ -9,17 +9,28 @@ import android.graphics.Path as AndroidPath
 import android.graphics.RectF
 import android.os.BatteryManager
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,18 +47,25 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -64,6 +82,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoSnapshot
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.formatHeaderMetricText
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.readSystemInfoSnapshot
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.refreshDynamicSystemMetrics
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.updateSnapshotFromBatteryIntent
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherConditionKind
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
@@ -85,6 +109,7 @@ import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockOutlineTypeface
 import java.text.SimpleDateFormat
 import java.util.Date
+import kotlin.math.abs
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -101,29 +126,39 @@ fun ClockBatteryHeader(
     weatherTempUnit: WeatherTempUnit = WeatherTempUnit.AUTO,
     onWeatherClick: (() -> Unit)? = null,
     onWeatherLongClick: (() -> Unit)? = null,
+    enabledSystemMetrics: List<SystemInfoMetric> = SystemInfoMetric.DEFAULT_ENABLED,
+    activeSystemMetric: SystemInfoMetric? = SystemInfoMetric.BATTERY,
+    onSelectSystemMetric: ((SystemInfoMetric) -> Unit)? = null,
+    onSystemInfoLongClick: ((SystemInfoSnapshot) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var currentTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var batteryPercent by remember { mutableIntStateOf(readBatteryPercent(context)) }
+    var systemSnapshot by remember { mutableStateOf(readSystemInfoSnapshot(context)) }
+    val resolvedMetric = remember(enabledSystemMetrics, activeSystemMetric) {
+        SystemInfoMetric.resolveActive(activeSystemMetric?.id, enabledSystemMetrics)
+    }
+    val currentResolvedMetric by rememberUpdatedState(resolvedMetric)
 
     DisposableEffect(context, lifecycleOwner) {
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(ctx: Context?, intent: Intent?) {
                 when (intent?.action) {
                     Intent.ACTION_BATTERY_CHANGED -> {
-                        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
-                        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
-                        if (level >= 0 && scale > 0) {
-                            batteryPercent = (level * 100) / scale
-                        }
+                        systemSnapshot = updateSnapshotFromBatteryIntent(systemSnapshot, context, intent)
                     }
                     Intent.ACTION_TIME_TICK,
                     Intent.ACTION_TIME_CHANGED,
                     Intent.ACTION_TIMEZONE_CHANGED,
                     -> {
                         currentTimeMs = System.currentTimeMillis()
+                        if (currentResolvedMetric == SystemInfoMetric.RAM ||
+                            currentResolvedMetric == SystemInfoMetric.STORAGE ||
+                            currentResolvedMetric == SystemInfoMetric.UPTIME
+                        ) {
+                            systemSnapshot = refreshDynamicSystemMetrics(systemSnapshot, context)
+                        }
                     }
                 }
             }
@@ -137,14 +172,6 @@ fun ClockBatteryHeader(
         var isRegistered = false
         var initialAttach = true
 
-        fun applyBatteryIntent(intent: Intent?) {
-            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
-            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
-            if (level >= 0 && scale > 0) {
-                batteryPercent = (level * 100) / scale
-            }
-        }
-
         fun register() {
             val fromInitialAttach = initialAttach
             initialAttach = false
@@ -152,12 +179,14 @@ fun ClockBatteryHeader(
                 val sticky = context.registerReceiver(receiver, filter)
                 isRegistered = true
                 if (fromInitialAttach) {
-                    applyBatteryIntent(sticky)
+                    if (sticky != null) {
+                        systemSnapshot = updateSnapshotFromBatteryIntent(systemSnapshot, context, sticky)
+                    }
                     return
                 }
             }
             currentTimeMs = System.currentTimeMillis()
-            batteryPercent = readBatteryPercent(context)
+            systemSnapshot = readSystemInfoSnapshot(context)
         }
 
         fun unregister() {
@@ -249,18 +278,90 @@ fun ClockBatteryHeader(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            var lastStepDirection by remember { mutableIntStateOf(1) }
+            val density = LocalDensity.current
+            val touchSlop = LocalViewConfiguration.current.touchSlop
+            val metricSwipeThresholdPx = with(density) { 18.dp.toPx() }
+            val currentOnSelectMetric by rememberUpdatedState(onSelectSystemMetric)
+            val currentEnabledMetrics by rememberUpdatedState(enabledSystemMetrics)
+            val canCycleMetrics = enabledSystemMetrics.size > 1 && onSelectSystemMetric != null
+            val metricValueText = resolvedMetric?.let { metric ->
+                formatHeaderMetricText(metric, systemSnapshot, weatherTempUnit, locale)
+            }
+            val visibleMetric = resolvedMetric?.takeIf { metric ->
+                metricValueText != null || metric != SystemInfoMetric.BATTERY
+            }
+
+            fun stepActiveMetric(delta: Int) {
+                val next = SystemInfoMetric.stepMetric(currentResolvedMetric, currentEnabledMetrics, delta)
+                    ?: return
+                lastStepDirection = delta
+                if (next == SystemInfoMetric.RAM ||
+                    next == SystemInfoMetric.STORAGE ||
+                    next == SystemInfoMetric.UPTIME
+                ) {
+                    systemSnapshot = refreshDynamicSystemMetrics(systemSnapshot, context)
+                }
+                currentOnSelectMetric?.invoke(next)
+            }
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .weight(1f, fill = false)
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 40.dp)
                     .padding(end = if (activeWeather != null) 12.dp else 0.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(color = overlayTextColor),
-                        onClick = onDateClick,
-                    )
-                    .padding(top = 4.dp, bottom = 4.dp, end = 4.dp),
+                    .then(
+                        if (canCycleMetrics && visibleMetric != null) {
+                            Modifier.pointerInput(enabledSystemMetrics, touchSlop, metricSwipeThresholdPx) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(
+                                        requireUnconsumed = false,
+                                        pass = PointerEventPass.Initial,
+                                    )
+                                    var totalDx = 0f
+                                    var totalDy = 0f
+                                    var horizontalLocked = false
+                                    var fired = false
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        val change = event.changes.firstOrNull { it.id == down.id }
+                                            ?: event.changes.firstOrNull()
+                                            ?: break
+                                        if (!horizontalLocked) {
+                                            if (!change.pressed || change.isConsumed) break
+                                            val delta = change.positionChange()
+                                            totalDx += delta.x
+                                            totalDy += delta.y
+                                            val absX = abs(totalDx)
+                                            val absY = abs(totalDy)
+                                            if (maxOf(absX, absY) >= touchSlop) {
+                                                if (absX > absY * 1.2f) {
+                                                    horizontalLocked = true
+                                                    change.consume()
+                                                } else {
+                                                    break
+                                                }
+                                            }
+                                        } else {
+                                            val delta = change.positionChange()
+                                            totalDx += delta.x
+                                            totalDy += delta.y
+                                            change.consume()
+                                            if (!fired && abs(totalDx) >= metricSwipeThresholdPx) {
+                                                fired = true
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                stepActiveMetric(if (totalDx < 0f) 1 else -1)
+                                            }
+                                            if (!change.pressed) break
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Modifier
+                        }
+                    ),
             ) {
                 Text(
                     text = formattedDate,
@@ -269,24 +370,103 @@ fun ClockBatteryHeader(
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = ripple(color = overlayTextColor),
+                            onClick = onDateClick,
+                        )
+                        .padding(top = 4.dp, bottom = 4.dp, end = 4.dp),
                 )
-                if (batteryPercent >= 0) {
-                    Spacer(modifier = Modifier.width(8.dp))
+                if (visibleMetric != null) {
+                    val displayText = metricValueText ?: "--"
+                    val formattedMetricCopy = when (visibleMetric) {
+                        SystemInfoMetric.BATTERY -> displayText
+                        SystemInfoMetric.RAM -> stringResource(R.string.system_info_header_ram, displayText)
+                        SystemInfoMetric.STORAGE -> if (metricValueText != null) {
+                            stringResource(R.string.system_info_header_storage_free, metricValueText)
+                        } else {
+                            "--"
+                        }
+                        SystemInfoMetric.TEMPERATURE -> if (metricValueText != null) {
+                            stringResource(R.string.system_info_header_temperature, metricValueText)
+                        } else {
+                            "--"
+                        }
+                        SystemInfoMetric.UPTIME -> stringResource(R.string.system_info_header_uptime, displayText)
+                    }
+                    val metricLabel = stringResource(visibleMetric.labelRes)
+                    val metricA11y = stringResource(R.string.system_info_header_cd, metricLabel, displayText)
+                    val metricColor = overlayTextColor.copy(alpha = 0.72f)
+                    val metricInteractionSource = remember { MutableInteractionSource() }
+                    Spacer(modifier = Modifier.width(6.dp))
                     Box(
                         modifier = Modifier
                             .size(3.dp)
                             .clip(CircleShape)
                             .background(overlayTextColor.copy(alpha = 0.42f)),
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "$batteryPercent%",
-                        style = subtitleStyle,
-                        color = overlayTextColor.copy(alpha = 0.72f),
-                        maxLines = 1,
-                        softWrap = false,
-                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 40.dp)
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = metricA11y
+                            }
+                            .combinedClickable(
+                                interactionSource = metricInteractionSource,
+                                indication = null,
+                                onClick = {
+                                    if (canCycleMetrics) {
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        stepActiveMetric(1)
+                                    } else {
+                                        onDateClick()
+                                    }
+                                },
+                                onLongClick = onSystemInfoLongClick?.let { callback ->
+                                    {
+                                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                        val fresh = readSystemInfoSnapshot(context)
+                                        systemSnapshot = fresh
+                                        callback(fresh)
+                                    }
+                                },
+                            ),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .indication(metricInteractionSource, ripple(color = overlayTextColor))
+                                .padding(horizontal = 4.dp, vertical = 4.dp)
+                                .clipToBounds(),
+                        ) {
+                            AnimatedContent(
+                                targetState = visibleMetric to formattedMetricCopy,
+                                contentKey = { it.first },
+                                transitionSpec = {
+                                    val dir = if (lastStepDirection >= 0) 1 else -1
+                                    (slideInHorizontally(animationSpec = tween(160)) { it * dir } +
+                                        fadeIn(animationSpec = tween(160))) togetherWith
+                                        (slideOutHorizontally(animationSpec = tween(160)) { -it * dir } +
+                                            fadeOut(animationSpec = tween(120)))
+                                },
+                                label = "header_system_metric",
+                            ) { (_, text) ->
+                                Text(
+                                    text = text,
+                                    style = subtitleStyle,
+                                    color = metricColor,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                    }
                 }
             }
             if (activeWeather != null) {
@@ -585,8 +765,16 @@ private fun CleanOutlineClockText(
     }
 }
 
-private fun readBatteryPercent(context: Context): Int {
-    val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager ?: return -1
-    val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
-    return if (pct in 0..100) pct else -1
+@DrawableRes
+internal fun systemInfoMetricIconRes(
+    metric: SystemInfoMetric,
+    isCharging: Boolean = false,
+): Int = when (metric) {
+    SystemInfoMetric.BATTERY -> {
+        if (isCharging) R.drawable.ic_sys_battery_charging else R.drawable.ic_sys_battery
+    }
+    SystemInfoMetric.RAM -> R.drawable.ic_sys_ram
+    SystemInfoMetric.STORAGE -> R.drawable.ic_sys_storage
+    SystemInfoMetric.TEMPERATURE -> R.drawable.ic_sys_temperature
+    SystemInfoMetric.UPTIME -> R.drawable.ic_sys_uptime
 }
