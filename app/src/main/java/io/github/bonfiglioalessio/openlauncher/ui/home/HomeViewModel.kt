@@ -1323,6 +1323,10 @@ class HomeViewModel internal constructor(
         NotificationPreviewStore.dismissNotification(key)
     }
 
+    fun dismissHubNotifications(keys: List<String>) {
+        NotificationPreviewStore.dismissAll(keys)
+    }
+
     fun dismissAllHubNotifications() {
         NotificationPreviewStore.dismissAll(hubNotifications.value.map { it.key })
     }

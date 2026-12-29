@@ -2197,6 +2197,7 @@ fun HomeScreen(
                     allApps = allApps,
                     onOpenNotificationApp = openNotificationApp,
                     onDismissNotification = { key -> viewModel.dismissHubNotification(key) },
+                    onDismissNotifications = { keys -> viewModel.dismissHubNotifications(keys) },
                     onClearAll = { viewModel.dismissAllHubNotifications() },
                     onMutePackage = { pkg, appLabel ->
                         viewModel.setHubPackageMuted(pkg, muted = true)

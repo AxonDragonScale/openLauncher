@@ -63,4 +63,21 @@ class NotificationHubGroupingTest {
         assertEquals("com.slack|10", groups[1].appKey)
         assertEquals(listOf("w1"), groups[1].items.map { it.key })
     }
+
+    @Test
+    fun swipeDirectionDismissesPastThresholdInBothDirections() {
+        assertEquals(1, resolveHubCardSwipeDirection(offsetX = 100f, thresholdPx = 100f, cancelled = false))
+        assertEquals(1, resolveHubCardSwipeDirection(offsetX = 180f, thresholdPx = 100f, cancelled = false))
+        assertEquals(-1, resolveHubCardSwipeDirection(offsetX = -100f, thresholdPx = 100f, cancelled = false))
+        assertEquals(-1, resolveHubCardSwipeDirection(offsetX = -180f, thresholdPx = 100f, cancelled = false))
+    }
+
+    @Test
+    fun swipeDirectionReturnsZeroBelowThresholdOrWhenCancelled() {
+        assertEquals(0, resolveHubCardSwipeDirection(offsetX = 99f, thresholdPx = 100f, cancelled = false))
+        assertEquals(0, resolveHubCardSwipeDirection(offsetX = -99f, thresholdPx = 100f, cancelled = false))
+        assertEquals(0, resolveHubCardSwipeDirection(offsetX = 0f, thresholdPx = 100f, cancelled = false))
+        assertEquals(0, resolveHubCardSwipeDirection(offsetX = 200f, thresholdPx = 100f, cancelled = true))
+        assertEquals(0, resolveHubCardSwipeDirection(offsetX = -200f, thresholdPx = 100f, cancelled = true))
+    }
 }
