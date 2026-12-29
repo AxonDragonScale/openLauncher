@@ -42,6 +42,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Widget Touch & Scrolling**: Dragging or flicking across a widget no longer opens it by accident. In the Widgets overlay, dragging on a widget header or on a widget list already at its edge now scrolls the overlay instead of getting stuck, and widgets ignore touches while editing, with one outline around each widget and its controls.
 - **Live Light/Dark Switching**: The launcher now follows the system light/dark switch right away when an app language is selected, instead of at the next launch.
 
 ---

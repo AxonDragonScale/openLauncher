@@ -39,7 +39,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -100,12 +105,12 @@ fun WidgetsOverlay(
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.78f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
-            .navigationBarsPadding()
-            .padding(horizontal = OverlayHorizontalPadding),
+            .navigationBarsPadding(),
     ) {
         OverlayHeader(
             title = stringResource(R.string.chip_widgets),
             onBack = onClose,
+            modifier = Modifier.padding(horizontal = OverlayHorizontalPadding),
             count = widgets.size,
         ) {
             if (widgets.isNotEmpty()) {
@@ -129,6 +134,7 @@ fun WidgetsOverlay(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = OverlayHorizontalPadding)
                     .padding(top = 40.dp),
                 horizontalAlignment = Alignment.Start,
             ) {
@@ -187,13 +193,19 @@ fun WidgetsOverlay(
                     .fillMaxWidth()
                     .overlayTopFade(scrollState)
                     .verticalScroll(scrollState)
+                    // Inside the scroll, so the edit frame can extend past the widget into the margin.
+                    .padding(horizontal = OverlayHorizontalPadding)
                     .padding(top = 4.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 widgets.forEachIndexed { index, widget ->
                     val appWidgetId = widget.stored.appWidgetId
                     key(appWidgetId) {
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .then(if (editMode) Modifier.widgetEditFrame() else Modifier),
+                        ) {
                             if (editMode) {
                                 val label = remember(appWidgetId, widget.info) {
                                     runCatching { widget.info.loadLabel(context.packageManager) }
@@ -223,7 +235,7 @@ fun WidgetsOverlay(
                                     onReconfigure = { onReconfigure(appWidgetId) },
                                     onRemove = { onRemove(appWidgetId) },
                                 )
-                                Spacer(modifier = Modifier.height(6.dp))
+                                Spacer(modifier = Modifier.height(10.dp))
                             }
 
                             var widthDp by remember(appWidgetId) { mutableIntStateOf(0) }
@@ -246,8 +258,10 @@ fun WidgetsOverlay(
                                         detachFromExistingParent = false,
                                     )
                                     hostManager.attachHostViewToContainer(container, hostView)
-                                    (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = {
-                                        editMode = true
+                                    (hostView as? OpenLauncherAppWidgetHostView)?.apply {
+                                        onLongPressWidget = { editMode = true }
+                                        interactionsEnabled = !editMode
+                                        handOffScrollAtEdges = true
                                     }
                                     hostManager.applyHostViewTheme(hostView, monochromeTheme)
                                     hostManager.applyHostViewCornerRadius(hostView, cornerRadiusDp)
@@ -279,6 +293,23 @@ fun WidgetsOverlay(
     }
 }
 
+private val EditFrameOutset = 10.dp
+
+/**
+ * One outline around the edit controls and their widget. It is drawn into the side margin rather
+ * than padding the content, so entering edit mode never changes the widget's width.
+ */
+private fun Modifier.widgetEditFrame(): Modifier = drawBehind {
+    val outset = EditFrameOutset.toPx()
+    drawRoundRect(
+        color = HomeTextColor.copy(alpha = 0.35f),
+        topLeft = Offset(-outset, 0f),
+        size = Size(size.width + outset * 2, size.height),
+        cornerRadius = CornerRadius(24.dp.toPx()),
+        style = Stroke(width = 1.dp.toPx()),
+    )
+}.padding(vertical = EditFrameOutset)
+
 @Composable
 private fun OverlayWidgetEditBar(
     label: String,
@@ -292,15 +323,7 @@ private fun OverlayWidgetEditBar(
     onReconfigure: () -> Unit,
     onRemove: () -> Unit,
 ) {
-    val barShape = RoundedCornerShape(12.dp)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(barShape)
-            .background(Color.White.copy(alpha = 0.08f))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), barShape)
-            .padding(horizontal = 10.dp, vertical = 6.dp),
-    ) {
+    Column(modifier = Modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
