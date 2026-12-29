@@ -158,6 +158,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.HomeWidgetCarousel
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconGeneration
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
+import io.github.bonfiglioalessio.openlauncher.ui.components.LocalNotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.mediaDismissKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.nextDismissedMediaKey
@@ -1192,6 +1193,7 @@ fun HomeScreen(
         LocalUse24hClock provides use24hClock,
         LocalIconPackKey provides activeIconPackKey,
         LocalIconGeneration provides iconGeneration,
+        LocalNotificationBadgeStyle provides homePrefs.resolvedNotificationBadgeStyle,
         LocalOverlayText provides if (homeDarkText) LightWallpaperOverlayText else WallpaperOverlayText,
         LocalInvertOutlineIcons provides homeDarkText,
     ) {
@@ -1332,6 +1334,7 @@ fun HomeScreen(
                     isTorchOn = isTorchOn,
                     notificationPreviews = notificationPreviews,
                     showNotificationBadges = homePrefs.showNotificationPreviews,
+                    badgeStyle = homePrefs.resolvedNotificationBadgeStyle,
                     shape = homePrefs.resolvedQuickChipsShape,
                     alignment = homePrefs.resolvedQuickChipsAlignment,
                     displayMode = homePrefs.resolvedQuickChipsDisplayMode,

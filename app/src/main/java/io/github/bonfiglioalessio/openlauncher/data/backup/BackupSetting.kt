@@ -22,6 +22,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
@@ -161,6 +162,9 @@ sealed class BackupSetting(val name: String) {
             },
             Choice(PrefsRepository.FOLDER_OPEN_STYLE) { id ->
                 FolderOpenStyle.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.NOTIFICATION_BADGE_STYLE) { id ->
+                NotificationBadgeStyle.entries.idOrNull(id) { it.id }
             },
             Choice(PrefsRepository.QUICK_CHIPS_PLACEMENT) { id ->
                 QuickChipsPlacement.entries.idOrNull(id) { it.id }

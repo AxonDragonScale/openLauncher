@@ -66,6 +66,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WALLPAPER_NIGHT_DI
 import io.github.bonfiglioalessio.openlauncher.data.model.formatTimeOfDayMinutes
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
@@ -792,6 +794,7 @@ internal fun HomeSettingsContent(
     onOpenWeatherAppPicker: () -> Unit,
     onOpenNotifAccess: () -> Unit,
     onShowNotificationPreviewsChange: (Boolean) -> Unit,
+    onOpenNotificationBadgeStyleDialog: () -> Unit,
     onOpenInlineNotificationsDialog: () -> Unit,
     mindfulDelayAppsCount: Int,
     onMindfulDelayEnabledChange: (Boolean) -> Unit,
@@ -960,6 +963,16 @@ internal fun HomeSettingsContent(
         checked = homePrefs.showNotificationPreviews,
         onCheckedChange = onShowNotificationPreviewsChange,
     )
+    val hasAnyBadgeSurface = homePrefs.showNotificationPreviews ||
+        homePrefs.anyInlineNotifications ||
+        (homePrefs.showQuickChips && homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) })
+    if (hasAnyBadgeSurface) {
+        SettingsAction(
+            title = stringResource(R.string.settings_notif_badge_style),
+            subtitle = notificationBadgeStyleLabel(homePrefs.resolvedNotificationBadgeStyle),
+            onClick = onOpenNotificationBadgeStyleDialog,
+        )
+    }
     SettingsAction(
         title = stringResource(R.string.settings_inline_notif_title),
         subtitle = formatInlineNotificationsSummary(
