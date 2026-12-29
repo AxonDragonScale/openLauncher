@@ -34,6 +34,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Coherent Shortcut Outline Icons, Subtitles & Folder Counts**: Pinned shortcuts now render with synthesized monochrome outlines when the built-in Outline icon pack is active (keeping manual custom icon overrides intact and placing the small owning-app badge on a crisp contrasting circle). Shortcut rows on Home, in folders, and in the A-Z drawer (plus the shortcut long-press modal) now show a subtle `<App> · Shortcut` subtitle, Edit Favorites shortcut rows match with badge and custom icon support, and folder counts switch to **items** when a folder includes shortcuts.
 - **Folder-Based File Search** (#56): Added opt-in file search using Android's Storage Access Framework (`Settings -> Navigation & Search -> Search files`, zero extra manifest permissions). Pick folders to scan by filename for any file format in memory only while Search is open (never saved to disk or exported in backups), and tap a match to open it with the default app. Android 11+ blocks selecting the internal storage root or top-level `Download` folder directly.
 
+### Changed
+
+- **Recently Installed Window & Clear All**: Limited **Recently installed** apps to the last 30 days and added a **Clear all** button with an empty state (the clear timestamp stays device-local and is excluded from backups).
+
 ### Fixed
 
 - **Live Light/Dark Switching**: The launcher now follows the system light/dark switch right away when an app language is selected, instead of at the next launch.

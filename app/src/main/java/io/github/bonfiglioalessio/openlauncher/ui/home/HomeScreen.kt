@@ -2060,6 +2060,7 @@ fun HomeScreen(
                         recentApps = appIndex.recentInstalls,
                         onAppClick = { launchApp(it, false) },
                         onAppLongClick = { modals.modalApp = it },
+                        onClearAll = { viewModel.clearRecentInstalls() },
                         onBack = { viewModel.closeRecentInstalls() },
                     )
                 }

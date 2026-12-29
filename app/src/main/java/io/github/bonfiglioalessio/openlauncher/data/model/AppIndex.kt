@@ -68,6 +68,14 @@ data class AppIndex(
  * [DrawerFoldersMode.SECTION] they are collected in a Folders section between the letters and the
  * Work profile, reachable from its own rail entry.
  */
+const val RECENT_INSTALLS_WINDOW_MS: Long = 30L * 24L * 60L * 60L * 1000L
+
+fun recentInstallsCutoffMs(
+    nowMs: Long,
+    clearedAtMs: Long = 0L,
+    windowMs: Long = RECENT_INSTALLS_WINDOW_MS,
+): Long = maxOf(clearedAtMs.coerceAtLeast(0L), (nowMs - windowMs).coerceAtLeast(0L))
+
 fun buildAppIndex(
     apps: List<AppInfo>,
     privateSpace: PrivateSpaceState = PrivateSpaceState.Absent,
@@ -76,6 +84,7 @@ fun buildAppIndex(
     folders: List<HomeEntry.Folder> = emptyList(),
     drawerFoldersMode: DrawerFoldersMode = DrawerFoldersMode.SORTED,
     drawerShortcuts: List<HomeEntry.Shortcut> = emptyList(),
+    recentInstallsMinTimeMs: Long = 0L,
 ): AppIndex {
     val activeApps = apps.filterNot {
         it.isProfilePaused || (!it.isPrivateSpace && it.appKey in hiddenAppKeys)
@@ -259,6 +268,7 @@ fun buildAppIndex(
     val userApps = nonPrivateApps.filter { !it.isSystemApp }
     val recentSource = userApps.ifEmpty { nonPrivateApps }
     val recentInstalls = recentSource
+        .filter { it.firstInstallTime > recentInstallsMinTimeMs }
         .sortedByDescending { it.firstInstallTime }
         .take(maxRecent)
 

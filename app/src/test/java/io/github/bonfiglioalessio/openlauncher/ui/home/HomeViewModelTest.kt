@@ -16,6 +16,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.RECENT_INSTALLS_WINDOW_MS
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchHistoryEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
@@ -713,5 +714,61 @@ class HomeViewModelTest {
         privateSpaceStateFlow.value = PrivateSpaceState(isPresent = true, isLocked = false, isEntryHiddenWhenLocked = true)
         mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(HomeUiMode.Search, viewModel.uiMode.value)
+    }
+
+    @Test
+    fun `recentInstalls filters to 30 days, clears via persisted cutoff, and shows newer installs`() = runTest {
+        var now = 60L * 24L * 60L * 60L * 1000L
+        val oldApp = app("OldApp", "com.oldapp").copy(
+            firstInstallTime = now - RECENT_INSTALLS_WINDOW_MS - 1_000L,
+        )
+        val recentApp = app("RecentApp", "com.recentapp").copy(
+            firstInstallTime = now - 5_000L,
+        )
+        val futureDatedApp = app("FutureApp", "com.futureapp").copy(
+            firstInstallTime = now + 2_000L,
+        )
+        appListFlow.value = listOf(oldApp, recentApp, futureDatedApp).sorted()
+        coEvery { prefsRepository.setRecentInstallsClearedAtMs(any()) } answers {
+            homePrefsFlow.value = homePrefsFlow.value.copy(recentInstallsClearedAtMs = firstArg())
+        }
+
+        val mediaPlaybackMonitor = mockk<MediaPlaybackMonitor>(relaxed = true) {
+            every { playbackState } returns MutableStateFlow<MediaPlaybackState?>(null)
+        }
+        val localVm = HomeViewModel(
+            appRepository = appRepository,
+            favoriteDao = favoriteDao,
+            searchHistoryDao = searchHistoryDao,
+            todoTaskDao = todoTaskDao,
+            calendarRepository = calendarRepository,
+            prefsRepository = prefsRepository,
+            mediaPlaybackMonitor = mediaPlaybackMonitor,
+            ioDispatcher = mainDispatcherRule.testDispatcher,
+            defaultDispatcher = mainDispatcherRule.testDispatcher,
+            nowMs = { now },
+        )
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(
+            listOf(futureDatedApp, recentApp),
+            localVm.appIndex.value.recentInstalls,
+        )
+
+        localVm.clearRecentInstalls()
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { prefsRepository.setRecentInstallsClearedAtMs(futureDatedApp.firstInstallTime) }
+        assertTrue(localVm.appIndex.value.recentInstalls.isEmpty())
+
+        val brandNewApp = app("BrandNew", "com.brandnew").copy(
+            firstInstallTime = futureDatedApp.firstInstallTime + 1_000L,
+        )
+        now = brandNewApp.firstInstallTime + 500L
+        appListFlow.value = listOf(oldApp, recentApp, futureDatedApp, brandNewApp).sorted()
+        localVm.openRecentInstalls()
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf(brandNewApp), localVm.appIndex.value.recentInstalls)
     }
 }

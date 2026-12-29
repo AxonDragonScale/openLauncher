@@ -8,6 +8,9 @@
     <string name="frequent_searches">Usein haetut</string>
     <string name="search_empty_hint">Hae sovellusta: viimeisin tulos ja usein haetut näkyvät tässä</string>
     <string name="recent_installs">Äskettäin asennetut</string>
+    <string name="recent_installs_clear_all">Tyhjennä kaikki</string>
+    <string name="recent_installs_empty_title">Ei äskettäin asennettuja sovelluksia</string>
+    <string name="recent_installs_empty_desc">Viimeisen 30 päivän aikana asennetut sovellukset näkyvät täällä</string>
     <string name="settings">Asetukset</string>
     <string name="add_to_favorites">Lisää suosikkeihin</string>
     <string name="remove_from_favorites">Poista suosikeista</string>

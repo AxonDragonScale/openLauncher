@@ -8,6 +8,9 @@
     <string name="frequent_searches">Buscas frequentes</string>
     <string name="search_empty_hint">Busque um app: seu Último resultado e suas Buscas frequentes aparecerão aqui</string>
     <string name="recent_installs">Instalados recentemente</string>
+    <string name="recent_installs_clear_all">Limpar tudo</string>
+    <string name="recent_installs_empty_title">Nenhum app instalado recentemente</string>
+    <string name="recent_installs_empty_desc">Os apps instalados nos últimos 30 dias aparecerão aqui</string>
     <string name="settings">Configurações</string>
     <string name="add_to_favorites">Adicionar aos favoritos</string>
     <string name="remove_from_favorites">Remover dos favoritos</string>

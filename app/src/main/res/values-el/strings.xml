@@ -8,6 +8,9 @@
     <string name="frequent_searches">Συχνές αναζητήσεις</string>
     <string name="search_empty_hint">Αναζητήστε μια εφαρμογή: το Τελευταίο αποτέλεσμα και οι Συχνές αναζητήσεις θα εμφανιστούν εδώ</string>
     <string name="recent_installs">Πρόσφατες εγκαταστάσεις</string>
+    <string name="recent_installs_clear_all">Εκκαθάριση όλων</string>
+    <string name="recent_installs_empty_title">Δεν υπάρχουν πρόσφατα εγκατεστημένες εφαρμογές</string>
+    <string name="recent_installs_empty_desc">Οι εφαρμογές που εγκαταστάθηκαν τις τελευταίες 30 ημέρες θα εμφανίζονται εδώ</string>
     <string name="settings">Ρυθμίσεις</string>
     <string name="add_to_favorites">Προσθήκη στα αγαπημένα</string>
     <string name="remove_from_favorites">Αφαίρεση από τα αγαπημένα</string>

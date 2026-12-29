@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -173,6 +174,8 @@ data class HomePrefs(
     val widgetCarouselHeight: String = WidgetCarouselHeight.MEDIUM.id,
     val widgetMonochromeTheme: Boolean = true,
     val widgetCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
+    /** Device-local timestamp of the last "Clear all" in Recently installed; never exported in backups. */
+    val recentInstallsClearedAtMs: Long = 0L,
 ) {
     val resolvedFavoritesDisplayMode: FavoritesDisplayMode
         get() = FavoritesDisplayMode.fromId(favoritesDisplayMode)
@@ -344,6 +347,8 @@ class PrefsRepository internal constructor(
         val WIDGET_CAROUSEL_HEIGHT = stringPreferencesKey("widget_carousel_height")
         val WIDGET_MONOCHROME_THEME = booleanPreferencesKey("widget_monochrome_theme")
         val WIDGET_CORNER_RADIUS_DP = intPreferencesKey("widget_corner_radius_dp")
+        /** Device-local timestamp of the last "Clear all" in Recently installed; never exported in backups. */
+        val RECENT_INSTALLS_CLEARED_AT_MS = longPreferencesKey("recent_installs_cleared_at_ms")
     }
 
     /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */
@@ -497,6 +502,7 @@ class PrefsRepository internal constructor(
             widgetMonochromeTheme = p[WIDGET_MONOCHROME_THEME] ?: true,
             widgetCornerRadiusDp = p[WIDGET_CORNER_RADIUS_DP]?.let(::clampWidgetCornerRadiusDp)
                 ?: WIDGET_CORNER_RADIUS_AUTO,
+            recentInstallsClearedAtMs = (p[RECENT_INSTALLS_CLEARED_AT_MS] ?: 0L).coerceAtLeast(0L),
         )
     }.distinctUntilChanged()
 
@@ -983,6 +989,17 @@ class PrefsRepository internal constructor(
 
     suspend fun setWidgetCornerRadiusDp(radiusDp: Int) {
         dataStore.edit { it[WIDGET_CORNER_RADIUS_DP] = clampWidgetCornerRadiusDp(radiusDp) }
+    }
+
+    suspend fun setRecentInstallsClearedAtMs(timestampMs: Long) {
+        val clamped = timestampMs.coerceAtLeast(0L)
+        dataStore.edit { prefs ->
+            if (clamped == 0L) {
+                prefs.remove(RECENT_INSTALLS_CLEARED_AT_MS)
+            } else {
+                prefs[RECENT_INSTALLS_CLEARED_AT_MS] = clamped
+            }
+        }
     }
 
     /** The stored values as they are now, for a backup. */

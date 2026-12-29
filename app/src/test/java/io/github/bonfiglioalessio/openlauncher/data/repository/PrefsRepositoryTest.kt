@@ -698,4 +698,26 @@ class PrefsRepositoryTest {
             repo.setAlphabetEdgeSizeDp(40)
             assertEquals(40, repo.homePrefs.first().alphabetEdgeSizeDp)
         }
+
+    @Test
+    fun `recentInstallsClearedAtMs defaults to zero, persists positive values, and clears on non-positive`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            assertEquals(0L, repo.homePrefs.first().recentInstallsClearedAtMs)
+
+            repo.setRecentInstallsClearedAtMs(1_700_000_000_000L)
+            assertEquals(1_700_000_000_000L, repo.homePrefs.first().recentInstallsClearedAtMs)
+
+            repo.setRecentInstallsClearedAtMs(0L)
+            assertEquals(0L, repo.homePrefs.first().recentInstallsClearedAtMs)
+            assertNull(repo.snapshot()[PrefsRepository.RECENT_INSTALLS_CLEARED_AT_MS])
+
+            repo.setRecentInstallsClearedAtMs(42L)
+            assertEquals(42L, repo.homePrefs.first().recentInstallsClearedAtMs)
+
+            repo.setRecentInstallsClearedAtMs(-100L)
+            assertEquals(0L, repo.homePrefs.first().recentInstallsClearedAtMs)
+            assertNull(repo.snapshot()[PrefsRepository.RECENT_INSTALLS_CLEARED_AT_MS])
+        }
 }

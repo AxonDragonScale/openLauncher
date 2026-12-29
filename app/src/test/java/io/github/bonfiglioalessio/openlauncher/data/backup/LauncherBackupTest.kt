@@ -888,4 +888,21 @@ class LauncherBackupTest {
         assertEquals(64, clamped.settings.numbers[PrefsRepository.LIST_SIDE_PADDING_DP.name])
     }
 
+    @Test
+    fun `recent installs clear timestamp stays device-local and is excluded from backups`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.RECENT_INSTALLS_CLEARED_AT_MS to 1_700_000_000_000L,
+        )
+        val backup = LauncherBackup(
+            appVersion = "1.8.0",
+            language = null,
+            settings = exportSettings(prefs, oldPhone),
+            home = emptyList(),
+            todos = null,
+        )
+        val json = encodeLauncherBackup(backup)
+        assertFalse(json.contains(PrefsRepository.RECENT_INSTALLS_CLEARED_AT_MS.name))
+        assertFalse(RESTORED_PREF_KEYS.contains(PrefsRepository.RECENT_INSTALLS_CLEARED_AT_MS))
+    }
+
 }

@@ -51,6 +51,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.buildAppIndex
+import io.github.bonfiglioalessio.openlauncher.data.model.recentInstallsCutoffMs
 import io.github.bonfiglioalessio.openlauncher.data.model.buildFolderEntries
 import io.github.bonfiglioalessio.openlauncher.data.model.buildHomeEntries
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
@@ -77,6 +78,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -151,6 +153,7 @@ class HomeViewModel internal constructor(
     private val shortcutRepository: HomeShortcutRepository? = null,
     private val contactsRepository: ContactsRepository? = null,
     private val fileSearchRepository: FileSearchRepository? = null,
+    private val nowMs: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
     @Inject
@@ -338,6 +341,15 @@ class HomeViewModel internal constructor(
         prefsRepository.homePrefs.map { it.resolvedDrawerFoldersMode }.distinctUntilChanged(),
     ) { drawerIds, mode -> drawerIds to mode }
 
+    private val recentInstallsNowMs = MutableStateFlow(nowMs())
+
+    private val recentInstallsMinTimeMs: Flow<Long> = combine(
+        prefsRepository.homePrefs.map { it.recentInstallsClearedAtMs }.distinctUntilChanged(),
+        recentInstallsNowMs,
+    ) { clearedAtMs, currentNowMs ->
+        recentInstallsCutoffMs(nowMs = currentNowMs, clearedAtMs = clearedAtMs)
+    }.distinctUntilChanged()
+
     val appIndex: StateFlow<AppIndex> = combine(
         combine(labeledApps, appRepository.privateSpaceState, hiddenAppKeys) { apps, ps, hidden ->
             Triple(apps, ps, hidden)
@@ -345,7 +357,8 @@ class HomeViewModel internal constructor(
         resolvedFolders,
         drawerFoldersConfig,
         allResolvedShortcuts,
-    ) { (apps, privateSpace, hidden), folderEntries, (drawerIds, mode), resolvedShortcuts ->
+        recentInstallsMinTimeMs,
+    ) { (apps, privateSpace, hidden), folderEntries, (drawerIds, mode), resolvedShortcuts, minInstallTimeMs ->
         val drawerFolders = if (drawerIds.isEmpty()) emptyList() else folderEntries.filter { it.id in drawerIds }
         val drawerShortcuts = if (resolvedShortcuts.isEmpty()) emptyList() else {
             resolvedShortcuts.filter { it.shortcut.isInDrawer }
@@ -357,6 +370,7 @@ class HomeViewModel internal constructor(
             folders = drawerFolders,
             drawerFoldersMode = mode,
             drawerShortcuts = drawerShortcuts,
+            recentInstallsMinTimeMs = minInstallTimeMs,
         )
     }
         .flowOn(defaultDispatcher)
@@ -794,7 +808,18 @@ class HomeViewModel internal constructor(
 
     fun openRecentInstalls() {
         pendingOpenPrivateSpaceOnUnlock = false
+        recentInstallsNowMs.value = nowMs()
         _uiMode.value = HomeUiMode.RecentInstalls
+    }
+
+    fun clearRecentInstalls() {
+        val currentNow = nowMs()
+        val newestShown = appIndex.value.recentInstalls.maxOfOrNull { it.firstInstallTime } ?: 0L
+        val clearedAt = maxOf(currentNow, newestShown)
+        recentInstallsNowMs.value = currentNow
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setRecentInstallsClearedAtMs(clearedAt)
+        }
     }
 
     fun openAlphabetList() {
