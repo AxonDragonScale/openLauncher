@@ -293,8 +293,8 @@ fun NotificationHubOverlay(
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 40.dp, horizontal = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
+                            .padding(vertical = 32.dp),
+                        horizontalAlignment = Alignment.Start,
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_notifications),
