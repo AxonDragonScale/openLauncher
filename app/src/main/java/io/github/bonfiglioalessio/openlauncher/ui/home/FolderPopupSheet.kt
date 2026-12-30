@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -64,6 +64,10 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.OpenLauncherAppWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeShortcutRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
+import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeader
+import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeaderIconAction
+import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberOverlayHeaderHorizontalPadding
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
@@ -79,6 +83,10 @@ internal fun folderAppListMaxHeight(style: FolderOpenStyle, hasWidget: Boolean):
 private fun LazyListState.isAtTop(): Boolean =
     firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
 
+/**
+ * A folder rendered in the container chosen by [openStyle]: the compact sheet/popup body, or the
+ * full-screen page that uses the shared overlay header, padding and top fade.
+ */
 @Composable
 fun FolderPopupSheet(
     folder: HomeEntry.Folder,
@@ -105,18 +113,15 @@ fun FolderPopupSheet(
     /** Two-column app grid for wide-screen tablets. */
     appsTwoColumn: Boolean = false,
 ) {
-    var expandedAppKeys by remember(folder.id) { mutableStateOf(emptySet<String>()) }
-    val hasWidget = resolvedWidget != null && widgetHostManager != null
-    val effectiveShowLabels = showLabels || !showIcons
     val isFullPage = openStyle == FolderOpenStyle.FULL_PAGE
+    val hasWidget = resolvedWidget != null && widgetHostManager != null
     val maxAppsHeight = folderAppListMaxHeight(openStyle, hasWidget)
-    val overlayText = LocalOverlayText.current
-    val ink = overlayText.text
-    val onInk = overlayText.onText
+    val listState = remember(folder.id) { LazyListState() }
     val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val ink = LocalOverlayText.current.text
+
     // Full page closes on a downward swipe from the top of the list, like Search.
     val dismissThresholdPx = with(LocalDensity.current) { 48.dp.toPx() }
-    val listState = remember(folder.id) { LazyListState() }
     val listSwipeTracker = remember(folder.id, dismissThresholdPx) {
         SwipeThresholdTracker(dismissThresholdPx)
     }
@@ -161,276 +166,403 @@ fun FolderPopupSheet(
         Modifier
     }
 
+    val headerPad = rememberOverlayHeaderHorizontalPadding()
+    val horizontalPad = rememberOverlayHorizontalPadding()
+    val sheetPad = if (appsTwoColumn) 28.dp else 20.dp
+
     Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(if (isFullPage) Modifier.fillMaxHeight() else Modifier)
-            .then(pageSwipeDismiss)
-            .padding(
-                start = if (appsTwoColumn) 28.dp else 20.dp,
-                end = if (appsTwoColumn) 28.dp else 20.dp,
-                top = if (appsTwoColumn) 8.dp else 6.dp,
-                bottom = if (appsTwoColumn) 12.dp else 6.dp,
-            ),
+        modifier = modifier.then(
+            if (isFullPage) {
+                Modifier
+                    .fillMaxSize()
+                    .then(pageSwipeDismiss)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = sheetPad,
+                        end = sheetPad,
+                        top = if (appsTwoColumn) 8.dp else 6.dp,
+                        bottom = if (appsTwoColumn) 12.dp else 6.dp,
+                    )
+            },
+        ),
     ) {
-        Row(
+        if (isFullPage) {
+            // Tapping the overlay header is not an empty wallpaper area: keep the page open.
+            Box(modifier = Modifier.pointerInput(Unit) { detectTapGestures { } }) {
+                OverlayHeader(
+                    title = folder.name,
+                    onBack = onDismiss,
+                    count = folder.totalItemCount,
+                    modifier = Modifier.padding(horizontal = headerPad),
+                ) {
+                    OverlayHeaderIconAction(
+                        icon = R.drawable.ic_edit,
+                        contentDescription = stringResource(R.string.folder_edit_cd),
+                        onClick = onEditFolder,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(12.dp))
+        } else {
+            FolderSheetHeader(folder = folder, onEditFolder = onEditFolder)
+            HorizontalDivider(
+                color = ink.copy(alpha = 0.10f),
+                modifier = Modifier.padding(
+                    top = if (appsTwoColumn) 10.dp else 8.dp,
+                    bottom = if (appsTwoColumn) 12.dp else 8.dp,
+                ),
+            )
+        }
+
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                // Keep header taps from reaching the full page's tap-to-dismiss.
-                .pointerInput(Unit) { detectTapGestures { } },
+                .then(if (isFullPage) Modifier.weight(1f) else Modifier)
+                .padding(
+                    start = if (isFullPage) horizontalPad else 0.dp,
+                    end = if (isFullPage) horizontalPad else 0.dp,
+                    bottom = if (isFullPage) 12.dp else 0.dp,
+                ),
+        ) {
+            FolderWidgetSlot(
+                folder = folder,
+                resolvedWidget = resolvedWidget,
+                widgetHostManager = widgetHostManager,
+                widgetMonochromeTheme = widgetMonochromeTheme,
+                widgetCornerRadiusDp = widgetCornerRadiusDp,
+                onEditFolder = onEditFolder,
+            )
+            if (folder.totalItemCount == 0 && !hasWidget) {
+                FolderEmptyState(
+                    onEditFolder = onEditFolder,
+                    modifier = if (isFullPage) {
+                        Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    } else {
+                        Modifier.fillMaxWidth()
+                    },
+                    verticalArrangement = if (isFullPage) Arrangement.Center else Arrangement.Top,
+                )
+            } else if (folder.totalItemCount > 0) {
+                val listModifier = if (isFullPage) {
+                    Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .overlayTopFade(listState)
+                        .nestedScroll(listSwipeDismiss)
+                } else {
+                    maxAppsHeight
+                        ?.let { Modifier.fillMaxWidth().heightIn(max = it) }
+                        ?: Modifier.fillMaxWidth()
+                }
+                FolderItemList(
+                    folder = folder,
+                    notificationPreviews = notificationPreviews,
+                    showNotificationPreviews = showNotificationPreviews,
+                    inlineNotifications = inlineNotifications,
+                    inlineEnabled = inlineEnabled,
+                    nowMillis = nowMillis,
+                    inlineActions = inlineActions,
+                    onAppClick = onAppClick,
+                    onAppLongClick = onAppLongClick,
+                    onShortcutClick = onShortcutClick,
+                    onShortcutLongClick = onShortcutLongClick,
+                    onDismiss = onDismiss,
+                    showIcons = showIcons,
+                    showLabels = showLabels,
+                    appsTwoColumn = appsTwoColumn,
+                    state = listState,
+                    modifier = listModifier,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FolderSheetHeader(
+    folder: HomeEntry.Folder,
+    onEditFolder: () -> Unit,
+) {
+    val overlayText = LocalOverlayText.current
+    val ink = overlayText.text
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = folder.name,
-                    style = MaterialTheme.typography.titleLarge.copy(shadow = overlayText.shadow),
-                    fontWeight = FontWeight.Bold,
-                    color = ink,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                val countRes = if (folder.shortcuts.isNotEmpty()) {
-                    R.plurals.folder_items_count
-                } else {
-                    R.plurals.folder_apps_count
-                }
-                Text(
-                    text = "· ${pluralStringResource(countRes, folder.totalItemCount, folder.totalItemCount)}",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = ink.copy(alpha = 0.52f),
-                    maxLines = 1,
-                )
-            }
+            Text(
+                text = folder.name,
+                style = MaterialTheme.typography.titleLarge.copy(shadow = overlayText.shadow),
+                fontWeight = FontWeight.Bold,
+                color = ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f, fill = false),
+            )
             Spacer(modifier = Modifier.width(8.dp))
-            IconButton(
-                onClick = onEditFolder,
-                modifier = Modifier.size(36.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_edit),
-                    contentDescription = stringResource(R.string.folder_edit_cd),
-                    tint = ink.copy(alpha = 0.85f),
-                    modifier = Modifier.size(20.dp),
-                )
+            val countRes = if (folder.shortcuts.isNotEmpty()) {
+                R.plurals.folder_items_count
+            } else {
+                R.plurals.folder_apps_count
             }
+            Text(
+                text = "· ${pluralStringResource(countRes, folder.totalItemCount, folder.totalItemCount)}",
+                style = MaterialTheme.typography.labelMedium,
+                color = ink.copy(alpha = 0.52f),
+                maxLines = 1,
+            )
         }
+        Spacer(modifier = Modifier.width(8.dp))
+        IconButton(
+            onClick = onEditFolder,
+            modifier = Modifier.size(36.dp),
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_edit),
+                contentDescription = stringResource(R.string.folder_edit_cd),
+                tint = ink.copy(alpha = 0.85f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
 
-        HorizontalDivider(
-            color = ink.copy(alpha = 0.10f),
-            modifier = Modifier.padding(
-                top = if (appsTwoColumn) 10.dp else 8.dp,
-                bottom = if (appsTwoColumn) 12.dp else 8.dp,
-            ),
+@Composable
+private fun FolderWidgetSlot(
+    folder: HomeEntry.Folder,
+    resolvedWidget: ResolvedHomeWidget?,
+    widgetHostManager: HomeWidgetHostManager?,
+    widgetMonochromeTheme: Boolean,
+    widgetCornerRadiusDp: Int,
+    onEditFolder: () -> Unit,
+) {
+    if (resolvedWidget != null && widgetHostManager != null) {
+        val density = LocalDensity.current
+        var widthDp by remember(resolvedWidget.stored.appWidgetId) { mutableIntStateOf(0) }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(folder.widgetHeight.heightDp.dp)
+                .onSizeChanged { size ->
+                    val wDp = with(density) { size.width.toDp().value.roundToInt() }
+                    if (wDp > 0 && wDp != widthDp) {
+                        widthDp = wDp
+                    }
+                },
+        ) {
+            val syncHostView: (FrameLayout) -> Unit = { container ->
+                val hostView = widgetHostManager.getOrCreateHostView(
+                    appWidgetId = resolvedWidget.stored.appWidgetId,
+                    info = resolvedWidget.info,
+                    detachFromExistingParent = false,
+                )
+                widgetHostManager.attachHostViewToContainer(container, hostView)
+                (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = onEditFolder
+                widgetHostManager.applyHostViewTheme(hostView, widgetMonochromeTheme)
+                widgetHostManager.applyHostViewCornerRadius(hostView, widgetCornerRadiusDp)
+                if (widthDp > 0) {
+                    widgetHostManager.updateHostViewSize(
+                        view = hostView,
+                        widthDp = widthDp,
+                        heightDp = folder.widgetHeight.heightDp,
+                    )
+                }
+            }
+            AndroidView(
+                factory = { ctx ->
+                    FrameLayout(ctx).also(syncHostView)
+                },
+                update = syncHostView,
+                onReset = { container ->
+                    widgetHostManager.detachHostViewFromContainer(container)
+                },
+                onRelease = { container ->
+                    widgetHostManager.detachHostViewFromContainer(container)
+                },
+                modifier = Modifier.matchParentSize(),
+            )
+        }
+        if (folder.totalItemCount > 0) {
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+    }
+}
+
+@Composable
+private fun FolderEmptyState(
+    onEditFolder: () -> Unit,
+    modifier: Modifier = Modifier,
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
+) {
+    val overlayText = LocalOverlayText.current
+    val ink = overlayText.text
+    val onInk = overlayText.onText
+    Column(
+        modifier = modifier.padding(vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = verticalArrangement,
+    ) {
+        Text(
+            text = stringResource(R.string.folder_empty_hint),
+            style = MaterialTheme.typography.bodyMedium.copy(shadow = overlayText.shadow),
+            color = ink.copy(alpha = 0.62f),
         )
+        Spacer(modifier = Modifier.height(14.dp))
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(14.dp))
+                .background(ink)
+                .clickable { onEditFolder() }
+                .padding(horizontal = 18.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_add),
+                contentDescription = null,
+                tint = onInk,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(6.dp))
+            Text(
+                text = stringResource(R.string.folder_add_apps),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = onInk,
+            )
+        }
+    }
+}
 
-        if (resolvedWidget != null && widgetHostManager != null) {
-            val density = LocalDensity.current
-            var widthDp by remember(resolvedWidget.stored.appWidgetId) { mutableIntStateOf(0) }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(folder.widgetHeight.heightDp.dp)
-                    .onSizeChanged { size ->
-                        val wDp = with(density) { size.width.toDp().value.roundToInt() }
-                        if (wDp > 0 && wDp != widthDp) {
-                            widthDp = wDp
-                        }
-                    },
-            ) {
-                val syncHostView: (FrameLayout) -> Unit = { container ->
-                    val hostView = widgetHostManager.getOrCreateHostView(
-                        appWidgetId = resolvedWidget.stored.appWidgetId,
-                        info = resolvedWidget.info,
-                        detachFromExistingParent = false,
-                    )
-                    widgetHostManager.attachHostViewToContainer(container, hostView)
-                    (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = onEditFolder
-                    widgetHostManager.applyHostViewTheme(hostView, widgetMonochromeTheme)
-                    widgetHostManager.applyHostViewCornerRadius(hostView, widgetCornerRadiusDp)
-                    if (widthDp > 0) {
-                        widgetHostManager.updateHostViewSize(
-                            view = hostView,
-                            widthDp = widthDp,
-                            heightDp = folder.widgetHeight.heightDp,
-                        )
+@Composable
+private fun FolderItemList(
+    folder: HomeEntry.Folder,
+    notificationPreviews: Map<String, AppNotificationPreview>,
+    showNotificationPreviews: Boolean,
+    inlineNotifications: Map<String, List<HubNotificationItem>>,
+    inlineEnabled: Boolean,
+    nowMillis: Long,
+    inlineActions: InlineNotificationActions,
+    onAppClick: (AppInfo) -> Unit,
+    onAppLongClick: (AppInfo) -> Unit,
+    onShortcutClick: (HomeEntry.Shortcut) -> Unit,
+    onShortcutLongClick: (HomeEntry.Shortcut) -> Unit,
+    onDismiss: () -> Unit,
+    showIcons: Boolean,
+    showLabels: Boolean,
+    appsTwoColumn: Boolean,
+    state: LazyListState,
+    modifier: Modifier = Modifier,
+) {
+    var expandedAppKeys by remember(folder.id) { mutableStateOf(emptySet<String>()) }
+    val effectiveShowLabels = showLabels || !showIcons
+    val renderApp: @Composable (AppInfo) -> Unit = { app ->
+        val notifCount = if (showNotificationPreviews) {
+            notificationPreviews[app.appKey]?.count ?: 0
+        } else {
+            0
+        }
+        val subtitle = if (effectiveShowLabels && app.isWorkProfile) {
+            stringResource(R.string.work_section_title)
+        } else {
+            null
+        }
+        ExpandableAppRow(
+            app = app,
+            subtitle = subtitle,
+            badgeCount = notifCount,
+            notifications = inlineNotifications[app.appKey].orEmpty(),
+            inlineEnabled = inlineEnabled,
+            expanded = app.appKey in expandedAppKeys,
+            onExpandedChange = { open ->
+                expandedAppKeys = if (open) expandedAppKeys + app.appKey else expandedAppKeys - app.appKey
+            },
+            actions = inlineActions,
+            nowMillis = nowMillis,
+            iconSize = if (appsTwoColumn) 30.dp else 36.dp,
+            showIcon = showIcons,
+            showLabel = showLabels,
+            onClick = {
+                onDismiss()
+                onAppClick(app)
+            },
+            onLongClick = { onAppLongClick(app) },
+        )
+    }
+    val renderShortcut: @Composable (HomeEntry.Shortcut) -> Unit = { shortcut ->
+        HomeShortcutRow(
+            entry = shortcut,
+            iconSize = if (appsTwoColumn) 30.dp else 36.dp,
+            showIcon = showIcons,
+            showLabel = showLabels,
+            onClick = {
+                onDismiss()
+                onShortcutClick(shortcut)
+            },
+            onLongClick = { onShortcutLongClick(shortcut) },
+        )
+    }
+    if (appsTwoColumn) {
+        val appRows = remember(folder.apps) { folder.apps.chunked(2) }
+        val shortcutRows = remember(folder.shortcuts) { folder.shortcuts.chunked(2) }
+        LazyColumn(
+            state = state,
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+            modifier = modifier,
+        ) {
+            items(
+                items = appRows,
+                key = { it.first().appKey },
+            ) { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Box(modifier = Modifier.weight(1f)) { renderApp(pair[0]) }
+                    if (pair.size > 1) {
+                        Box(modifier = Modifier.weight(1f)) { renderApp(pair[1]) }
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
-                AndroidView(
-                    factory = { ctx ->
-                        FrameLayout(ctx).also(syncHostView)
-                    },
-                    update = syncHostView,
-                    onReset = { container ->
-                        widgetHostManager.detachHostViewFromContainer(container)
-                    },
-                    onRelease = { container ->
-                        widgetHostManager.detachHostViewFromContainer(container)
-                    },
-                    modifier = Modifier.matchParentSize(),
-                )
             }
-            if (folder.totalItemCount > 0) {
-                Spacer(modifier = Modifier.height(10.dp))
+            items(
+                items = shortcutRows,
+                key = { it.first().stableKey },
+            ) { pair ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    Box(modifier = Modifier.weight(1f)) { renderShortcut(pair[0]) }
+                    if (pair.size > 1) {
+                        Box(modifier = Modifier.weight(1f)) { renderShortcut(pair[1]) }
+                    } else {
+                        Spacer(modifier = Modifier.weight(1f))
+                    }
+                }
             }
         }
-
-        if (folder.totalItemCount == 0 && !hasWidget) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(if (isFullPage) Modifier.weight(1f) else Modifier)
-                    .padding(vertical = 20.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = if (isFullPage) Arrangement.Center else Arrangement.Top,
-            ) {
-                Text(
-                    text = stringResource(R.string.folder_empty_hint),
-                    style = MaterialTheme.typography.bodyMedium.copy(shadow = overlayText.shadow),
-                    color = ink.copy(alpha = 0.62f),
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(ink)
-                        .clickable { onEditFolder() }
-                        .padding(horizontal = 18.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_add),
-                        contentDescription = null,
-                        tint = onInk,
-                        modifier = Modifier.size(18.dp),
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(R.string.folder_add_apps),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = onInk,
-                    )
-                }
-            }
-        } else if (folder.totalItemCount > 0) {
-            val renderApp: @Composable (AppInfo) -> Unit = { app ->
-                val notifCount = if (showNotificationPreviews) {
-                    notificationPreviews[app.appKey]?.count ?: 0
-                } else {
-                    0
-                }
-                val subtitle = if (effectiveShowLabels && app.isWorkProfile) {
-                    stringResource(R.string.work_section_title)
-                } else {
-                    null
-                }
-                ExpandableAppRow(
-                    app = app,
-                    subtitle = subtitle,
-                    badgeCount = notifCount,
-                    notifications = inlineNotifications[app.appKey].orEmpty(),
-                    inlineEnabled = inlineEnabled,
-                    expanded = app.appKey in expandedAppKeys,
-                    onExpandedChange = { open ->
-                        expandedAppKeys = if (open) expandedAppKeys + app.appKey else expandedAppKeys - app.appKey
-                    },
-                    actions = inlineActions,
-                    nowMillis = nowMillis,
-                    iconSize = if (appsTwoColumn) 30.dp else 36.dp,
-                    showIcon = showIcons,
-                    showLabel = showLabels,
-                    onClick = {
-                        onDismiss()
-                        onAppClick(app)
-                    },
-                    onLongClick = { onAppLongClick(app) },
-                )
-            }
-            val renderShortcut: @Composable (HomeEntry.Shortcut) -> Unit = { shortcut ->
-                HomeShortcutRow(
-                    entry = shortcut,
-                    iconSize = if (appsTwoColumn) 30.dp else 36.dp,
-                    showIcon = showIcons,
-                    showLabel = showLabels,
-                    onClick = {
-                        onDismiss()
-                        onShortcutClick(shortcut)
-                    },
-                    onLongClick = { onShortcutLongClick(shortcut) },
-                )
-            }
-            val listModifier = if (maxAppsHeight != null) {
-                Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = maxAppsHeight)
-            } else {
-                Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .nestedScroll(listSwipeDismiss)
-            }
-            if (appsTwoColumn) {
-                val appRows = remember(folder.apps) { folder.apps.chunked(2) }
-                val shortcutRows = remember(folder.shortcuts) { folder.shortcuts.chunked(2) }
-                LazyColumn(
-                    state = listState,
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = listModifier,
-                ) {
-                    items(
-                        items = appRows,
-                        key = { it.first().appKey },
-                    ) { pair ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(24.dp),
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) { renderApp(pair[0]) }
-                            if (pair.size > 1) {
-                                Box(modifier = Modifier.weight(1f)) { renderApp(pair[1]) }
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                    items(
-                        items = shortcutRows,
-                        key = { it.first().stableKey },
-                    ) { pair ->
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(24.dp),
-                        ) {
-                            Box(modifier = Modifier.weight(1f)) { renderShortcut(pair[0]) }
-                            if (pair.size > 1) {
-                                Box(modifier = Modifier.weight(1f)) { renderShortcut(pair[1]) }
-                            } else {
-                                Spacer(modifier = Modifier.weight(1f))
-                            }
-                        }
-                    }
-                }
-            } else {
-                LazyColumn(
-                    state = listState,
-                    modifier = listModifier,
-                ) {
-                    items(
-                        items = folder.apps,
-                        key = { it.appKey },
-                    ) { app -> renderApp(app) }
-                    items(
-                        items = folder.shortcuts,
-                        key = { it.stableKey },
-                    ) { shortcut -> renderShortcut(shortcut) }
-                }
-            }
+    } else {
+        LazyColumn(
+            state = state,
+            modifier = modifier,
+        ) {
+            items(
+                items = folder.apps,
+                key = { it.appKey },
+            ) { app -> renderApp(app) }
+            items(
+                items = folder.shortcuts,
+                key = { it.stableKey },
+            ) { shortcut -> renderShortcut(shortcut) }
         }
     }
 }

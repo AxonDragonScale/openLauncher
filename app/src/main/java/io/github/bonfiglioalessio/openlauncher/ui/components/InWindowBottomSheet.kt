@@ -369,9 +369,9 @@ fun <T : Any> BoxScope.InWindowPopup(
 }
 
 /**
- * Full-screen page over the dimmed wallpaper inside the caller's window, styled like Search and
- * Recently installed. Dismisses on Back or a tap outside interactive children; the page consumes
- * every tap so Home underneath never receives one (no scrim label; Back is the TalkBack path).
+ * Full-screen page over the dimmed wallpaper inside the caller's window, for content that follows
+ * the overlay header and padding conventions. Dismisses on Back or a tap outside interactive
+ * children; the page consumes every tap so Home underneath never receives one.
  */
 @Composable
 fun <T : Any> BoxScope.InWindowFullPage(
@@ -422,9 +422,7 @@ fun <T : Any> BoxScope.InWindowFullPage(
             // Empty wallpaper closes the page; children consume their own taps.
             .pointerInput(Unit) { detectTapGestures { currentOnDismiss() } }
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
-            .navigationBarsPadding()
-            // FolderPopupSheet adds 6dp: 12dp total, same gap as Search.
-            .padding(top = 6.dp),
+            .navigationBarsPadding(),
     ) {
         CompositionLocalProvider(
             LocalInvertOutlineIcons provides false,
