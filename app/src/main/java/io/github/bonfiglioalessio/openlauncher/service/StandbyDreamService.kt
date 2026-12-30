@@ -133,7 +133,13 @@ class StandbyDreamService : DreamService() {
         window?.let { dreamWindow ->
             dreamWindow.setBackgroundDrawable(ColorDrawable(AndroidColor.BLACK))
             WindowCompat.setDecorFitsSystemWindows(dreamWindow, false)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                dreamWindow.attributes = dreamWindow.attributes.apply {
+                    layoutInDisplayCutoutMode =
+                        WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                }
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                @Suppress("DEPRECATION")
                 dreamWindow.attributes = dreamWindow.attributes.apply {
                     layoutInDisplayCutoutMode =
                         WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
