@@ -733,6 +733,13 @@
     <string name="mindful_delay_open_anyway">Apri comunque</string>
     <string name="mindful_delay_add">Aggiungi pausa consapevole</string>
     <string name="mindful_delay_remove">Rimuovi pausa consapevole</string>
+    <string name="settings_subsection_wide">Schermi larghi</string>
+    <string name="settings_allow_rotation">Consenti rotazione schermata Home</string>
+    <string name="settings_allow_rotation_desc">Ruota la Home quando il dispositivo gira; attiva per impostazione predefinita sui tablet</string>
+    <string name="settings_two_column">Layout a due colonne</string>
+    <string name="settings_two_column_desc">Divide i preferiti della Home in due colonne sugli schermi larghi</string>
+    <string name="settings_home_side_padding">Spaziatura laterale della Home</string>
+    <string name="settings_home_side_padding_desc">Sposta la Home verso l\'interno o verso l\'esterno sugli schermi larghi</string>
 
     <string name="standby_dream_label">OpenLauncher StandBy</string>
     <string name="settings_standby_title">Modalità StandBy</string>

@@ -726,6 +726,13 @@
     <string name="mindful_delay_open_anyway">Άνοιγμα ούτως ή άλλως</string>
     <string name="mindful_delay_add">Προσθήκη συνειδητής παύσης</string>
     <string name="mindful_delay_remove">Αφαίρεση συνειδητής παύσης</string>
+    <string name="settings_subsection_wide">Φαρδιές οθόνες</string>
+    <string name="settings_allow_rotation">Να επιτρέπεται η περιστροφή της Αρχικής οθόνης</string>
+    <string name="settings_allow_rotation_desc">Περιστρέφει την Αρχική όταν περιστρέφεται η συσκευή· ενεργό από προεπιλογή σε tablets</string>
+    <string name="settings_two_column">Διάταξη δύο στηλών</string>
+    <string name="settings_two_column_desc">Χωρίζει τα αγαπημένα της Αρχικής σε δύο στήλες σε φαρδιές οθόνες</string>
+    <string name="settings_home_side_padding">Πλευρικό περιθώριο Αρχικής</string>
+    <string name="settings_home_side_padding_desc">Μετακινεί την Αρχική προς τα μέσα ή τα έξω σε φαρδιές οθόνες</string>
 
     <string name="standby_dream_label">OpenLauncher StandBy</string>
     <string name="settings_standby_title">Λειτουργία StandBy</string>

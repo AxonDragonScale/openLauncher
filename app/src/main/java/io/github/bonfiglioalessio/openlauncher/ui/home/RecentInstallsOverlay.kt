@@ -37,7 +37,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeader
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeaderTextAction
-import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHorizontalPadding
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberOverlayHeaderHorizontalPadding
 import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.components.shouldFillRowWidth
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
@@ -59,18 +59,20 @@ fun RecentInstallsOverlay(
     val density = LocalDensity.current
     val fillRowWidth = shouldFillRowWidth(with(density) { LocalWindowInfo.current.containerSize.width.toDp() })
 
+    val headerPad = rememberOverlayHeaderHorizontalPadding()
+    val horizontalPad = rememberOverlayHorizontalPadding()
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.58f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
-            .navigationBarsPadding()
-            .padding(horizontal = OverlayHorizontalPadding),
+            .navigationBarsPadding(),
     ) {
         OverlayHeader(
             title = stringResource(R.string.recent_installs),
             onBack = onBack,
             count = recentApps.size,
+            modifier = Modifier.padding(horizontal = headerPad),
         ) {
             if (recentApps.isNotEmpty()) {
                 OverlayHeaderTextAction(
@@ -86,6 +88,7 @@ fun RecentInstallsOverlay(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .padding(horizontal = horizontalPad)
                     .padding(vertical = 32.dp),
                 horizontalAlignment = Alignment.Start,
             ) {
@@ -113,7 +116,7 @@ fun RecentInstallsOverlay(
             val listState = rememberLazyListState()
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(bottom = 32.dp),
+                contentPadding = PaddingValues(start = horizontalPad, end = horizontalPad, bottom = 32.dp),
                 modifier = Modifier.fillMaxSize().overlayTopFade(listState),
             ) {
                 items(

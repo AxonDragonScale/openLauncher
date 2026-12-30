@@ -723,6 +723,13 @@
     <string name="mindful_delay_open_anyway">Open anyway</string>
     <string name="mindful_delay_add">Add mindful delay</string>
     <string name="mindful_delay_remove">Remove mindful delay</string>
+    <string name="settings_subsection_wide">Wide screens</string>
+    <string name="settings_allow_rotation">Allow home screen rotation</string>
+    <string name="settings_allow_rotation_desc">Rotate Home when the device turns; on by default on tablets</string>
+    <string name="settings_two_column">Two-column layout</string>
+    <string name="settings_two_column_desc">Split Home favorites into two columns on wide screens</string>
+    <string name="settings_home_side_padding">Home side padding</string>
+    <string name="settings_home_side_padding_desc">Move Home inward or outward on wide screens</string>
 
     <string name="standby_dream_label">OpenLauncher StandBy</string>
     <string name="settings_standby_title">StandBy mode</string>

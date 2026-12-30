@@ -81,7 +81,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.NotificationActionChipsRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeader
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeaderTextAction
-import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHorizontalPadding
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberOverlayHeaderHorizontalPadding
 import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.components.formatRelativeNotificationTime
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
@@ -182,6 +182,8 @@ fun NotificationHubOverlay(
     val appsByPackage = remember(allApps) { allApps.associateBy { it.packageName } }
     val groups = remember(notifications) { groupHubNotifications(notifications) }
 
+    val headerPad = rememberOverlayHeaderHorizontalPadding()
+    val horizontalPad = rememberOverlayHorizontalPadding()
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -193,7 +195,7 @@ fun NotificationHubOverlay(
             title = stringResource(R.string.hub_title),
             onBack = onClose,
             count = notifications.size,
-            modifier = Modifier.padding(horizontal = OverlayHorizontalPadding),
+            modifier = Modifier.padding(horizontal = headerPad),
         ) {
             if (notifications.isNotEmpty()) {
                 OverlayHeaderTextAction(text = stringResource(R.string.hub_clear_all), onClick = onClearAll)
@@ -206,7 +208,7 @@ fun NotificationHubOverlay(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = OverlayHorizontalPadding)
+                    .padding(horizontal = horizontalPad)
                     .clip(RoundedCornerShape(18.dp))
                     .background(Color.White.copy(alpha = 0.065f))
                     .padding(16.dp),
@@ -254,8 +256,8 @@ fun NotificationHubOverlay(
         LazyColumn(
             state = listState,
             contentPadding = PaddingValues(
-                start = OverlayHorizontalPadding,
-                end = OverlayHorizontalPadding,
+                start = horizontalPad,
+                end = horizontalPad,
                 top = 4.dp,
                 bottom = 24.dp,
             ),
@@ -320,7 +322,7 @@ fun NotificationHubOverlay(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = OverlayHorizontalPadding),
+                    .padding(horizontal = horizontalPad),
             ) {
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(

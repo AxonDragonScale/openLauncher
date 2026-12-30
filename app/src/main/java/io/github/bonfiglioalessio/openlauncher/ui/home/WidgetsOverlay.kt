@@ -66,7 +66,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.OpenLauncherAppWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeader
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeaderIconAction
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeaderTextAction
-import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHorizontalPadding
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberOverlayHeaderHorizontalPadding
 import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
@@ -99,6 +99,8 @@ fun WidgetsOverlay(
 
     val context = LocalContext.current
     val density = LocalDensity.current
+    val headerPad = rememberOverlayHeaderHorizontalPadding()
+    val horizontalPad = rememberOverlayHorizontalPadding()
 
     Column(
         modifier = modifier
@@ -110,7 +112,7 @@ fun WidgetsOverlay(
         OverlayHeader(
             title = stringResource(R.string.chip_widgets),
             onBack = onClose,
-            modifier = Modifier.padding(horizontal = OverlayHorizontalPadding),
+            modifier = Modifier.padding(horizontal = headerPad),
             count = widgets.size,
         ) {
             if (widgets.isNotEmpty()) {
@@ -134,7 +136,7 @@ fun WidgetsOverlay(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = OverlayHorizontalPadding)
+                    .padding(horizontal = horizontalPad)
                     .padding(top = 40.dp),
                 horizontalAlignment = Alignment.Start,
             ) {
@@ -194,7 +196,7 @@ fun WidgetsOverlay(
                     .overlayTopFade(scrollState)
                     .verticalScroll(scrollState)
                     // Inside the scroll, so the edit frame can extend past the widget into the margin.
-                    .padding(horizontal = OverlayHorizontalPadding)
+                    .padding(horizontal = horizontalPad)
                     .padding(top = 4.dp, bottom = 28.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {

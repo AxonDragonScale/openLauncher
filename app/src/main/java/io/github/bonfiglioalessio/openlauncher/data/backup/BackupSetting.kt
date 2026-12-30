@@ -71,6 +71,8 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.ALPHABET_ON_BOTH_SIDES),
             Flag(PrefsRepository.ALPHABET_RIGHT_SIDE_ONLY),
             Number(PrefsRepository.ALPHABET_EDGE_SIZE_DP, 16..64),
+            Flag(PrefsRepository.ALLOW_HOME_ROTATION),
+            Flag(PrefsRepository.TWO_COLUMN_LAYOUT),
             Flag(PrefsRepository.SHOW_MEDIA_WIDGET),
             Flag(PrefsRepository.SHOW_NOTIFICATION_PREVIEWS),
             Flag(PrefsRepository.INLINE_NOTIFICATIONS_FAVORITES),
@@ -119,6 +121,10 @@ sealed class BackupSetting(val name: String) {
             ),
             Number(PrefsRepository.LIST_SIDE_PADDING_DP, MIN_LIST_SIDE_PADDING_DP..MAX_LIST_SIDE_PADDING_DP),
             Number(PrefsRepository.ALPHABET_RAIL_POSITION_PERCENT, 0..100),
+            Number(
+                PrefsRepository.HOME_SIDE_PADDING_OFFSET_DP,
+                PrefsRepository.HOME_SIDE_PADDING_OFFSET_MIN_DP..PrefsRepository.HOME_SIDE_PADDING_OFFSET_MAX_DP,
+            ),
             Number(
                 PrefsRepository.CLOCK_POSITION_PERCENT,
                 MIN_CLOCK_POSITION_PERCENT..MAX_CLOCK_POSITION_PERCENT,

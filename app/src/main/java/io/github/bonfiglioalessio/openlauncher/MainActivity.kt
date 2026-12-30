@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Color
 import android.os.Bundle
@@ -20,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -41,6 +43,8 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddOverlayWid
 import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
+import io.github.bonfiglioalessio.openlauncher.ui.home.resolveAllowHomeRotation
+import io.github.bonfiglioalessio.openlauncher.ui.home.rotationLockIsEnforced
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsInitialSection
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
@@ -183,6 +187,19 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             val rootUiPrefs by prefsRepository.rootUiPrefs.collectAsState(initial = RootUiPrefs())
+            val configuration = LocalConfiguration.current
+            val allowRotation = resolveAllowHomeRotation(
+                rootUiPrefs.allowHomeRotation,
+                configuration.smallestScreenWidthDp,
+            )
+            val lockPortrait = rotationLockIsEnforced(configuration.smallestScreenWidthDp) && !allowRotation
+            LaunchedEffect(lockPortrait, configuration.smallestScreenWidthDp) {
+                requestedOrientation = if (lockPortrait) {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+            }
             SideEffect {
                 currentWidgetCount = rootUiPrefs.homeWidgetCount
                 currentOverlayWidgetCount = rootUiPrefs.overlayWidgetCount

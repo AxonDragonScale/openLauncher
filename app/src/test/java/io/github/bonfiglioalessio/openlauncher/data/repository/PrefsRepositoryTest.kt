@@ -885,6 +885,75 @@ class PrefsRepositoryTest {
         }
 
     @Test
+    fun `rotation and two-column layout default on for large screens and can be turned off`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("test_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore)
+            val defaults = repo.homePrefs.first()
+            assertNull(defaults.allowHomeRotation)
+            assertNull(defaults.twoColumnLayout)
+
+            repo.setAllowHomeRotation(false)
+            repo.setTwoColumnLayout(false)
+            val changed = repo.homePrefs.first()
+            assertEquals(false, changed.allowHomeRotation)
+            assertEquals(false, changed.twoColumnLayout)
+        }
+
+    @Test
+    fun `unset wide defaults stay unset while explicit choices persist and root exposes rotation`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("test_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore)
+
+            val defaults = repo.homePrefs.first()
+            assertNull(defaults.allowHomeRotation)
+            assertNull(defaults.twoColumnLayout)
+            assertNull(repo.rootUiPrefs.first().allowHomeRotation)
+
+            repo.setTwoColumnLayout(false)
+            assertEquals(false, repo.homePrefs.first().twoColumnLayout)
+            repo.setAllowHomeRotation(true)
+            assertEquals(true, repo.rootUiPrefs.first().allowHomeRotation)
+        }
+
+    @Test
+    fun `home side padding offset defaults to zero and clamps to its range`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("test_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore)
+
+            assertEquals(0, repo.homePrefs.first().homeSidePaddingOffsetDp)
+
+            repo.setHomeSidePaddingOffset(24)
+            assertEquals(24, repo.homePrefs.first().homeSidePaddingOffsetDp)
+
+            repo.setHomeSidePaddingOffset(500)
+            assertEquals(
+                PrefsRepository.HOME_SIDE_PADDING_OFFSET_MAX_DP,
+                repo.homePrefs.first().homeSidePaddingOffsetDp,
+            )
+
+            repo.setHomeSidePaddingOffset(-500)
+            assertEquals(
+                PrefsRepository.HOME_SIDE_PADDING_OFFSET_MIN_DP,
+                repo.homePrefs.first().homeSidePaddingOffsetDp,
+            )
+        }
+
+    @Test
     fun `standby preferences emit defaults, persist changes, and fall back on invalid night mode`() =
         runTest(UnconfinedTestDispatcher()) {
             val file = tempFolder.newFile("standby_prefs_${System.nanoTime()}.preferences_pb")

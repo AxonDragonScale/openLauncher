@@ -723,6 +723,13 @@
     <string name="mindful_delay_open_anyway">Avaa silti</string>
     <string name="mindful_delay_add">Lisää tietoinen viive</string>
     <string name="mindful_delay_remove">Poista tietoinen viive</string>
+    <string name="settings_subsection_wide">Laajat näytöt</string>
+    <string name="settings_allow_rotation">Salli aloitusnäytön kierto</string>
+    <string name="settings_allow_rotation_desc">Kiertää aloitusnäytön, kun laite kääntyy; oletuksena päällä tableteissa</string>
+    <string name="settings_two_column">Kaksisarakkeinen asettelu</string>
+    <string name="settings_two_column_desc">Jakaa aloitusnäytön suosikit kahteen sarakkeeseen leveillä näytöillä</string>
+    <string name="settings_home_side_padding">Aloitusnäytön sivumarginaali</string>
+    <string name="settings_home_side_padding_desc">Siirtää aloitusnäyttöä sisään- tai ulospäin leveillä näytöillä</string>
 
     <string name="standby_dream_label">OpenLauncher StandBy</string>
     <string name="settings_standby_title">StandBy-tila</string>

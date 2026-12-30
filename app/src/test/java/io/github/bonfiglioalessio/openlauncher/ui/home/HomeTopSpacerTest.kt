@@ -189,4 +189,27 @@ class HomeTopSpacerTest {
         assertEquals(2, computeFavoritesStartIndex(showClock = false, hasCarouselWidgets = true, hasGlanceContent = false, hasChipsAboveFavorites = true))
         assertEquals(3, computeFavoritesStartIndex(showClock = true, hasCarouselWidgets = true, hasGlanceContent = true, hasChipsAboveFavorites = true))
     }
+
+    @Test
+    fun `compact height scales the top spacer down`() {
+        val default = computeHomeTopSpacerFraction(
+            showClock = true,
+            clockPositionPercent = 50,
+            hasCarouselWidgets = false,
+            carouselHeight = WidgetCarouselHeight.MEDIUM,
+            hasUpcomingCard = false,
+            hasTodoCard = false,
+        )
+        val compact = computeHomeTopSpacerFraction(
+            showClock = true,
+            clockPositionPercent = 50,
+            hasCarouselWidgets = false,
+            carouselHeight = WidgetCarouselHeight.MEDIUM,
+            hasUpcomingCard = false,
+            hasTodoCard = false,
+            compactHeight = true,
+        )
+        assertEquals(0.18f, compact, 0.0001f)
+        assertTrue(compact < default)
+    }
 }

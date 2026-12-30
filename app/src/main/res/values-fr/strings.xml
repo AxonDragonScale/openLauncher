@@ -723,6 +723,13 @@
     <string name="mindful_delay_open_anyway">Ouvrir quand même</string>
     <string name="mindful_delay_add">Ajouter une pause consciente</string>
     <string name="mindful_delay_remove">Retirer la pause consciente</string>
+    <string name="settings_subsection_wide">Écrans larges</string>
+    <string name="settings_allow_rotation">Autoriser la rotation de l\'accueil</string>
+    <string name="settings_allow_rotation_desc">Faire pivoter l\'accueil lorsque l\'appareil tourne ; activé par défaut sur les tablettes</string>
+    <string name="settings_two_column">Disposition en deux colonnes</string>
+    <string name="settings_two_column_desc">Répartir les favoris de l\'accueil en deux colonnes sur les écrans larges</string>
+    <string name="settings_home_side_padding">Marge latérale de l\'accueil</string>
+    <string name="settings_home_side_padding_desc">Déplacer l\'accueil vers l\'intérieur ou l\'extérieur sur les écrans larges</string>
 
     <string name="standby_dream_label">OpenLauncher StandBy</string>
     <string name="settings_standby_title">Mode StandBy</string>

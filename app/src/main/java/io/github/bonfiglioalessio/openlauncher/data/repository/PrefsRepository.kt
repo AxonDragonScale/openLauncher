@@ -105,6 +105,8 @@ data class RootUiPrefs(
     val wallpaperNightDimEndMinutes: Int = DEFAULT_WALLPAPER_NIGHT_DIM_END_MINUTES,
     val homeWidgetCount: Int = 0,
     val overlayWidgetCount: Int = 0,
+    /** Explicit rotation pref; null follows the large-screen default. */
+    val allowHomeRotation: Boolean? = null,
 )
 
 @Immutable
@@ -117,6 +119,12 @@ data class HomePrefs(
     val alphabetRightSideOnly: Boolean = true,
     /** Width (dp) of the edge strip that starts alphabet scrubbing and the rail hit width. */
     val alphabetEdgeSizeDp: Int = 32,
+    /** Rotate Home when the device turns; null follows the large-screen default. */
+    val allowHomeRotation: Boolean? = null,
+    /** Split Home favorites into two columns on wide screens; null follows the large-screen default. */
+    val twoColumnLayout: Boolean? = null,
+    /** Shifts Home's horizontal side padding inward (positive) or outward (negative) on wide screens, in dp. */
+    val homeSidePaddingOffsetDp: Int = 0,
     val textSizeScale: Float = 1f,
     /** When true, Home and the drawer use [homeTextSizeSp] and [drawerTextSizeSp] instead of [textSizeScale]. */
     val separateTextSizes: Boolean = false,
@@ -326,15 +334,23 @@ class PrefsRepository internal constructor(
     private val dataStore: DataStore<Preferences>,
 ) {
     @Inject
-    constructor(@ApplicationContext context: Context) : this(context.dataStore)
+    constructor(@ApplicationContext context: Context) : this(
+        dataStore = context.dataStore,
+    )
 
     companion object Keys {
+        const val HOME_SIDE_PADDING_OFFSET_MIN_DP = -120
+        const val HOME_SIDE_PADDING_OFFSET_MAX_DP = 120
+
         val HIDE_STATUS_BAR = booleanPreferencesKey("hide_status_bar")
         val HIDE_NAV_BAR = booleanPreferencesKey("hide_nav_bar")
         val LEFT_HAND_MODE = booleanPreferencesKey("left_hand_mode")
         val ALPHABET_ON_BOTH_SIDES = booleanPreferencesKey("alphabet_on_both_sides")
         val ALPHABET_RIGHT_SIDE_ONLY = booleanPreferencesKey("alphabet_right_side_only")
         val ALPHABET_EDGE_SIZE_DP = intPreferencesKey("alphabet_edge_size_dp")
+        val ALLOW_HOME_ROTATION = booleanPreferencesKey("allow_home_rotation")
+        val TWO_COLUMN_LAYOUT = booleanPreferencesKey("two_column_layout")
+        val HOME_SIDE_PADDING_OFFSET_DP = intPreferencesKey("home_side_padding_offset_dp")
         val TEXT_SIZE_SCALE = intPreferencesKey("text_size_scale")
         val SEPARATE_TEXT_SIZES = booleanPreferencesKey("separate_text_sizes")
         /** App-name size on Home, in sp; unset follows [TEXT_SIZE_SCALE]. */
@@ -497,6 +513,7 @@ class PrefsRepository internal constructor(
             ),
             homeWidgetCount = parseStoredHomeWidgets(prefs[HOME_WIDGETS_RAW]).size,
             overlayWidgetCount = parseStoredOverlayWidgets(prefs[OVERLAY_WIDGETS_RAW]).size,
+            allowHomeRotation = prefs[ALLOW_HOME_ROTATION],
         )
     }.distinctUntilChanged()
 
@@ -516,6 +533,12 @@ class PrefsRepository internal constructor(
             alphabetOnBothSides = p[ALPHABET_ON_BOTH_SIDES] ?: false,
             alphabetRightSideOnly = p[ALPHABET_RIGHT_SIDE_ONLY] ?: true,
             alphabetEdgeSizeDp = (p[ALPHABET_EDGE_SIZE_DP] ?: 32).coerceIn(16, 64),
+            allowHomeRotation = p[ALLOW_HOME_ROTATION],
+            twoColumnLayout = p[TWO_COLUMN_LAYOUT],
+            homeSidePaddingOffsetDp = (p[HOME_SIDE_PADDING_OFFSET_DP] ?: 0).coerceIn(
+                HOME_SIDE_PADDING_OFFSET_MIN_DP,
+                HOME_SIDE_PADDING_OFFSET_MAX_DP,
+            ),
             textSizeScale = textScale,
             separateTextSizes = p[SEPARATE_TEXT_SIZES] ?: false,
             homeTextSizeSp = p[HOME_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
@@ -651,6 +674,23 @@ class PrefsRepository internal constructor(
 
     suspend fun setAlphabetEdgeSizeDp(sizeDp: Int) {
         dataStore.edit { it[ALPHABET_EDGE_SIZE_DP] = sizeDp.coerceIn(16, 64) }
+    }
+
+    suspend fun setAllowHomeRotation(enabled: Boolean) {
+        dataStore.edit { it[ALLOW_HOME_ROTATION] = enabled }
+    }
+
+    suspend fun setTwoColumnLayout(enabled: Boolean) {
+        dataStore.edit { it[TWO_COLUMN_LAYOUT] = enabled }
+    }
+
+    suspend fun setHomeSidePaddingOffset(dp: Int) {
+        dataStore.edit {
+            it[HOME_SIDE_PADDING_OFFSET_DP] = dp.coerceIn(
+                HOME_SIDE_PADDING_OFFSET_MIN_DP,
+                HOME_SIDE_PADDING_OFFSET_MAX_DP,
+            )
+        }
     }
 
     suspend fun setTextSizeScale(scalePercent: Int) {

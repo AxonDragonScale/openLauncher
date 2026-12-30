@@ -73,7 +73,7 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.buildDayTimelineIte
 import io.github.bonfiglioalessio.openlauncher.data.calendar.computeMarkedDaysInMonth
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeader
-import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHorizontalPadding
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberOverlayHeaderHorizontalPadding
 import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
@@ -182,17 +182,19 @@ fun TimelineOverlay(
         buildDayTimelineItems(todoTasks, calendarEvents, selectedDayStartMillis)
     }
 
+    val headerPad = rememberOverlayHeaderHorizontalPadding()
+    val horizontalPad = rememberOverlayHorizontalPadding()
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.68f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
-            .navigationBarsPadding()
-            .padding(horizontal = OverlayHorizontalPadding),
+            .navigationBarsPadding(),
     ) {
         OverlayHeader(
             title = stringResource(R.string.timeline_title),
             onBack = onClose,
+            modifier = Modifier.padding(horizontal = headerPad),
         ) {
             Row(
                 modifier = Modifier
@@ -233,6 +235,12 @@ fun TimelineOverlay(
             }
         }
 
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPad),
+        ) {
         Spacer(modifier = Modifier.height(16.dp))
 
         // Calendar Card (Month / Week)
@@ -615,6 +623,7 @@ fun TimelineOverlay(
                     }
                 }
             }
+        }
         }
     }
 }

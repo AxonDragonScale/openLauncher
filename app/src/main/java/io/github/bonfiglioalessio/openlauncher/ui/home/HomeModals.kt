@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bonfiglioalessio.openlauncher.LocalShortcutActionController
 import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
@@ -357,6 +358,11 @@ internal fun BoxScope.HomeModalsHost(
     // In-window sheet or popup: ModalBottomSheet's per-open window cost a ~50 ms Binder call.
     val isPopupFolderStyle = homePrefs.resolvedFolderOpenStyle == FolderOpenStyle.POPUP
     val shortcutUnavailableText = stringResource(R.string.shortcut_unavailable)
+    val wideLayout = rememberWideLayoutInfo(
+        twoColumnLayout = if (modals.sortFavoritesMode) false else homePrefs.twoColumnLayout,
+        allowHomeRotation = homePrefs.allowHomeRotation,
+        sidePaddingOffsetDp = homePrefs.homeSidePaddingOffsetDp,
+    )
     val folderPopupBody: @Composable (HomeEntry.Folder) -> Unit = { shownFolder ->
         val folderOpenedFromHome = uiMode is HomeUiMode.Home
         CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
@@ -411,6 +417,7 @@ internal fun BoxScope.HomeModalsHost(
                 widgetMonochromeTheme = homePrefs.widgetMonochromeTheme,
                 widgetCornerRadiusDp = homePrefs.widgetCornerRadiusDp,
                 isPopupStyle = isPopupFolderStyle,
+                appsTwoColumn = wideLayout.twoColumnActive,
             )
         }
     }
@@ -422,6 +429,7 @@ internal fun BoxScope.HomeModalsHost(
     InWindowPopup(
         item = if (isPopupFolderStyle) activePopupFolder else null,
         onDismiss = { modals.openFolderId = null },
+        maxWidth = if (wideLayout.twoColumnActive) 520.dp else 420.dp,
         content = { folderPopupBody(it) },
     )
 

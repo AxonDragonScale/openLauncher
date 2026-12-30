@@ -733,6 +733,13 @@
     <string name="mindful_delay_open_anyway">Abrir igual</string>
     <string name="mindful_delay_add">Añadir pausa consciente</string>
     <string name="mindful_delay_remove">Quitar pausa consciente</string>
+    <string name="settings_subsection_wide">Pantallas anchas</string>
+    <string name="settings_allow_rotation">Permitir rotación de la pantalla de inicio</string>
+    <string name="settings_allow_rotation_desc">Gira Inicio al girar el dispositivo; activado de forma predeterminada en tabletas</string>
+    <string name="settings_two_column">Diseño de dos columnas</string>
+    <string name="settings_two_column_desc">Divide los favoritos de Inicio en dos columnas en pantallas anchas</string>
+    <string name="settings_home_side_padding">Relleno lateral de Inicio</string>
+    <string name="settings_home_side_padding_desc">Desplaza Inicio hacia dentro o hacia fuera en pantallas anchas</string>
 
     <string name="standby_dream_label">OpenLauncher StandBy</string>
     <string name="settings_standby_title">Modo StandBy</string>

@@ -322,6 +322,7 @@ fun SearchOverlay(
         )
     }
 
+    val horizontalPad = rememberOverlayHorizontalPadding(maxContentWidthDp = 480)
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -349,7 +350,7 @@ fun SearchOverlay(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = horizontalPad),
         ) {
             Spacer(modifier = Modifier.height(12.dp))
 

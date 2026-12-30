@@ -35,25 +35,45 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 
-/** Side padding of every full-screen overlay, so the back arrow and title never shift between them. */
-val OverlayHorizontalPadding = 20.dp
-
 private val ActionShape = RoundedCornerShape(10.dp)
+
+@Composable
+private fun isWideOverlayWindow(): Boolean {
+    val density = LocalDensity.current
+    val containerWidthPx = LocalWindowInfo.current.containerSize.width
+    val widthDp = if (containerWidthPx > 0) {
+        with(density) { containerWidthPx.toDp() }
+    } else {
+        LocalConfiguration.current.screenWidthDp.dp
+    }
+    return widthDp >= LARGE_SCREEN_SW_DP.dp
+}
+
+/** Side padding for [OverlayHeader]: full-width bar aligned with the screen edges on wide displays. */
+@Composable
+fun rememberOverlayHeaderHorizontalPadding(): Dp =
+    if (isWideOverlayWindow()) 24.dp else 20.dp
 
 /**
  * Shared header of the full-screen overlays (Notification Hub, Timeline, Widgets, Recently
- * installed): back arrow and [actions] on the first row, title and optional `· count` below.
+ * installed): back arrow and [actions] on the first row with title and optional `· count` below
+ * on narrow screens, or a single full-width bar on wide screens.
  * The gap under the title is left to the caller. A null or zero [count] is not shown.
  */
 @Composable
@@ -64,55 +84,111 @@ fun OverlayHeader(
     count: Int? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(ActionShape)
-                    .clickable(role = Role.Button, onClick = onBack),
-                contentAlignment = Alignment.CenterStart,
+    val isWide = isWideOverlayWindow()
+    if (isWide) {
+        Column(modifier = modifier.fillMaxWidth()) {
+            Spacer(modifier = Modifier.height(10.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.action_back),
-                    tint = HomeTextColor,
-                    modifier = Modifier.size(22.dp),
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(ActionShape)
+                        .clickable(role = Role.Button, onClick = onBack),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.action_back),
+                        tint = HomeTextColor,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(6.dp))
+                Row(
+                    modifier = Modifier.weight(1f),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.headlineSmall.copy(shadow = WallpaperTextShadow),
+                        color = HomeTextColor,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false),
+                    )
+                    if (count != null && count > 0) {
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = "· $count",
+                            style = MaterialTheme.typography.titleMedium.copy(shadow = WallpaperTextShadow),
+                            color = HomeTextColorDim.copy(alpha = 0.55f),
+                            maxLines = 1,
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions,
                 )
             }
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                content = actions,
-            )
         }
-        Spacer(modifier = Modifier.height(6.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineSmall.copy(shadow = WallpaperTextShadow),
-                color = HomeTextColor,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (count != null && count > 0) {
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "· $count",
-                    style = MaterialTheme.typography.titleMedium.copy(shadow = WallpaperTextShadow),
-                    color = HomeTextColorDim.copy(alpha = 0.55f),
-                    maxLines = 1,
+    } else {
+        Column(modifier = modifier.fillMaxWidth()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(ActionShape)
+                        .clickable(role = Role.Button, onClick = onBack),
+                    contentAlignment = Alignment.CenterStart,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.action_back),
+                        tint = HomeTextColor,
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    content = actions,
                 )
+            }
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall.copy(shadow = WallpaperTextShadow),
+                    color = HomeTextColor,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (count != null && count > 0) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = "· $count",
+                        style = MaterialTheme.typography.titleMedium.copy(shadow = WallpaperTextShadow),
+                        color = HomeTextColorDim.copy(alpha = 0.55f),
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }

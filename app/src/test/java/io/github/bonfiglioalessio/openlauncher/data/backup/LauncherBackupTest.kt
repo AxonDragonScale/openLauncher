@@ -119,6 +119,9 @@ class LauncherBackupTest {
             PrefsRepository.DYNAMIC_COLOR to true,
             PrefsRepository.APP_FONT_PRESET to AppFontPreset.SYSTEM.id,
             PrefsRepository.WALLPAPER_DIM_PERCENT to 20,
+            PrefsRepository.ALLOW_HOME_ROTATION to true,
+            PrefsRepository.TWO_COLUMN_LAYOUT to true,
+            PrefsRepository.HOME_SIDE_PADDING_OFFSET_DP to 24,
             PrefsRepository.WIDGET_CORNER_RADIUS_DP to 16,
             PrefsRepository.HIDDEN_APP_KEYS to setOf("com.games.app|0", "com.secret.app|99"),
             PrefsRepository.CUSTOM_APP_LABELS to encodeCustomAppLabels(
@@ -178,6 +181,9 @@ class LauncherBackupTest {
         assertEquals(AppFontPreset.SYSTEM.id, plan.prefValues[PrefsRepository.APP_FONT_PRESET])
         assertEquals(20, plan.prefValues[PrefsRepository.WALLPAPER_DIM_PERCENT])
         assertEquals(16, plan.prefValues[PrefsRepository.WIDGET_CORNER_RADIUS_DP])
+        assertEquals(true, plan.prefValues[PrefsRepository.ALLOW_HOME_ROTATION])
+        assertEquals(true, plan.prefValues[PrefsRepository.TWO_COLUMN_LAYOUT])
+        assertEquals(24, plan.prefValues[PrefsRepository.HOME_SIDE_PADDING_OFFSET_DP])
         assertEquals(setOf("com.games.app|0"), plan.prefValues[PrefsRepository.HIDDEN_APP_KEYS])
         @Suppress("UNCHECKED_CAST")
         val labels = decodeCustomAppLabels(plan.prefValues[PrefsRepository.CUSTOM_APP_LABELS] as Set<String>)

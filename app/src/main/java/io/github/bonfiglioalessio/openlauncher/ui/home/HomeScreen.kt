@@ -9,6 +9,7 @@ import android.content.pm.LauncherApps
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -44,9 +45,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -254,6 +257,19 @@ fun HomeScreen(
 
     val haptic = LocalHapticFeedback.current
     val modals = rememberHomeModalState()
+    val wideLayout = rememberWideLayoutInfo(
+        twoColumnLayout = if (modals.sortFavoritesMode) false else homePrefs.twoColumnLayout,
+        allowHomeRotation = homePrefs.allowHomeRotation,
+        sidePaddingOffsetDp = homePrefs.homeSidePaddingOffsetDp,
+    )
+    val animatedWideSidePad by animateDpAsState(
+        targetValue = wideLayout.wideSidePaddingDp.dp,
+        label = "wideSidePad",
+    )
+    val animatedWideContentWidth by animateDpAsState(
+        targetValue = wideLayout.contentWidthDp.dp,
+        label = "wideContentWidth",
+    )
     val sortFavorites = remember { mutableStateListOf<HomeEntry>() }
     var sortOriginalKeys by remember { mutableStateOf(emptyList<String>()) }
     val pendingSortFolders = remember { mutableStateListOf<PendingSortFolder>() }
@@ -518,6 +534,7 @@ fun HomeScreen(
         carouselHeight = carouselHeight,
         hasUpcomingCard = hasUpcomingCard,
         hasTodoCard = hasTodoCard,
+        compactHeight = wideLayout.compactHeight,
     )
     val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
     val quickChipsPlacement = homePrefs.resolvedQuickChipsPlacement
@@ -752,12 +769,13 @@ fun HomeScreen(
         homePrefs.quickButtonTapAction,
         homePrefs.assistantSearchEngine,
         homePrefs.assistantAppKey,
+        wideLayout.iconScale,
     ) {
         if (!prefsLoaded || !iconPackSynced || syncedIconPackPref != homePrefs.iconPackPackage) {
             return@LaunchedEffect
         }
         if (homeEntries.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
-        val sizePx = with(density) { 32.dp.roundToPx() }
+        val sizePx = with(density) { (32f * wideLayout.iconScale).dp.roundToPx() }
         val densityDpi = resources.displayMetrics.densityDpi
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val packageManager = context.packageManager
@@ -1385,9 +1403,17 @@ fun HomeScreen(
                 railVisible = homePrefs.showAlphabetOnHome,
                 sidePaddingDp = homePrefs.listSidePaddingDp,
             )
+            val listStartPad = maxOf(defaultStartPad, animatedWideSidePad)
+            val listEndPad = maxOf(defaultEndPad, animatedWideSidePad)
+            val contentStartPad = maxOf(appsStartPad, animatedWideSidePad)
+            val contentEndPad = maxOf(appsEndPad, animatedWideSidePad)
+            val dockHorizontalPad = (24.dp - animatedWideSidePad).coerceAtLeast(0.dp)
+            val quickButtonHorizontalPad = (64.dp - animatedWideSidePad).coerceAtLeast(0.dp)
             val containerSize = LocalWindowInfo.current.containerSize
             val containerHeightDp = with(density) { containerSize.height.toDp() }
-            val fillRowWidth = shouldFillRowWidth(with(density) { containerSize.width.toDp() })
+            val fillRowWidth = wideLayout.twoColumnActive ||
+                shouldFillRowWidth(with(density) { containerSize.width.toDp() })
+            val homeIconSize = (32f * wideLayout.iconScale).dp
             val safeTopInsets = if (homePrefs.hideStatusBar) {
                 WindowInsets.displayCutout
             } else {
@@ -1471,7 +1497,7 @@ fun HomeScreen(
                             onSystemInfoLongClick = { snapshot ->
                                 modals.systemInfoSheetSnapshot = snapshot
                             },
-                            modifier = Modifier.padding(start = defaultStartPad, end = defaultEndPad),
+                            modifier = Modifier.padding(start = listStartPad, end = listEndPad),
                         )
                     }
                 }
@@ -1481,7 +1507,7 @@ fun HomeScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = defaultStartPad, end = defaultEndPad),
+                                .padding(start = listStartPad, end = listEndPad),
                         ) {
                             if (homePrefs.showClock) {
                                 Spacer(modifier = Modifier.height(14.dp))
@@ -1526,7 +1552,7 @@ fun HomeScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(start = defaultStartPad, end = defaultEndPad),
+                                .padding(start = listStartPad, end = listEndPad),
                         ) {
                             if (homePrefs.showClock) {
                                 Spacer(modifier = Modifier.height(14.dp))
@@ -1561,7 +1587,7 @@ fun HomeScreen(
                 if (showChipsAboveFavorites) {
                     item(key = "home_quick_chips") {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            renderQuickChipsRow(PaddingValues(start = defaultStartPad, end = defaultEndPad))
+                            renderQuickChipsRow(PaddingValues(start = listStartPad, end = listEndPad))
                             Spacer(modifier = Modifier.height(12.dp))
                         }
                     }
@@ -1575,7 +1601,7 @@ fun HomeScreen(
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(start = appsStartPad, end = appsEndPad),
+                                    .padding(start = contentStartPad, end = contentEndPad),
                             ) {
                                 Text(
                                     text = stringResource(R.string.home_empty_favorites),
@@ -1598,14 +1624,9 @@ fun HomeScreen(
                             }
                         }
                     } else {
-                        itemsIndexed(
-                            items = displayedEntries,
-                            key = { _, entry -> entry.stableKey },
-                        ) { index, entry ->
-                            val sorting = modals.sortFavoritesMode
-                            val sortListIndex = if (sorting) favoritesStartIndex + index else null
-                            val noOp: () -> Unit = {}
-                            val rowContent: @Composable () -> Unit = {
+                        val sorting = modals.sortFavoritesMode
+                        val noOp: () -> Unit = {}
+                        val renderEntry: @Composable (HomeEntry) -> Unit = { entry ->
                             when (entry) {
                                 is HomeEntry.App -> {
                                     val resolved = entry.appInfo
@@ -1632,6 +1653,7 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
+                                        iconSize = homeIconSize,
                                         onClick = if (sorting) noOp else { { launchApp(resolved, false) } },
                                         onLongClick = if (sorting) {
                                             noOp
@@ -1666,6 +1688,7 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
+                                        iconSize = homeIconSize,
                                         onClick = if (sorting) noOp else { { modals.openFolderId = entry.id } },
                                         onLongClick = if (sorting) noOp else { { modals.editingFolderId = entry.id } },
                                         onSwipeAction = if (sorting) noOp else { { modals.editingFolderId = entry.id } },
@@ -1681,6 +1704,7 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
+                                        iconSize = homeIconSize,
                                         onClick = if (sorting) noOp else { { launchHomeShortcut(entry) } },
                                         onLongClick = if (sorting) noOp else { { modals.modalShortcut = entry } },
                                         onSwipeAction = if (sorting) noOp else { { modals.modalShortcut = entry } },
@@ -1689,16 +1713,20 @@ fun HomeScreen(
                                     )
                                 }
                             }
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = appsStartPad, end = appsEndPad),
-                            ) {
-                                if (sorting && sortListIndex != null) {
+                        }
+                        if (sorting) {
+                            itemsIndexed(
+                                items = sortFavorites,
+                                key = { _, entry -> entry.stableKey },
+                            ) { index, entry ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = contentStartPad, end = contentEndPad),
+                                ) {
                                     SortableFavoriteRow(
                                         dragDropState = favoritesSortDragState,
-                                        listIndex = sortListIndex,
+                                        listIndex = favoritesStartIndex + index,
                                         onRemove = { removeSortEntry(entry) },
                                         onRename = if (entry is HomeEntry.App) {
                                             { modals.renameApp = (entry as HomeEntry.App).appInfo }
@@ -1706,10 +1734,41 @@ fun HomeScreen(
                                             null
                                         },
                                     ) {
-                                        rowContent()
+                                        renderEntry(entry)
                                     }
-                                } else {
-                                    rowContent()
+                                }
+                            }
+                        } else if (wideLayout.twoColumnActive) {
+                            val pairedEntries = homeEntries.chunked(2)
+                            items(
+                                items = pairedEntries,
+                                key = { "home_pair:" + it.first().stableKey },
+                            ) { pair ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = contentStartPad, end = contentEndPad),
+                                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) { renderEntry(pair[0]) }
+                                    if (pair.size > 1) {
+                                        Box(modifier = Modifier.weight(1f)) { renderEntry(pair[1]) }
+                                    } else {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        } else {
+                            items(
+                                items = homeEntries,
+                                key = { it.stableKey },
+                            ) { entry ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = contentStartPad, end = contentEndPad),
+                                ) {
+                                    renderEntry(entry)
                                 }
                             }
                         }
@@ -1722,10 +1781,16 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .widthIn(max = animatedWideContentWidth)
+                        .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 18.dp)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                        .padding(
+                            horizontal = dockHorizontalPad,
+                            vertical = if (wideLayout.compactHeight) 10.dp else 18.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(
+                        if (wideLayout.compactHeight) 8.dp else 10.dp,
+                    ),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -1825,7 +1890,7 @@ fun HomeScreen(
                         .padding(top = topChipsOffsetDp)
                         .onSizeChanged { topChipsHeightPx = if (showChipsAtTop) it.height else 0 },
                 ) {
-                    renderQuickChipsRow(PaddingValues(start = defaultStartPad, end = defaultEndPad))
+                    renderQuickChipsRow(PaddingValues(start = listStartPad, end = listEndPad))
                 }
             }
 
@@ -1833,11 +1898,14 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .widthIn(max = animatedWideContentWidth)
                         .fillMaxWidth()
                         .onSizeChanged { bottomDockHeightPx = if (hasBottomDock) it.height else 0 }
                         .navigationBarsPadding()
-                        .padding(vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(vertical = if (wideLayout.compactHeight) 10.dp else 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(
+                        if (wideLayout.compactHeight) 8.dp else 12.dp,
+                    ),
                 ) {
                     if (showQuickButton) {
                         val tapAction = homePrefs.resolvedQuickButtonTap
@@ -1872,19 +1940,19 @@ fun HomeScreen(
                             onLongClick = { runGestureAction(longPressAction) },
                             modifier = Modifier
                                 .align(if (homePrefs.leftHandMode) Alignment.Start else Alignment.End)
-                                .padding(horizontal = 64.dp),
+                                .padding(horizontal = quickButtonHorizontalPad),
                         )
                     }
 
                     if (showChipsAtBottom) {
-                        renderQuickChipsRow(PaddingValues(horizontal = 24.dp))
+                        renderQuickChipsRow(PaddingValues(horizontal = dockHorizontalPad))
                     }
 
                     AnimatedVisibility(
                         visible = showMedia,
                         enter = fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 3 },
                         exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 3 },
-                        modifier = Modifier.padding(horizontal = 24.dp),
+                        modifier = Modifier.padding(horizontal = dockHorizontalPad),
                     ) {
                         val activeMedia = mediaState ?: lastMediaState
                         if (activeMedia != null) {
@@ -1914,7 +1982,7 @@ fun HomeScreen(
                                 null
                             },
                             onVoiceLongClick = { modals.showEditAssistantApp = true },
-                            modifier = Modifier.padding(horizontal = 24.dp),
+                            modifier = Modifier.padding(horizontal = dockHorizontalPad),
                         )
                         BottomBarMode.GEMINI -> {
                             val isGeminiAssistant =
@@ -1928,7 +1996,7 @@ fun HomeScreen(
                                 assistantLabel = resolvedAssistantLabel,
                                 showVoiceAndLiveActions = isGeminiAssistant,
                                 onLongClick = { modals.showEditAssistantApp = true },
-                                modifier = Modifier.padding(horizontal = 24.dp),
+                                modifier = Modifier.padding(horizontal = dockHorizontalPad),
                             )
                         }
                         BottomBarMode.NONE -> Unit
@@ -1966,6 +2034,9 @@ fun HomeScreen(
                     inlineNotificationsEnabled = homePrefs.inlineNotificationsAppList,
                     inlineNotificationActions = inlineNotificationActions,
                     nowMillis = nowMillis,
+                    wideSidePaddingDp = wideLayout.wideSidePaddingDp,
+                    iconSize = (32f * wideLayout.iconScale).dp,
+                    twoColumn = wideLayout.twoColumnActive,
                     onAppClick = { launchApp(it, false) },
                     onAppLongClick = { modals.modalApp = it },
                     onFolderClick = { modals.openFolderId = it },
@@ -2039,6 +2110,7 @@ fun HomeScreen(
                     isOnHome = isHomeUiMode,
                     restingPositionPercent = homePrefs.alphabetRailPositionPercent,
                     currentEntry = currentRailEntry,
+                    engagementScale = wideLayout.railScale,
                     onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
                     edgeSizeDp = homePrefs.alphabetEdgeSizeDp,
                     modifier = Modifier
@@ -2076,6 +2148,7 @@ fun HomeScreen(
                     scrubVisualState = if (shareScrubVisuals) dualScrubVisualState else null,
                     ownsRestingAnimation = !shareScrubVisuals || railVisibility.activeSide == RailSide.LEFT,
                     partnerRailVisible = shareScrubVisuals && (railVisibility.leftVisible || railVisibility.rightVisible),
+                    engagementScale = wideLayout.railScale,
                     modifier = Modifier.align(Alignment.CenterStart),
                 )
                 NiagaraWaveRail(
@@ -2109,6 +2182,7 @@ fun HomeScreen(
                     scrubVisualState = if (shareScrubVisuals) dualScrubVisualState else null,
                     ownsRestingAnimation = !shareScrubVisuals || railVisibility.activeSide == RailSide.RIGHT,
                     partnerRailVisible = shareScrubVisuals && (railVisibility.leftVisible || railVisibility.rightVisible),
+                    engagementScale = wideLayout.railScale,
                     modifier = Modifier.align(Alignment.CenterEnd),
                 )
             }
@@ -2305,6 +2379,7 @@ internal fun computeHomeTopSpacerFraction(
     carouselHeight: WidgetCarouselHeight,
     hasUpcomingCard: Boolean,
     hasTodoCard: Boolean,
+    compactHeight: Boolean = false,
 ): Float {
     val baseFraction = when {
         hasCarouselWidgets -> when (carouselHeight) {
@@ -2316,24 +2391,29 @@ internal fun computeHomeTopSpacerFraction(
         hasUpcomingCard || hasTodoCard -> 0.19f
         else -> 0.24f
     }
-    if (!showClock) {
-        return when {
+    val fraction = if (!showClock) {
+        when {
             hasCarouselWidgets -> 0.06f
             hasUpcomingCard || hasTodoCard -> 0.10f
             else -> 0.14f
         }
-    }
-    val clamped = clockPositionPercent.coerceIn(MIN_CLOCK_POSITION_PERCENT, MAX_CLOCK_POSITION_PERCENT)
-    val minFraction = 0.04f
-    val maxFraction = (baseFraction + 0.16f).coerceAtMost(0.40f)
-    return if (clamped <= DEFAULT_CLOCK_POSITION_PERCENT) {
-        val t = clamped / DEFAULT_CLOCK_POSITION_PERCENT.toFloat()
-        minFraction + (baseFraction - minFraction) * t
     } else {
-        val t = (clamped - DEFAULT_CLOCK_POSITION_PERCENT) /
-            (MAX_CLOCK_POSITION_PERCENT - DEFAULT_CLOCK_POSITION_PERCENT).toFloat()
-        baseFraction + (maxFraction - baseFraction) * t
+        val clamped = clockPositionPercent.coerceIn(
+            MIN_CLOCK_POSITION_PERCENT,
+            MAX_CLOCK_POSITION_PERCENT,
+        )
+        val minFraction = 0.04f
+        val maxFraction = (baseFraction + 0.16f).coerceAtMost(0.40f)
+        if (clamped <= DEFAULT_CLOCK_POSITION_PERCENT) {
+            val t = clamped / DEFAULT_CLOCK_POSITION_PERCENT.toFloat()
+            minFraction + (baseFraction - minFraction) * t
+        } else {
+            val t = (clamped - DEFAULT_CLOCK_POSITION_PERCENT) /
+                (MAX_CLOCK_POSITION_PERCENT - DEFAULT_CLOCK_POSITION_PERCENT).toFloat()
+            baseFraction + (maxFraction - baseFraction) * t
+        }
     }
+    return if (compactHeight) (fraction * 0.75f).coerceAtLeast(0.04f) else fraction
 }
 
 @Composable
