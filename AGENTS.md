@@ -160,8 +160,9 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 - **Pre-release testing (`-rc.N` / `-beta.N`)**: Any `v`-tag containing `-` (e.g. `just bump 1.6.0-rc.1`, commit, and tag `v1.6.0-rc.1`) publishes a GitHub **Pre-release** with signed APK/AAB artifacts while skipping F-Droid and falling back to `## [Unreleased]` notes. Leave `## [Unreleased]` intact for the `-rc`, then bump `versionCode` again for the final stable tag (`v1.6.0`) so testers upgrade in-place and F-Droid builds only the stable release.
 
 Steps to cut a release:
-1. Promote `## [Unreleased]` in `CHANGELOG.md` to `## [<versionName>] - YYYY-MM-DD` (leaving an empty `## [Unreleased]` header above), and add `fastlane/metadata/android/{en-US,it-IT}/changelogs/<code>.txt`.
-2. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts` (or `just bump <versionName>`).
-3. Run `:app:testDebugUnitTest :app:bundleRelease` (or `:app:assembleRelease`) under JDK 25; release signing uses `key.properties` when present, or the local debug keystore otherwise.
-4. Commit as `Bump version to <versionName> (versionCode <code>)`.
-5. Push `main`, then create and push a lightweight `v`-prefixed tag: `git tag v<versionName> && git push origin v<versionName>`.
+1. Promote `## [Unreleased]` in `CHANGELOG.md` to `## [<versionName>] - YYYY-MM-DD` (leaving an empty `## [Unreleased]` header above), and add `fastlane/metadata/android/{en-US,it-IT}/changelogs/<code>.txt` (max 500 chars each).
+2. For stable feature releases, update `fastlane/metadata/android/{en-US,it-IT}/{short_description,full_description}.txt` (max 80 / 4000 chars), refresh `fastlane/metadata/android/en-US/images/phoneScreenshots/` if needed, and update `README.md` features **before tagging**: official F-Droid reads Fastlane metadata and screenshots from the exact tagged commit, so edits committed after the tag do not appear until the next release.
+3. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts` (or `just bump <versionName>`).
+4. Run `:app:testDebugUnitTest :app:bundleRelease` (or `:app:assembleRelease`) under JDK 25; release signing uses `key.properties` when present, or the local debug keystore otherwise.
+5. Commit as `Bump version to <versionName> (versionCode <code>)`.
+6. Push `main`, then create and push a lightweight `v`-prefixed tag: `git tag v<versionName> && git push origin v<versionName>`. Official F-Droid auto-updates from stable `vX.Y.Z` tags once GitHub Actions publishes the signed `OpenLauncher-v<versionName>.apk`.

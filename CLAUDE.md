@@ -29,13 +29,14 @@ This file provides quick-reference instructions for Claude Code and other agents
 
 Uses pragmatic SemVer (`1.X.0` for feature batches, `1.X.Y` for fixes/packaging, `2.0.0` for breaking/major overhauls) and an `## [Unreleased]` section at the top of `CHANGELOG.md`. Every public release gets a lightweight `v`-prefixed git tag (`v<versionName>`):
 
-1. Promote `CHANGELOG.md` `## [Unreleased]` to `## [<versionName>] - YYYY-MM-DD` and add `fastlane/metadata/android/{en-US,it-IT}/changelogs/<code>.txt`.
-2. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts` (or `just bump <versionName>`).
-3. Run `:app:testDebugUnitTest :app:bundleRelease` with JDK 25 before `clean` wipes `app/build/`.
-4. Commit as `Bump version to <versionName> (versionCode <code>)`.
-5. Push `main`, then `git tag v<versionName> && git push origin v<versionName>`.
-6. Release notes come from `scripts/release-notes.sh <tag>`: the `## [<versionName>]` CHANGELOG section plus a Contributors list (maintainer included) built from the PRs merged since the previous tag, and an "Ideas & reports" list crediting the authors of the issues those PRs close (`Closes #N`; maintainer and bots left out). Fix a published release with `just release-notes-publish v<versionName>`.
-7. **Pre-releases (`v<version>-rc.1` / `v<version>-beta.1`)**: Any `v`-tag containing `-` publishes a GitHub **Pre-release** (`make_latest: false`), skips `update-fdroid-repo`, and falls back to `## [Unreleased]` notes in `scripts/release-notes.sh` (stable releases ignore pre-release tags when picking the previous tag). Always bump `versionCode` again for the final stable release so pre-release APK testers upgrade in-place.
+1. Promote `CHANGELOG.md` `## [Unreleased]` to `## [<versionName>] - YYYY-MM-DD` and add `fastlane/metadata/android/{en-US,it-IT}/changelogs/<code>.txt` (max 500 chars each).
+2. For stable feature releases, update `fastlane/metadata/android/{en-US,it-IT}/{short_description,full_description}.txt`, `fastlane/metadata/android/en-US/images/phoneScreenshots/` (if needed), and `README.md` features **before tagging** (official F-Droid reads Fastlane metadata from the exact tagged commit).
+3. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts` (or `just bump <versionName>`).
+4. Run `:app:testDebugUnitTest :app:bundleRelease` with JDK 25 before `clean` wipes `app/build/`.
+5. Commit as `Bump version to <versionName> (versionCode <code>)`.
+6. Push `main`, then `git tag v<versionName> && git push origin v<versionName>`.
+7. Release notes come from `scripts/release-notes.sh <tag>`: the `## [<versionName>]` CHANGELOG section plus a Contributors list (maintainer included) built from the PRs merged since the previous tag, and an "Ideas & reports" list crediting the authors of the issues those PRs close (`Closes #N`; maintainer and bots left out). Fix a published release with `just release-notes-publish v<versionName>`.
+8. **Pre-releases (`v<version>-rc.1` / `v<version>-beta.1`)**: Any `v`-tag containing `-` publishes a GitHub **Pre-release** (`make_latest: false`), skips `update-fdroid-repo`, and falls back to `## [Unreleased]` notes in `scripts/release-notes.sh` (stable releases ignore pre-release tags when picking the previous tag). Always bump `versionCode` again for the final stable release so pre-release APK testers upgrade in-place.
 
 ## Database & Permissions Notes
 

@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/bonfiglioalessio/openLauncher/releases/latest"><img src="https://img.shields.io/github/v/release/bonfiglioalessio/openLauncher?include_prereleases&label=Release&color=111111" alt="Latest Release" /></a>
+  <a href="https://f-droid.org/packages/io.github.bonfiglioalessio.openlauncher/"><img src="https://img.shields.io/f-droid/v/io.github.bonfiglioalessio.openlauncher?label=F-Droid&color=1976D2" alt="F-Droid" /></a>
   <a href="https://github.com/bonfiglioalessio/openLauncher/actions/workflows/build-apk.yml"><img src="https://github.com/bonfiglioalessio/openLauncher/actions/workflows/build-apk.yml/badge.svg" alt="Build & Release APK" /></a>
   <a href="https://www.producthunt.com/products/openlauncher/launches/openlauncher"><img src="https://img.shields.io/badge/Product%20Hunt-OpenLauncher-DA552F?logo=producthunt&logoColor=white" alt="OpenLauncher on Product Hunt" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue.svg" alt="License: GPL-3.0" /></a>
@@ -20,15 +21,18 @@
 ## Download
 
 <p>
+  <a href="https://play.google.com/store/apps/details?id=io.github.bonfiglioalessio.openlauncher"><img src="docs/badges/google-play.svg" height="54" alt="Get it on Google Play" /></a>&nbsp;
+  <a href="https://f-droid.org/packages/io.github.bonfiglioalessio.openlauncher/"><img src="docs/badges/fdroid.svg" height="54" alt="Get it on F-Droid" /></a>&nbsp;
   <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.bonfiglioalessio.openlauncher%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fbonfiglioalessio%2FopenLauncher%22%2C%22author%22%3A%22bonfiglioalessio%22%2C%22name%22%3A%22OpenLauncher%22%7D"><img src="docs/badges/obtainium.svg" height="54" alt="Get it on Obtainium" /></a>&nbsp;
-  <a href="https://bonfiglioalessio.github.io/openLauncher/"><img src="docs/badges/fdroid.svg" height="54" alt="Add repo on F-Droid" /></a>&nbsp;
   <a href="https://github.com/bonfiglioalessio/openLauncher/releases/latest"><img src="docs/badges/github.svg" height="54" alt="Direct APK on GitHub" /></a>
 </p>
 
-Install via **Obtainium**, the **F-Droid / Droid-ify / Neo Store** repository (one-tap setup & QR code on the [download page](https://bonfiglioalessio.github.io/openLauncher/)), or grab the ~3.2 MB signed APK & SHA-256 checksum from [GitHub Releases](https://github.com/bonfiglioalessio/openLauncher/releases/latest) ([`CHANGELOG.md`](CHANGELOG.md)).
+Install from **[Google Play](https://play.google.com/store/apps/details?id=io.github.bonfiglioalessio.openlauncher)**, the official **[F-Droid](https://f-droid.org/packages/io.github.bonfiglioalessio.openlauncher/)** repository (reproducible builds, also available in Droid-ify and Neo Store), via **Obtainium**, or grab the ~3.2 MB signed APK & SHA-256 checksum from [GitHub Releases](https://github.com/bonfiglioalessio/openLauncher/releases/latest) ([`CHANGELOG.md`](CHANGELOG.md)). All channels use the same signing certificate, so you can switch or update in-place without losing your setup.
 
 <details>
-<summary>Manual F-Droid repository setup (URL &amp; SHA-256 fingerprint)</summary>
+<summary>Optional: self-hosted F-Droid repository (faster updates)</summary>
+
+Updates on the self-hosted repository publish immediately after each GitHub release (one-tap setup & QR code on the [download page](https://bonfiglioalessio.github.io/openLauncher/)).
 
 **Repository URL**
 ```text
@@ -41,16 +45,6 @@ https://bonfiglioalessio.github.io/openLauncher/fdroid/repo?fingerprint=6A0D9E82
 ```
 
 </details>
-
-### Google Play Closed Beta
-
-OpenLauncher has reached the 12 testers Google asks for, who must stay opted in for 14 consecutive days before the public release. Thank you! New testers are still welcome: they keep the count safe if someone leaves, and they get new versions early:
-
-1. **Join the testers Google Group**: [groups.google.com/g/openlauncher-testers](https://groups.google.com/g/openlauncher-testers)
-2. **Opt in on Google Play**: [play.google.com/apps/testing/io.github.bonfiglioalessio.openlauncher](https://play.google.com/apps/testing/io.github.bonfiglioalessio.openlauncher)
-3. **Install from Google Play**: [OpenLauncher on Play Store](https://play.google.com/store/apps/details?id=io.github.bonfiglioalessio.openlauncher)
-
-Play Store builds use the same signing certificate as GitHub Releases and F-Droid, so you can update in-place without losing your setup. Please report feedback or bugs in [GitHub Issues](https://github.com/bonfiglioalessio/openLauncher/issues).
 
 > [!NOTE]
 > Notification Access is optional and only required for the bottom media player widget and privacy-first in-memory notification count badges (no analytics, no network permission, zero disk persistence).
