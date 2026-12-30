@@ -15,13 +15,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.runtime.Composable
@@ -57,10 +63,11 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
-import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.sheetOverlayText
 import kotlinx.coroutines.launch
 
 private val EnterEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
@@ -251,16 +258,7 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
                 .clip(RoundedCornerShape(2.dp))
                 .background(colors.ink.copy(alpha = 0.28f)),
         )
-        val overlayText = if (colors.isLight) {
-            OverlayTextColors(
-                text = colors.ink,
-                textDim = colors.ink.copy(alpha = 0.74f),
-                shadow = null,
-                isDarkText = true,
-            )
-        } else {
-            WallpaperOverlayText
-        }
+        val overlayText = sheetOverlayText(colors)
         CompositionLocalProvider(
             LocalInvertOutlineIcons provides colors.isLight,
             LocalOverlayText provides overlayText,
@@ -353,16 +351,7 @@ fun <T : Any> BoxScope.InWindowPopup(
             .pointerInput(Unit) { detectTapGestures { } },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val overlayText = if (colors.isLight) {
-            OverlayTextColors(
-                text = colors.ink,
-                textDim = colors.ink.copy(alpha = 0.74f),
-                shadow = null,
-                isDarkText = true,
-            )
-        } else {
-            WallpaperOverlayText
-        }
+        val overlayText = sheetOverlayText(colors)
         CompositionLocalProvider(
             LocalInvertOutlineIcons provides colors.isLight,
             LocalOverlayText provides overlayText,
@@ -372,6 +361,80 @@ fun <T : Any> BoxScope.InWindowPopup(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 12.dp),
+            ) {
+                content(shown)
+            }
+        }
+    }
+}
+
+/**
+ * Full-screen page over the dimmed wallpaper inside the caller's window, styled like Search and
+ * Recently installed. Dismisses on Back or a tap outside interactive children; the page consumes
+ * every tap so Home underneath never receives one (no scrim label; Back is the TalkBack path).
+ */
+@Composable
+fun <T : Any> BoxScope.InWindowFullPage(
+    item: T?,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.(T) -> Unit,
+) {
+    val visible = item != null
+    val lastItem = remember { arrayOfNulls<Any>(1) }
+    if (item != null) lastItem[0] = item
+    var mounted by remember { mutableStateOf(false) }
+    val progress = remember { Animatable(0f) }
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+
+    LaunchedEffect(visible) {
+        if (visible) {
+            mounted = true
+            progress.animateTo(1f, tween(ENTER_MS, easing = EnterEasing))
+        } else {
+            progress.animateTo(0f, tween(EXIT_MS, easing = ExitEasing))
+            mounted = false
+            lastItem[0] = null
+        }
+    }
+
+    if (!visible && !mounted) return
+    @Suppress("UNCHECKED_CAST")
+    val shown = (item ?: lastItem[0]) as T? ?: return
+
+    BackHandler(enabled = visible) { currentOnDismiss() }
+
+    // Search's scrim: darker over light wallpapers so the white text keeps contrast.
+    Box(
+        modifier = Modifier
+            .matchParentSize()
+            .graphicsLayer { alpha = progress.value }
+            .background(Color.Black.copy(alpha = if (LocalHomeDarkText.current) 0.55f else 0.28f)),
+    )
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                val p = progress.value
+                alpha = p
+                translationY = (1f - p) * 24.dp.toPx()
+            }
+            // Empty wallpaper closes the page; children consume their own taps.
+            .pointerInput(Unit) { detectTapGestures { currentOnDismiss() } }
+            .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
+            .navigationBarsPadding()
+            // FolderPopupSheet adds 6dp: 12dp total, same gap as Search.
+            .padding(top = 6.dp),
+    ) {
+        CompositionLocalProvider(
+            LocalInvertOutlineIcons provides false,
+            LocalOverlayText provides WallpaperOverlayText,
+            LocalContentColor provides Color.White,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
             ) {
                 content(shown)
             }

@@ -3,11 +3,14 @@ package io.github.bonfiglioalessio.openlauncher.ui.home
 import android.widget.FrameLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -15,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -27,11 +31,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -39,10 +48,13 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
@@ -52,10 +64,20 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.OpenLauncherAppWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeShortcutRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
-import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetAccent
-import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
+import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
+import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import kotlin.math.roundToInt
-import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnAccent
+
+/** App-list height cap per container; `null` (full page) fills the height left below the widget. */
+internal fun folderAppListMaxHeight(style: FolderOpenStyle, hasWidget: Boolean): Dp? = when (style) {
+    FolderOpenStyle.BOTTOM_SHEET -> if (hasWidget) 280.dp else 420.dp
+    FolderOpenStyle.POPUP -> if (hasWidget) 240.dp else 380.dp
+    FolderOpenStyle.FULL_PAGE -> null
+}
+
+private fun LazyListState.isAtTop(): Boolean =
+    firstVisibleItemIndex == 0 && firstVisibleItemScrollOffset == 0
 
 @Composable
 fun FolderPopupSheet(
@@ -72,12 +94,12 @@ fun FolderPopupSheet(
     onShortcutLongClick: (HomeEntry.Shortcut) -> Unit = {},
     onEditFolder: () -> Unit,
     onDismiss: () -> Unit,
+    openStyle: FolderOpenStyle,
     modifier: Modifier = Modifier,
     resolvedWidget: ResolvedHomeWidget? = null,
     widgetHostManager: HomeWidgetHostManager? = null,
     widgetMonochromeTheme: Boolean = true,
     widgetCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
-    isPopupStyle: Boolean = false,
     showIcons: Boolean = true,
     showLabels: Boolean = true,
     /** Two-column app grid for wide-screen tablets. */
@@ -86,10 +108,64 @@ fun FolderPopupSheet(
     var expandedAppKeys by remember(folder.id) { mutableStateOf(emptySet<String>()) }
     val hasWidget = resolvedWidget != null && widgetHostManager != null
     val effectiveShowLabels = showLabels || !showIcons
+    val isFullPage = openStyle == FolderOpenStyle.FULL_PAGE
+    val maxAppsHeight = folderAppListMaxHeight(openStyle, hasWidget)
+    val overlayText = LocalOverlayText.current
+    val ink = overlayText.text
+    val onInk = overlayText.onText
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    // Full page closes on a downward swipe from the top of the list, like Search.
+    val dismissThresholdPx = with(LocalDensity.current) { 48.dp.toPx() }
+    val listState = remember(folder.id) { LazyListState() }
+    val listSwipeTracker = remember(folder.id, dismissThresholdPx) {
+        SwipeThresholdTracker(dismissThresholdPx)
+    }
+    val listSwipeDismiss = remember(listState, listSwipeTracker) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (listState.isAtTop() && source == NestedScrollSource.UserInput && available.y > 0f) {
+                    if (listSwipeTracker.onDelta(available.y) == SwipeDirection.DOWN) {
+                        currentOnDismiss()
+                        return available
+                    }
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                listSwipeTracker.reset()
+                return Velocity.Zero
+            }
+        }
+    }
+    // Full page: drags starting outside the list (the header) close too; widgets keep their own.
+    val pageSwipeDismiss = if (isFullPage) {
+        Modifier.pointerInput(listState, dismissThresholdPx) {
+            val tracker = SwipeThresholdTracker(dismissThresholdPx)
+            detectVerticalDragGestures(
+                onDragStart = { tracker.reset() },
+                onDragEnd = { tracker.reset() },
+                onDragCancel = { tracker.reset() },
+                onVerticalDrag = { _, dragAmount ->
+                    if (listState.isAtTop() && tracker.onDelta(dragAmount) == SwipeDirection.DOWN) {
+                        currentOnDismiss()
+                    }
+                },
+            )
+        }
+    } else {
+        Modifier
+    }
 
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .then(if (isFullPage) Modifier.fillMaxHeight() else Modifier)
+            .then(pageSwipeDismiss)
             .padding(
                 start = if (appsTwoColumn) 28.dp else 20.dp,
                 end = if (appsTwoColumn) 28.dp else 20.dp,
@@ -98,7 +174,10 @@ fun FolderPopupSheet(
             ),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                // Keep header taps from reaching the full page's tap-to-dismiss.
+                .pointerInput(Unit) { detectTapGestures { } },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
@@ -107,9 +186,9 @@ fun FolderPopupSheet(
             ) {
                 Text(
                     text = folder.name,
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.titleLarge.copy(shadow = overlayText.shadow),
                     fontWeight = FontWeight.Bold,
-                    color = SheetInk,
+                    color = ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -123,7 +202,7 @@ fun FolderPopupSheet(
                 Text(
                     text = "· ${pluralStringResource(countRes, folder.totalItemCount, folder.totalItemCount)}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = SheetInk.copy(alpha = 0.52f),
+                    color = ink.copy(alpha = 0.52f),
                     maxLines = 1,
                 )
             }
@@ -135,14 +214,14 @@ fun FolderPopupSheet(
                 Icon(
                     painter = painterResource(R.drawable.ic_edit),
                     contentDescription = stringResource(R.string.folder_edit_cd),
-                    tint = SheetInk.copy(alpha = 0.85f),
+                    tint = ink.copy(alpha = 0.85f),
                     modifier = Modifier.size(20.dp),
                 )
             }
         }
 
         HorizontalDivider(
-            color = SheetInk.copy(alpha = 0.10f),
+            color = ink.copy(alpha = 0.10f),
             modifier = Modifier.padding(
                 top = if (appsTwoColumn) 10.dp else 8.dp,
                 bottom = if (appsTwoColumn) 12.dp else 8.dp,
@@ -204,19 +283,21 @@ fun FolderPopupSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(if (isFullPage) Modifier.weight(1f) else Modifier)
                     .padding(vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = if (isFullPage) Arrangement.Center else Arrangement.Top,
             ) {
                 Text(
                     text = stringResource(R.string.folder_empty_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = SheetInk.copy(alpha = 0.62f),
+                    style = MaterialTheme.typography.bodyMedium.copy(shadow = overlayText.shadow),
+                    color = ink.copy(alpha = 0.62f),
                 )
                 Spacer(modifier = Modifier.height(14.dp))
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
-                        .background(SheetAccent)
+                        .background(ink)
                         .clickable { onEditFolder() }
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.Center,
@@ -225,7 +306,7 @@ fun FolderPopupSheet(
                     Icon(
                         painter = painterResource(R.drawable.ic_add),
                         contentDescription = null,
-                        tint = SheetOnAccent,
+                        tint = onInk,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -233,17 +314,11 @@ fun FolderPopupSheet(
                         text = stringResource(R.string.folder_add_apps),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = SheetOnAccent,
+                        color = onInk,
                     )
                 }
             }
         } else if (folder.totalItemCount > 0) {
-            val maxAppsHeight = when {
-                hasWidget && isPopupStyle -> 240.dp
-                hasWidget -> 280.dp
-                isPopupStyle -> 380.dp
-                else -> 420.dp
-            }
             val renderApp: @Composable (AppInfo) -> Unit = { app ->
                 val notifCount = if (showNotificationPreviews) {
                     notificationPreviews[app.appKey]?.count ?: 0
@@ -290,14 +365,23 @@ fun FolderPopupSheet(
                     onLongClick = { onShortcutLongClick(shortcut) },
                 )
             }
+            val listModifier = if (maxAppsHeight != null) {
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = maxAppsHeight)
+            } else {
+                Modifier
+                    .fillMaxWidth()
+                    .weight(1f)
+                    .nestedScroll(listSwipeDismiss)
+            }
             if (appsTwoColumn) {
                 val appRows = remember(folder.apps) { folder.apps.chunked(2) }
                 val shortcutRows = remember(folder.shortcuts) { folder.shortcuts.chunked(2) }
                 LazyColumn(
+                    state = listState,
                     verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = maxAppsHeight),
+                    modifier = listModifier,
                 ) {
                     items(
                         items = appRows,
@@ -334,9 +418,8 @@ fun FolderPopupSheet(
                 }
             } else {
                 LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = maxAppsHeight),
+                    state = listState,
+                    modifier = listModifier,
                 ) {
                     items(
                         items = folder.apps,

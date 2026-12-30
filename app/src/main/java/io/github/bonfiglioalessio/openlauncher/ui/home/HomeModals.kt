@@ -49,6 +49,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeShortcutIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeQuickMenuSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowBottomSheet
+import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowFullPage
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowPopup
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
@@ -155,6 +156,17 @@ internal class HomeModalState {
 
 @Composable
 internal fun rememberHomeModalState(): HomeModalState = remember { HomeModalState() }
+
+/** True on Home and inside a full-page folder opened from Home. */
+private val HomeUiMode.isHomeContext: Boolean
+    get() = this is HomeUiMode.Home || (this is HomeUiMode.FolderPage && returnTo is HomeUiMode.Home)
+
+private fun resolveOpenFolder(
+    id: Long,
+    resolvedFolders: List<HomeEntry.Folder>,
+    homeEntries: List<HomeEntry>,
+): HomeEntry.Folder? = resolvedFolders.firstOrNull { it.id == id }
+    ?: homeEntries.filterIsInstance<HomeEntry.Folder>().firstOrNull { it.id == id }
 
 @Composable
 internal fun BoxScope.HomeModalsHost(
@@ -323,26 +335,35 @@ internal fun BoxScope.HomeModalsHost(
         )
     }
 
-    // 6b. Home Folder Popup Sheet
-    val activePopupFolder = modals.openFolderId?.let { id ->
-        resolvedFolders.firstOrNull { it.id == id }
-            ?: homeEntries.filterIsInstance<HomeEntry.Folder>().firstOrNull { it.id == id }
-    }
-    LaunchedEffect(modals.openFolderId, activePopupFolder) {
-        if (modals.openFolderId != null && activePopupFolder == null) {
+    // 6b. Sheet and popup are modal overlays; a full-page folder is HomeUiMode.FolderPage.
+    val folderOpenStyle = homePrefs.resolvedFolderOpenStyle
+    val modalFolderId = modals.openFolderId
+    val activeModalFolder = modalFolderId?.let { resolveOpenFolder(it, resolvedFolders, homeEntries) }
+    LaunchedEffect(modalFolderId, activeModalFolder) {
+        if (modalFolderId != null && activeModalFolder == null) {
             modals.openFolderId = null
         }
     }
-    // In-window sheet or popup: ModalBottomSheet's per-open window cost a ~50 ms Binder call.
-    val isPopupFolderStyle = homePrefs.resolvedFolderOpenStyle == FolderOpenStyle.POPUP
+    // In-window containers: ModalBottomSheet's per-open window cost was a ~50 ms Binder call.
     val shortcutUnavailableText = stringResource(R.string.shortcut_unavailable)
     val wideLayout = rememberWideLayoutInfo(
         twoColumnLayout = if (modals.sortFavoritesMode) false else homePrefs.twoColumnLayout,
         allowHomeRotation = homePrefs.allowHomeRotation,
         sidePaddingOffsetDp = homePrefs.homeSidePaddingOffsetDp,
     )
-    val folderPopupBody: @Composable (HomeEntry.Folder) -> Unit = { shownFolder ->
-        val folderOpenedFromHome = uiMode is HomeUiMode.Home
+    val pageFolderId = (uiMode as? HomeUiMode.FolderPage)?.folderId
+    val activePageFolder = pageFolderId?.let { resolveOpenFolder(it, resolvedFolders, homeEntries) }
+    LaunchedEffect(pageFolderId, activePageFolder) {
+        if (pageFolderId != null && activePageFolder == null) {
+            viewModel.closeFolderPage()
+        }
+    }
+    val closeOpenFolder: () -> Unit = {
+        modals.openFolderId = null
+        viewModel.closeFolderPage()
+    }
+    val folderPopupBody: @Composable (HomeEntry.Folder, FolderOpenStyle) -> Unit = { shownFolder, style ->
+        val folderOpenedFromHome = uiMode.isHomeContext
         CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
             FolderPopupSheet(
                 folder = shownFolder,
@@ -356,59 +377,64 @@ internal fun BoxScope.HomeModalsHost(
                 inlineActions = remember(inlineNotificationActions) {
                     InlineNotificationActions(
                         onOpen = { item ->
-                            modals.openFolderId = null
+                            closeOpenFolder()
                             inlineNotificationActions.onOpen(item)
                         },
                         onDismiss = inlineNotificationActions.onDismiss,
                         onClearApp = inlineNotificationActions.onClearApp,
                         onAction = inlineNotificationActions.onAction,
                         onReply = { item, action ->
-                            modals.openFolderId = null
+                            closeOpenFolder()
                             inlineNotificationActions.onReply(item, action)
                         },
                     )
                 },
                 onAppClick = { app ->
-                    modals.openFolderId = null
+                    closeOpenFolder()
                     onLaunchApp(app, false)
                 },
                 onAppLongClick = { app ->
-                    modals.openFolderId = null
+                    // Keep the folder open underneath the app modal.
                     modals.modalFolderContextId = shownFolder.id
                     modals.modalApp = app
                 },
                 onShortcutClick = { shortcut ->
-                    modals.openFolderId = null
+                    closeOpenFolder()
                     onLaunchHomeShortcut(shortcut)
                 },
                 onShortcutLongClick = { shortcut ->
-                    modals.openFolderId = null
+                    closeOpenFolder()
                     modals.modalShortcut = shortcut
                 },
                 onEditFolder = {
-                    modals.openFolderId = null
+                    closeOpenFolder()
                     modals.editingFolderId = shownFolder.id
                 },
-                onDismiss = { modals.openFolderId = null },
+                onDismiss = closeOpenFolder,
+                openStyle = style,
                 resolvedWidget = resolvedFolderWidgets[shownFolder.id],
                 widgetHostManager = hostMgr,
                 widgetMonochromeTheme = homePrefs.widgetMonochromeTheme,
                 widgetCornerRadiusDp = homePrefs.widgetCornerRadiusDp,
-                isPopupStyle = isPopupFolderStyle,
                 appsTwoColumn = wideLayout.twoColumnActive,
             )
         }
     }
     InWindowBottomSheet(
-        item = if (!isPopupFolderStyle) activePopupFolder else null,
-        onDismiss = { modals.openFolderId = null },
-        content = { folderPopupBody(it) },
+        item = activeModalFolder?.takeIf { folderOpenStyle == FolderOpenStyle.BOTTOM_SHEET },
+        onDismiss = closeOpenFolder,
+        content = { folderPopupBody(it, folderOpenStyle) },
     )
     InWindowPopup(
-        item = if (isPopupFolderStyle) activePopupFolder else null,
-        onDismiss = { modals.openFolderId = null },
+        item = activeModalFolder?.takeIf { folderOpenStyle == FolderOpenStyle.POPUP },
+        onDismiss = closeOpenFolder,
         maxWidth = if (wideLayout.twoColumnActive) 520.dp else 420.dp,
-        content = { folderPopupBody(it) },
+        content = { folderPopupBody(it, folderOpenStyle) },
+    )
+    InWindowFullPage(
+        item = activePageFolder,
+        onDismiss = closeOpenFolder,
+        content = { folderPopupBody(it, FolderOpenStyle.FULL_PAGE) },
     )
 
     // 6c. Edit Folder Sheet
@@ -561,7 +587,7 @@ internal fun BoxScope.HomeModalsHost(
                     memberFolderIds = folderIdsByAppKey[activeAddToFolderApp.appKey].orEmpty(),
                     folderAppCounts = folderItemCounts,
                     foldersWithShortcuts = foldersWithShortcuts,
-                    initialPlacement = if (uiMode is HomeUiMode.Home) {
+                    initialPlacement = if (uiMode.isHomeContext) {
                         FolderPlacement.HOME
                     } else {
                         FolderPlacement.DRAWER
