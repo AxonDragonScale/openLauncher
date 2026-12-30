@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **StandBy Charging Mode (`DreamService`)**: Added an official Android screen saver displaying OpenLauncher's minimalist clock (reusing Home clock style, font, weight, and 12h/24h format, with a small AM/PM beside the time in 12-hour format), text scale, Dynamic color tinting, side padding, battery/charging ETA, optional offline weather (shown when enabled on Home), a line of system info at the bottom (RAM, storage, temperature, uptime), today's or tomorrow's calendar events with a `NOW` marker, a separate To-Do list (overdue, due by tomorrow, and undated; on busy days both lists stay visible with a `+N` count and open in full when scrolled), and optional active media controls with album art. To-Dos can be completed (tap again within 5 seconds to undo) and the player can be paused, skipped, or swiped away right from StandBy; date, each system info entry, Timeline, and media can be turned on or off in its settings. Supports rotatable landscape and portrait layouts, OLED pure-black burn-in pixel shift, automatic/manual red low-light Night mode, lock-screen Timeline privacy toggle, dedicated StandBy Settings (also reachable from Android's Screen Saver gear icon), and a full-screen preview. Zero new permissions required; all preferences are included in backups.
 - **Notification Badge Style (Number / Dot)**: Added a **Badge style** selector (**Number**, **Dot**) under Settings -> Home & Notifications -> Notifications (included in backups) across Home favorites, folders, folder popups, the A-Z app drawer, and Quick chips (both app and Hub chips), preserving count-only privacy with zero notification text reading.
 - **French Localization**: Added a complete French (`values-fr`) translation and registered `fr` in `localeFilters`.
 - **Dual-Edge Alphabet Customization**: Added a **Single-side alphabet only** toggle (keeps the visible rail on your preferred side while scrubbing from either edge) and an **Edge swipe size** slider (16-64 dp) under Settings -> Navigation & Search (#76).
@@ -46,6 +47,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Tomorrow Label in Italian and Finnish**: To-Dos and events due tomorrow now say `Domani` and `Huomenna` instead of `Dom` (also short for Sunday) and `Huom.` (also short for "note").
 - **Widget Touch & Scrolling**: Dragging or flicking across a widget no longer opens it by accident. In the Widgets overlay, dragging on a widget header or on a widget list already at its edge now scrolls the overlay instead of getting stuck, and widgets ignore touches while editing, with one outline around each widget and its controls.
 - **Live Light/Dark Switching**: The launcher now follows the system light/dark switch right away when an app language is selected, instead of at the next launch.
 
