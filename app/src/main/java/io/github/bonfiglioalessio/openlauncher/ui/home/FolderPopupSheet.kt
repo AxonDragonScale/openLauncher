@@ -247,17 +247,13 @@ fun FolderPopupSheet(
                     verticalArrangement = if (isFullPage) Arrangement.Center else Arrangement.Top,
                 )
             } else if (folder.totalItemCount > 0) {
-                val listModifier = if (isFullPage) {
-                    Modifier
+                val listModifier = maxAppsHeight
+                    ?.let { Modifier.fillMaxWidth().heightIn(max = it) }
+                    ?: Modifier
                         .fillMaxWidth()
                         .weight(1f)
                         .overlayTopFade(listState)
                         .nestedScroll(listSwipeDismiss)
-                } else {
-                    maxAppsHeight
-                        ?.let { Modifier.fillMaxWidth().heightIn(max = it) }
-                        ?: Modifier.fillMaxWidth()
-                }
                 FolderItemList(
                     folder = folder,
                     notificationPreviews = notificationPreviews,

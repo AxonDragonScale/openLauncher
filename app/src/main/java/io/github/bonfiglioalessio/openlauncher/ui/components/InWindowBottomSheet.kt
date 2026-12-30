@@ -429,13 +429,7 @@ fun <T : Any> BoxScope.InWindowFullPage(
             LocalOverlayText provides WallpaperOverlayText,
             LocalContentColor provides Color.White,
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-            ) {
-                content(shown)
-            }
+            content(shown)
         }
     }
 }

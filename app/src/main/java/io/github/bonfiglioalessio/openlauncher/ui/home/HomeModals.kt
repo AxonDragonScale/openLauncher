@@ -344,7 +344,7 @@ internal fun BoxScope.HomeModalsHost(
             modals.openFolderId = null
         }
     }
-    // In-window containers: ModalBottomSheet's per-open window cost was a ~50 ms Binder call.
+    // In-window containers avoid ModalBottomSheet's per-open window/Binder call.
     val shortcutUnavailableText = stringResource(R.string.shortcut_unavailable)
     val wideLayout = rememberWideLayoutInfo(
         twoColumnLayout = if (modals.sortFavoritesMode) false else homePrefs.twoColumnLayout,

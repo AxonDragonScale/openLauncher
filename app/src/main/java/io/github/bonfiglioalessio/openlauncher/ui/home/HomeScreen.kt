@@ -703,7 +703,8 @@ internal fun HomeScreen(
         }
     }
 
-    // Full-screen layers over Home: status bar shown, wave rail hidden.
+    // Full-screen layers over Home: status bar shown, wave rail hidden. Keyed on this predicate
+    // instead of uiMode so letter scrubbing never re-runs WindowInsetsControllerCompat.
     val isFullScreenLayer = uiMode is HomeUiMode.Search ||
         uiMode is HomeUiMode.RecentInstalls ||
         uiMode is HomeUiMode.Timeline ||
@@ -711,7 +712,6 @@ internal fun HomeScreen(
         uiMode is HomeUiMode.Widgets ||
         uiMode is HomeUiMode.FolderPage
     // Manage immersive status & navigation bars cleanly without touching settings screens.
-    // Keyed on isFullScreenLayer, not uiMode, so letter scrubbing never re-runs WindowInsetsControllerCompat.
     val showSystemStatusBar = isFullScreenLayer
     val darkSystemBarIcons = LocalHomeDarkText.current && !showSystemStatusBar
     DisposableEffect(showSystemStatusBar, homePrefs.hideStatusBar, homePrefs.hideNavBar, darkSystemBarIcons) {

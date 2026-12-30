@@ -17,5 +17,6 @@ class HomeUiModeTest {
         )
         assertSame(HomeUiMode.Home, HomeUiMode.Search.folderPageReturnMode())
         assertSame(HomeUiMode.Home, HomeUiMode.RecentInstalls.folderPageReturnMode())
+        assertSame(HomeUiMode.Home, HomeUiMode.Widgets.folderPageReturnMode())
     }
 }
