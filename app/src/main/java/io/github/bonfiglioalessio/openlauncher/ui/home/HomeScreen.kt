@@ -2352,6 +2352,10 @@ fun HomeScreen(
             onOpenWeatherApp = openWeatherAppOrToast,
             onOpenSettings = {
                 viewModel.returnHome()
+                onNavigateToSettings()
+            },
+            onOpenWeatherSettings = {
+                viewModel.returnHome()
                 onNavigateToWeatherSettings()
             },
             onLaunchApp = launchApp,

@@ -202,6 +202,7 @@ internal fun BoxScope.HomeModalsHost(
     weatherSnapshot: WeatherSnapshot? = null,
     onOpenWeatherApp: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
+    onOpenWeatherSettings: () -> Unit = onOpenSettings,
     onLaunchApp: (AppInfo, Boolean) -> Unit,
     onLaunchHomeShortcut: (HomeEntry.Shortcut) -> Unit,
     onExecutePendingMindfulLaunch: (PendingMindfulLaunch) -> Unit,
@@ -851,7 +852,7 @@ internal fun BoxScope.HomeModalsHost(
             onOpenWeatherApp = onOpenWeatherApp,
             onChooseWeatherApp = { modals.showEditWeatherApp = true },
             onChooseTempUnit = { modals.showEditWeatherTempUnit = true },
-            onOpenSettings = onOpenSettings,
+            onOpenSettings = onOpenWeatherSettings,
             onDismiss = { modals.showWeatherDetails = false },
         )
     }
