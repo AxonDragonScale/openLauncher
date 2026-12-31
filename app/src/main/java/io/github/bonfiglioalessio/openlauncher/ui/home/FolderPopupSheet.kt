@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,7 +69,11 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeader
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeaderIconAction
 import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberOverlayHeaderHorizontalPadding
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetAccent
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnAccent
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import kotlin.math.roundToInt
@@ -112,13 +117,19 @@ fun FolderPopupSheet(
     showLabels: Boolean = true,
     /** Two-column app grid for wide-screen tablets. */
     appsTwoColumn: Boolean = false,
+    /** Wide-screen icon scale; full-page rows grow with it instead of shrinking. */
+    iconScale: Float = 1f,
 ) {
     val isFullPage = openStyle == FolderOpenStyle.FULL_PAGE
     val hasWidget = resolvedWidget != null && widgetHostManager != null
     val maxAppsHeight = folderAppListMaxHeight(openStyle, hasWidget)
     val listState = remember(folder.id) { LazyListState() }
     val currentOnDismiss by rememberUpdatedState(onDismiss)
-    val ink = LocalOverlayText.current.text
+    val itemIconSize = when {
+        isFullPage -> (36f * iconScale).dp
+        appsTwoColumn -> 30.dp
+        else -> 36.dp
+    }
 
     // Full page closes on a downward swipe from the top of the list, like Search.
     val dismissThresholdPx = with(LocalDensity.current) { 48.dp.toPx() }
@@ -167,8 +178,25 @@ fun FolderPopupSheet(
     }
 
     val headerPad = rememberOverlayHeaderHorizontalPadding()
-    val horizontalPad = rememberOverlayHorizontalPadding()
+    // The full page matches the two-column Home/drawer width on tablets.
+    val horizontalPad = rememberOverlayHorizontalPadding(
+        maxContentWidthDp = if (appsTwoColumn) TWO_COLUMN_MAX_CONTENT_DP else 560,
+    )
     val sheetPad = if (appsTwoColumn) 28.dp else 20.dp
+    val widgetContent: (@Composable () -> Unit)? = if (hasWidget) {
+        {
+            FolderWidgetSlot(
+                folder = folder,
+                resolvedWidget = resolvedWidget,
+                widgetHostManager = widgetHostManager,
+                widgetMonochromeTheme = widgetMonochromeTheme,
+                widgetCornerRadiusDp = widgetCornerRadiusDp,
+                onEditFolder = onEditFolder,
+            )
+        }
+    } else {
+        null
+    }
 
     Column(
         modifier = modifier.then(
@@ -208,7 +236,7 @@ fun FolderPopupSheet(
         } else {
             FolderSheetHeader(folder = folder, onEditFolder = onEditFolder)
             HorizontalDivider(
-                color = ink.copy(alpha = 0.10f),
+                color = SheetInk.copy(alpha = 0.10f),
                 modifier = Modifier.padding(
                     top = if (appsTwoColumn) 10.dp else 8.dp,
                     bottom = if (appsTwoColumn) 12.dp else 8.dp,
@@ -226,16 +254,14 @@ fun FolderPopupSheet(
                     bottom = if (isFullPage) 12.dp else 0.dp,
                 ),
         ) {
-            FolderWidgetSlot(
-                folder = folder,
-                resolvedWidget = resolvedWidget,
-                widgetHostManager = widgetHostManager,
-                widgetMonochromeTheme = widgetMonochromeTheme,
-                widgetCornerRadiusDp = widgetCornerRadiusDp,
-                onEditFolder = onEditFolder,
-            )
+            // Sheet and popup pin the widget above the list; the full page scrolls it with the
+            // list, so a tall widget cannot squeeze the apps down to nothing in landscape.
+            if (!isFullPage) {
+                widgetContent?.invoke()
+            }
             if (folder.totalItemCount == 0 && !hasWidget) {
                 FolderEmptyState(
+                    isFullPage = isFullPage,
                     onEditFolder = onEditFolder,
                     modifier = if (isFullPage) {
                         Modifier
@@ -246,14 +272,16 @@ fun FolderPopupSheet(
                     },
                     verticalArrangement = if (isFullPage) Arrangement.Center else Arrangement.Top,
                 )
-            } else if (folder.totalItemCount > 0) {
-                val listModifier = maxAppsHeight
-                    ?.let { Modifier.fillMaxWidth().heightIn(max = it) }
-                    ?: Modifier
+            } else if (isFullPage || folder.totalItemCount > 0) {
+                val listModifier = when {
+                    isFullPage -> Modifier
                         .fillMaxWidth()
                         .weight(1f)
                         .overlayTopFade(listState)
                         .nestedScroll(listSwipeDismiss)
+                    maxAppsHeight != null -> Modifier.fillMaxWidth().heightIn(max = maxAppsHeight)
+                    else -> Modifier.fillMaxWidth()
+                }
                 FolderItemList(
                     folder = folder,
                     notificationPreviews = notificationPreviews,
@@ -266,10 +294,11 @@ fun FolderPopupSheet(
                     onAppLongClick = onAppLongClick,
                     onShortcutClick = onShortcutClick,
                     onShortcutLongClick = onShortcutLongClick,
-                    onDismiss = onDismiss,
                     showIcons = showIcons,
                     showLabels = showLabels,
                     appsTwoColumn = appsTwoColumn,
+                    iconSize = itemIconSize,
+                    leadingContent = if (isFullPage) widgetContent else null,
                     state = listState,
                     modifier = listModifier,
                 )
@@ -283,8 +312,6 @@ private fun FolderSheetHeader(
     folder: HomeEntry.Folder,
     onEditFolder: () -> Unit,
 ) {
-    val overlayText = LocalOverlayText.current
-    val ink = overlayText.text
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -295,9 +322,9 @@ private fun FolderSheetHeader(
         ) {
             Text(
                 text = folder.name,
-                style = MaterialTheme.typography.titleLarge.copy(shadow = overlayText.shadow),
+                style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = ink,
+                color = SheetInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
@@ -311,7 +338,7 @@ private fun FolderSheetHeader(
             Text(
                 text = "· ${pluralStringResource(countRes, folder.totalItemCount, folder.totalItemCount)}",
                 style = MaterialTheme.typography.labelMedium,
-                color = ink.copy(alpha = 0.52f),
+                color = SheetInk.copy(alpha = 0.52f),
                 maxLines = 1,
             )
         }
@@ -323,7 +350,7 @@ private fun FolderSheetHeader(
             Icon(
                 painter = painterResource(R.drawable.ic_edit),
                 contentDescription = stringResource(R.string.folder_edit_cd),
-                tint = ink.copy(alpha = 0.85f),
+                tint = SheetInk.copy(alpha = 0.85f),
                 modifier = Modifier.size(20.dp),
             )
         }
@@ -393,13 +420,18 @@ private fun FolderWidgetSlot(
 
 @Composable
 private fun FolderEmptyState(
+    isFullPage: Boolean,
     onEditFolder: () -> Unit,
     modifier: Modifier = Modifier,
     verticalArrangement: Arrangement.Vertical = Arrangement.Top,
 ) {
+    // Sheets keep Material You sheet ink and accent; the full page sits on the wallpaper.
     val overlayText = LocalOverlayText.current
-    val ink = overlayText.text
-    val onInk = overlayText.onText
+    val controls = LocalHomeControlColors.current
+    val hintColor = if (isFullPage) overlayText.text.copy(alpha = 0.62f) else SheetInk.copy(alpha = 0.62f)
+    val hintShadow = if (isFullPage) overlayText.shadow else null
+    val buttonFill = if (isFullPage) controls.active else SheetAccent
+    val buttonContent = if (isFullPage) controls.onActive else SheetOnAccent
     Column(
         modifier = modifier.padding(vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -407,14 +439,14 @@ private fun FolderEmptyState(
     ) {
         Text(
             text = stringResource(R.string.folder_empty_hint),
-            style = MaterialTheme.typography.bodyMedium.copy(shadow = overlayText.shadow),
-            color = ink.copy(alpha = 0.62f),
+            style = MaterialTheme.typography.bodyMedium.copy(shadow = hintShadow),
+            color = hintColor,
         )
         Spacer(modifier = Modifier.height(14.dp))
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(14.dp))
-                .background(ink)
+                .background(buttonFill)
                 .clickable { onEditFolder() }
                 .padding(horizontal = 18.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.Center,
@@ -423,7 +455,7 @@ private fun FolderEmptyState(
             Icon(
                 painter = painterResource(R.drawable.ic_add),
                 contentDescription = null,
-                tint = onInk,
+                tint = buttonContent,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(6.dp))
@@ -431,9 +463,16 @@ private fun FolderEmptyState(
                 text = stringResource(R.string.folder_add_apps),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
-                color = onInk,
+                color = buttonContent,
             )
         }
+    }
+}
+
+/** Optional leading row scrolled with the folder list (the full-page folder widget). */
+private fun LazyListScope.leadingFolderItem(content: (@Composable () -> Unit)?) {
+    if (content != null) {
+        item(key = "folder_widget") { content() }
     }
 }
 
@@ -450,10 +489,11 @@ private fun FolderItemList(
     onAppLongClick: (AppInfo) -> Unit,
     onShortcutClick: (HomeEntry.Shortcut) -> Unit,
     onShortcutLongClick: (HomeEntry.Shortcut) -> Unit,
-    onDismiss: () -> Unit,
     showIcons: Boolean,
     showLabels: Boolean,
     appsTwoColumn: Boolean,
+    iconSize: Dp,
+    leadingContent: (@Composable () -> Unit)? = null,
     state: LazyListState,
     modifier: Modifier = Modifier,
 ) {
@@ -482,26 +522,20 @@ private fun FolderItemList(
             },
             actions = inlineActions,
             nowMillis = nowMillis,
-            iconSize = if (appsTwoColumn) 30.dp else 36.dp,
+            iconSize = iconSize,
             showIcon = showIcons,
             showLabel = showLabels,
-            onClick = {
-                onDismiss()
-                onAppClick(app)
-            },
+            onClick = { onAppClick(app) },
             onLongClick = { onAppLongClick(app) },
         )
     }
     val renderShortcut: @Composable (HomeEntry.Shortcut) -> Unit = { shortcut ->
         HomeShortcutRow(
             entry = shortcut,
-            iconSize = if (appsTwoColumn) 30.dp else 36.dp,
+            iconSize = iconSize,
             showIcon = showIcons,
             showLabel = showLabels,
-            onClick = {
-                onDismiss()
-                onShortcutClick(shortcut)
-            },
+            onClick = { onShortcutClick(shortcut) },
             onLongClick = { onShortcutLongClick(shortcut) },
         )
     }
@@ -513,6 +547,7 @@ private fun FolderItemList(
             verticalArrangement = Arrangement.spacedBy(4.dp),
             modifier = modifier,
         ) {
+            leadingFolderItem(leadingContent)
             items(
                 items = appRows,
                 key = { it.first().appKey },
@@ -551,6 +586,7 @@ private fun FolderItemList(
             state = state,
             modifier = modifier,
         ) {
+            leadingFolderItem(leadingContent)
             items(
                 items = folder.apps,
                 key = { it.appKey },

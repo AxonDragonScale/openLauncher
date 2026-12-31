@@ -28,7 +28,8 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
-import io.github.bonfiglioalessio.openlauncher.ui.theme.sheetOverlayText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
 
 /** What to draw under the content of every sheet opened below the provider; null for nothing. */
 internal val LocalSheetFooter = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
@@ -100,7 +101,16 @@ fun NiagaraBottomSheet(
             )
         },
     ) {
-        val overlayText = sheetOverlayText(colors)
+        val overlayText = if (colors.isLight) {
+            OverlayTextColors(
+                text = colors.ink,
+                textDim = colors.ink.copy(alpha = 0.74f),
+                shadow = null,
+                isDarkText = true,
+            )
+        } else {
+            WallpaperOverlayText
+        }
         CompositionLocalProvider(
             LocalInvertOutlineIcons provides colors.isLight,
             LocalOverlayText provides overlayText,

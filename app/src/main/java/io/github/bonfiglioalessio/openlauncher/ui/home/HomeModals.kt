@@ -66,6 +66,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.WeatherDetailsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.HomeSettingsSheets
 import io.github.bonfiglioalessio.openlauncher.ui.settings.Setting
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsSheet
+import io.github.bonfiglioalessio.openlauncher.ui.theme.AreaTextScale
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -403,7 +404,7 @@ internal fun BoxScope.HomeModalsHost(
                     onLaunchHomeShortcut(shortcut)
                 },
                 onShortcutLongClick = { shortcut ->
-                    closeOpenFolder()
+                    // Keep the folder open underneath the shortcut modal, like apps.
                     modals.modalShortcut = shortcut
                 },
                 onEditFolder = {
@@ -417,24 +418,33 @@ internal fun BoxScope.HomeModalsHost(
                 widgetMonochromeTheme = homePrefs.widgetMonochromeTheme,
                 widgetCornerRadiusDp = homePrefs.widgetCornerRadiusDp,
                 appsTwoColumn = wideLayout.twoColumnActive,
+                iconScale = wideLayout.iconScale,
             )
         }
     }
     InWindowBottomSheet(
         item = activeModalFolder?.takeIf { folderOpenStyle == FolderOpenStyle.BOTTOM_SHEET },
         onDismiss = closeOpenFolder,
-        content = { folderPopupBody(it, folderOpenStyle) },
+        content = { folderPopupBody(it, FolderOpenStyle.BOTTOM_SHEET) },
     )
     InWindowPopup(
         item = activeModalFolder?.takeIf { folderOpenStyle == FolderOpenStyle.POPUP },
         onDismiss = closeOpenFolder,
         maxWidth = if (wideLayout.twoColumnActive) 520.dp else 420.dp,
-        content = { folderPopupBody(it, folderOpenStyle) },
+        content = { folderPopupBody(it, FolderOpenStyle.POPUP) },
     )
     InWindowFullPage(
         item = activePageFolder,
         onDismiss = closeOpenFolder,
-        content = { folderPopupBody(it, FolderOpenStyle.FULL_PAGE) },
+        content = { folder ->
+            // HomeModalsHost sits outside the Home/drawer text-scale scopes.
+            val textScale = if (uiMode.isHomeContext) {
+                homePrefs.homeTextScale
+            } else {
+                homePrefs.drawerTextScale
+            }
+            AreaTextScale(textScale) { folderPopupBody(folder, FolderOpenStyle.FULL_PAGE) }
+        },
     )
 
     // 6c. Edit Folder Sheet
@@ -632,7 +642,7 @@ internal fun BoxScope.HomeModalsHost(
                     memberFolderIds = folderIdsByShortcutKey[activeAddToFolderShortcut.shortcut.shortcutKey].orEmpty(),
                     folderItemCounts = folderItemCounts,
                     foldersWithShortcuts = foldersWithShortcuts,
-                    initialPlacement = if (uiMode is HomeUiMode.Home) {
+                    initialPlacement = if (uiMode.isHomeContext) {
                         FolderPlacement.HOME
                     } else {
                         FolderPlacement.DRAWER

@@ -909,6 +909,7 @@ class HomeViewModel internal constructor(
     }
 
     fun openFolderPage(folderId: Long) {
+        pendingOpenPrivateSpaceOnUnlock = false
         val current = _uiMode.value
         if (current is HomeUiMode.FolderPage) return
         _uiMode.value = HomeUiMode.FolderPage(folderId, current.folderPageReturnMode())

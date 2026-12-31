@@ -31,8 +31,6 @@ data class OverlayTextColors(
     val listScrim: Color = Color.Black.copy(alpha = 0.16f),
     /** True when the text is dark (light wallpaper or light sheet). */
     val isDarkText: Boolean = false,
-    /** Content placed on an [accent]-filled pill or button; matches [SheetColors.onAccent]. */
-    val onText: Color = DarkSheetColors.onAccent,
 )
 
 val WallpaperOverlayText = OverlayTextColors(
@@ -52,22 +50,7 @@ val LightWallpaperOverlayText = OverlayTextColors(
     ),
     listScrim = Color.White.copy(alpha = 0.20f),
     isDarkText = true,
-    onText = LightSheetColors.onAccent,
 )
-
-/** Sheet ink on a light sheet, [WallpaperOverlayText] otherwise. */
-fun sheetOverlayText(colors: SheetColors): OverlayTextColors =
-    if (colors.isLight) {
-        OverlayTextColors(
-            text = colors.ink,
-            textDim = colors.ink.copy(alpha = 0.74f),
-            shadow = null,
-            isDarkText = true,
-            onText = colors.onAccent,
-        )
-    } else {
-        WallpaperOverlayText
-    }
 
 val LocalOverlayText = staticCompositionLocalOf { WallpaperOverlayText }
 

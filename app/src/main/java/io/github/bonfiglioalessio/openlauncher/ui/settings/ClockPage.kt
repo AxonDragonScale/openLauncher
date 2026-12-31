@@ -101,16 +101,15 @@ internal fun ClockPage(
 ) {
     val showClock = ui.homePrefs.showClock
     val fontSpec = rememberClockFontSpec(ui)
-    val sheetColors = LocalSheetColors.current
+    val isLight = LocalSheetColors.current.isLight
     val onSurfaceColor = MaterialTheme.colorScheme.onSurface
-    val clockOverlayText = remember(sheetColors, onSurfaceColor) {
-        if (sheetColors.isLight) {
+    val clockOverlayText = remember(isLight, onSurfaceColor) {
+        if (isLight) {
             OverlayTextColors(
                 text = onSurfaceColor,
                 textDim = onSurfaceColor.copy(alpha = 0.74f),
                 shadow = null,
                 isDarkText = true,
-                onText = sheetColors.onAccent,
             )
         } else {
             WallpaperOverlayText

@@ -63,11 +63,10 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
-import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
-import io.github.bonfiglioalessio.openlauncher.ui.theme.sheetOverlayText
 import kotlinx.coroutines.launch
 
 private val EnterEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
@@ -258,7 +257,16 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
                 .clip(RoundedCornerShape(2.dp))
                 .background(colors.ink.copy(alpha = 0.28f)),
         )
-        val overlayText = sheetOverlayText(colors)
+        val overlayText = if (colors.isLight) {
+            OverlayTextColors(
+                text = colors.ink,
+                textDim = colors.ink.copy(alpha = 0.74f),
+                shadow = null,
+                isDarkText = true,
+            )
+        } else {
+            WallpaperOverlayText
+        }
         CompositionLocalProvider(
             LocalInvertOutlineIcons provides colors.isLight,
             LocalOverlayText provides overlayText,
@@ -351,7 +359,16 @@ fun <T : Any> BoxScope.InWindowPopup(
             .pointerInput(Unit) { detectTapGestures { } },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val overlayText = sheetOverlayText(colors)
+        val overlayText = if (colors.isLight) {
+            OverlayTextColors(
+                text = colors.ink,
+                textDim = colors.ink.copy(alpha = 0.74f),
+                shadow = null,
+                isDarkText = true,
+            )
+        } else {
+            WallpaperOverlayText
+        }
         CompositionLocalProvider(
             LocalInvertOutlineIcons provides colors.isLight,
             LocalOverlayText provides overlayText,
@@ -403,12 +420,12 @@ fun <T : Any> BoxScope.InWindowFullPage(
 
     BackHandler(enabled = visible) { currentOnDismiss() }
 
-    // Search's scrim: darker over light wallpapers so the white text keeps contrast.
+    // Same dark scrim as the other overlay-header pages (e.g. Recently installed).
     Box(
         modifier = Modifier
             .matchParentSize()
             .graphicsLayer { alpha = progress.value }
-            .background(Color.Black.copy(alpha = if (LocalHomeDarkText.current) 0.55f else 0.28f)),
+            .background(Color.Black.copy(alpha = 0.58f)),
     )
 
     Column(
