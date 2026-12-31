@@ -306,6 +306,11 @@ internal fun BoxScope.HomeModalsHost(
         )
     }
 
+    val closeOpenFolder: () -> Unit = {
+        modals.openFolderId = null
+        viewModel.closeFolderPage()
+    }
+
     // 6a. Shortcut long-press menu
     val activeModalShortcut = modals.modalShortcut
     if (activeModalShortcut != null) {
@@ -323,7 +328,10 @@ internal fun BoxScope.HomeModalsHost(
             onRename = { modals.renameShortcut = activeModalShortcut },
             onChangeIcon = { modals.changeIconShortcut = activeModalShortcut },
             onDeleteCompletely = { viewModel.deleteShortcutCompletely(activeModalShortcut.shortcut) },
-            onOpenApp = { onLaunchApp(activeModalShortcut.app, false) },
+            onOpenApp = {
+                closeOpenFolder()
+                onLaunchApp(activeModalShortcut.app, false)
+            },
             onAppInfo = {
                 viewModel.notifyAppInfoOpened(activeModalShortcut.app)
                 context.openAppInfo(
@@ -358,10 +366,6 @@ internal fun BoxScope.HomeModalsHost(
         if (pageFolderId != null && activePageFolder == null) {
             viewModel.closeFolderPage()
         }
-    }
-    val closeOpenFolder: () -> Unit = {
-        modals.openFolderId = null
-        viewModel.closeFolderPage()
     }
     val folderPopupBody: @Composable (HomeEntry.Folder, FolderOpenStyle) -> Unit = { shownFolder, style ->
         val folderOpenedFromHome = uiMode.isHomeContext
