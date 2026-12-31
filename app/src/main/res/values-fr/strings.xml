@@ -49,17 +49,18 @@
     <string name="search_section_files">Fichiers</string>
     <string name="search_file_unavailable">Aucune application ne peut ouvrir ce fichier</string>
     <string name="settings_search_files">Rechercher des fichiers</string>
-    <string name="settings_search_files_desc">Choisissez des dossiers à rechercher par nom de fichier. Indexés uniquement en mémoire, jamais enregistrés</string>
+    <string name="settings_search_files_desc">Choisissez les dossiers où chercher par nom de fichier. L\'index reste en mémoire et n\'est jamais enregistré</string>
     <plurals name="settings_search_files_folders_count">
         <item quantity="one">%1$d dossier indexé à l\'ouverture de la recherche</item>
+        <item quantity="many">%1$d de dossiers indexés à l\'ouverture de la recherche</item>
         <item quantity="other">%1$d dossiers indexés à l\'ouverture de la recherche</item>
     </plurals>
     <string name="settings_search_files_sheet_desc">Choisissez les dossiers à inclure dans la recherche. Les noms de fichiers de tout format sont indexés uniquement en mémoire pendant que la recherche est ouverte et ne sont jamais enregistrés sur le disque. Android 11+ empêche de choisir directement la racine du stockage interne ou le dossier Download principal.</string>
     <string name="settings_search_files_empty">Aucun dossier sélectionné pour le moment.</string>
     <string name="settings_search_files_add_folder">Ajouter un dossier</string>
-    <string name="settings_search_files_access_lost">Accès retiré : supprimez puis ajoutez à nouveau ce dossier</string>
+    <string name="settings_search_files_access_lost">Accès retiré : supprimez puis ajoutez à nouveau ce dossier</string>
     <string name="settings_search_files_add_failed">Impossible d\'accorder l\'accès à ce dossier</string>
-    <string name="search_calculator_tap_to_copy">Toucher pour copier le résultat</string>
+    <string name="search_calculator_tap_to_copy">Touchez pour copier le résultat</string>
     <string name="search_calculator_copied">Résultat copié</string>
 
     <string name="edit_favorites_title">Gérer les favoris</string>
@@ -69,6 +70,7 @@
     <string name="settings_manage_favorites">Gérer et réorganiser les favoris</string>
     <plurals name="settings_favorites_count">
         <item quantity="one">%1$d élément sur l\'accueil</item>
+        <item quantity="many">%1$d d\'éléments sur l\'accueil</item>
         <item quantity="other">%1$d éléments sur l\'accueil</item>
     </plurals>
     <string name="settings_favorites_display_mode">Affichage des favoris</string>
@@ -145,6 +147,7 @@
     <string name="settings_hidden_apps_none">Aucune. Appui long sur une application pour la masquer</string>
     <plurals name="settings_hidden_apps_count">
         <item quantity="one">%1$d application masquée de la liste</item>
+        <item quantity="many">%1$d d\'applications masquées de la liste</item>
         <item quantity="other">%1$d applications masquées de la liste</item>
     </plurals>
     <string name="settings_hidden_apps_desc">Les applications masquées n\'apparaissent ni dans la liste ni dans les installations récentes. Pour en ouvrir une, recherchez son nom complet. Les favoris épinglés restent sur l\'accueil. Touchez-en une pour la réafficher.</string>
@@ -152,7 +155,7 @@
     <string name="private_unlock">Déverrouiller l\'espace privé</string>
     <string name="private_lock">Verrouiller l\'espace privé</string>
     <string name="private_lock_short">Verrouiller</string>
-    <string name="private_tap_to_unlock">Toucher pour déverrouiller</string>
+    <string name="private_tap_to_unlock">Touchez pour déverrouiller</string>
     <string name="private_settings">Paramètres de l\'espace privé</string>
     <string name="private_locked_state">Verrouillé</string>
     <string name="private_unlocked_state">Déverrouillé</string>
@@ -167,6 +170,7 @@
     <string name="notif_badge_style_dot_desc">Affiche un point discret sans indiquer le nombre</string>
     <plurals name="notification_preview_count">
         <item quantity="one">%1$d notification</item>
+        <item quantity="many">%1$d de notifications</item>
         <item quantity="other">%1$d notifications</item>
     </plurals>
     <string name="settings_bottom_bar">Barre du bas sur l\'accueil</string>
@@ -344,7 +348,7 @@
     <string name="todo_schedule_time_label">Heure</string>
     <string name="todo_schedule_duration_label">Durée</string>
     <string name="todo_add_to_google_calendar">Ajouter à Google Agenda</string>
-    <string name="todo_open_calendar_save">Créer dans l\'agenda</string>
+    <string name="todo_open_calendar_save">Créer</string>
     <string name="action_delete">Supprimer</string>
     <string name="search_add_todo">Ajouter la tâche « %1$s »</string>
     <string name="search_add_todo_no_time">Tâche non planifiée</string>
@@ -367,7 +371,7 @@
     <string name="hub_permission_title">Activer l\'accès aux notifications</string>
     <string name="hub_permission_desc">Accordez l\'accès aux notifications pour que le Hub puisse afficher et fermer les notifications actives</string>
     <string name="hub_open_settings">Ouvrir les paramètres</string>
-    <string name="hub_muted_apps">Masquées dans le Hub (toucher pour réactiver)</string>
+    <string name="hub_muted_apps">Masquées dans le Hub (touchez pour réactiver)</string>
     <string name="hub_mute_toast">%1$s masquée dans le Hub</string>
     <string name="hub_mute_app">Masquer %1$s</string>
     <string name="hub_time_now">à l\'instant</string>
@@ -398,6 +402,7 @@
     <string name="toast_notif_action_unavailable">Action de notification indisponible</string>
     <plurals name="inline_notif_more">
         <item quantity="one">+%1$d autre</item>
+        <item quantity="many">+%1$d d\'autres</item>
         <item quantity="other">+%1$d autres</item>
     </plurals>
 
@@ -424,7 +429,7 @@
     <string name="edit_chips_display_mode">Affichage</string>
     <string name="quick_chips_display_text_only">Texte seul</string>
 
-    <string name="settings_section_home_widgets">NOW et widgets</string>
+    <string name="settings_section_home_widgets">MAINTENANT et widgets</string>
     <string name="settings_show_home_widgets">Afficher les widgets MAINTENANT et Tâches</string>
     <string name="settings_show_home_widgets_desc">Bandeau du prochain événement ou de la prochaine tâche et liste compacte au-dessus des favoris</string>
     <string name="settings_show_quick_chips">Afficher la barre d\'actions</string>
@@ -432,11 +437,12 @@
     <string name="settings_quick_chips_title">Barre d\'actions</string>
     <plurals name="settings_quick_chips_on_summary">
         <item quantity="one">Activée · %1$d élément</item>
+        <item quantity="many">Activée · %1$d d\'éléments</item>
         <item quantity="other">Activée · %1$d éléments</item>
     </plurals>
     <string name="settings_calendar_access">Accès à Google Agenda</string>
     <string name="settings_calendar_granted">Connecté (lecture seule)</string>
-    <string name="settings_calendar_not_granted">Toucher pour afficher les événements Google Agenda dans MAINTENANT et Planning</string>
+    <string name="settings_calendar_not_granted">Touchez pour afficher les événements Google Agenda dans MAINTENANT et Planning</string>
     <string name="settings_calendars_title">Agendas affichés</string>
     <string name="settings_calendars_desc">Choisir les agendas visibles dans MAINTENANT et Planning</string>
     <string name="settings_calendars_empty">Aucun agenda visible sur cet appareil</string>
@@ -447,18 +453,20 @@
     <string name="settings_calendars_partial">%1$d agendas affichés sur %2$d</string>
     <plurals name="settings_calendars_all">
         <item quantity="one">%1$d agenda affiché</item>
+        <item quantity="many">Les %1$d d\'agendas</item>
         <item quantity="other">Les %1$d agendas</item>
     </plurals>
-    <string name="settings_enable_notif_access_hub_desc">Nécessaire pour Spotify, les pastilles et le centre de notifications</string>
+    <string name="settings_enable_notif_access_hub_desc">Nécessaire pour Spotify, les pastilles et le Centre de notifications</string>
 
     <string name="toast_no_calendar_app">Aucune application d\'agenda trouvée</string>
     <string name="toast_no_torch">Lampe de poche indisponible</string>
 
     <!-- Home Widget Carousel -->
     <string name="settings_widget_carousel">Carrousel de widgets</string>
-    <string name="settings_widget_carousel_empty">Aucun · Toucher pour ajouter des widgets Android</string>
+    <string name="settings_widget_carousel_empty">Aucun · Touchez pour ajouter des widgets Android</string>
     <plurals name="settings_widget_carousel_summary">
         <item quantity="one">%1$d widget · %2$s</item>
+        <item quantity="many">%1$d de widgets · %2$s</item>
         <item quantity="other">%1$d widgets · %2$s</item>
     </plurals>
     <string name="edit_widgets_title">Widgets de l\'accueil</string>
@@ -468,7 +476,7 @@
     <string name="widget_height_large">Grande</string>
     <string name="widget_height_extra_large">Très grande</string>
     <string name="widgets_overlay_empty_title">Aucun widget pour le moment</string>
-    <string name="widgets_overlay_empty_desc">Gardez vos grands widgets ici pour garder un écran d\'accueil épuré et minimaliste.</string>
+    <string name="widgets_overlay_empty_desc">Placez ici vos grands widgets pour garder un écran d\'accueil épuré et sans distraction.</string>
     <string name="widgets_overlay_edit">Modifier</string>
     <string name="widgets_overlay_done">Terminé</string>
     <string name="widgets_overlay_move_up">Monter</string>
@@ -508,10 +516,12 @@
     <string name="folder_search_apps_hint">Filtrer les applications…</string>
     <plurals name="folder_apps_count">
         <item quantity="one">%1$d application</item>
+        <item quantity="many">%1$d d\'applications</item>
         <item quantity="other">%1$d applications</item>
     </plurals>
     <plurals name="folder_items_count">
         <item quantity="one">%1$d élément</item>
+        <item quantity="many">%1$d d\'éléments</item>
         <item quantity="other">%1$d éléments</item>
     </plurals>
     <string name="shortcut_subtitle_tag">Raccourci</string>
@@ -537,6 +547,7 @@
     <string name="backup_restore_done">Configuration restaurée</string>
     <plurals name="backup_restore_done_skipped">
         <item quantity="one">Configuration restaurée. %d application non installée a été ignorée.</item>
+        <item quantity="many">Configuration restaurée. %d d\'applications non installées ont été ignorées.</item>
         <item quantity="other">Configuration restaurée. %d applications non installées ont été ignorées.</item>
     </plurals>
     <string name="backup_restore_failed">Impossible de restaurer la configuration</string>
@@ -545,13 +556,13 @@
     <string name="shortcut_add_to_home">Ajouter à l\'accueil</string>
     <string name="shortcut_remove_from_home">Retirer de l\'accueil</string>
     <string name="shortcut_add_to_home_action">Ajouter à l\'accueil</string>
-    <string name="shortcut_add_to_app_list">Ajouter à la liste des apps</string>
-    <string name="shortcut_remove_from_app_list">Retirer de la liste des apps</string>
+    <string name="shortcut_add_to_app_list">Ajouter à la liste des applications</string>
+    <string name="shortcut_remove_from_app_list">Retirer de la liste des applications</string>
     <string name="shortcut_delete_action">Supprimer le raccourci</string>
     <string name="shortcut_pin_place_home">Accueil</string>
     <string name="shortcut_pin_place_drawer">Liste</string>
     <string name="shortcut_pin_place_both">Les deux</string>
-    <string name="shortcut_added_drawer_toast">Ajouté à la liste des apps</string>
+    <string name="shortcut_added_drawer_toast">Ajouté à la liste des applications</string>
     <string name="folder_edit_shortcuts_section">Raccourcis</string>
     <string name="shortcut_open_app">Ouvrir %1$s</string>
     <string name="shortcut_added_toast">Ajouté à l\'accueil</string>
@@ -565,31 +576,31 @@
     <!-- Settings categories and subsections -->
     <string name="settings_category_home">Accueil</string>
     <string name="settings_category_gestures">Gestes et actions rapides</string>
-    <string name="settings_category_app_list">Liste des applis</string>
+    <string name="settings_category_app_list">Liste des applications</string>
     <string name="settings_category_notifications">Notifications et concentration</string>
-    <string name="settings_category_gestures_desc">Balayages, double appui, bouton rapide, puces rapides, barre du bas</string>
-    <string name="settings_category_app_list_desc">Applis masquées, affichage, barre alphabétique</string>
+    <string name="settings_category_gestures_desc">Balayages, double appui, bouton rapide, barre d\'actions, barre du bas</string>
+    <string name="settings_category_app_list_desc">Applications masquées, affichage, index alphabétique</string>
     <string name="settings_category_search_desc">Web, assistant, contacts, fichiers</string>
-    <string name="settings_category_notifications_desc">Pastilles, notifications intégrées, pause consciente</string>
-    <string name="settings_category_standby_desc">Économiseur d’écran en charge avec horloge et chronologie</string>
+    <string name="settings_category_notifications_desc">Pastilles, notifications dépliables, délai de réflexion</string>
+    <string name="settings_category_standby_desc">Économiseur d\'écran pendant la charge, avec horloge et planning</string>
     <string name="settings_subsection_folders">Dossiers</string>
     <string name="settings_subsection_complications">Complications</string>
     <string name="settings_subsection_system_bars">Barres système</string>
     <string name="settings_subsection_quick_actions">Actions rapides</string>
-    <string name="settings_subsection_alphabet">Barre alphabétique</string>
+    <string name="settings_subsection_alphabet">Index alphabétique</string>
     <string name="settings_subsection_permissions">Autorisations</string>
     <string name="settings_permission_notifications">Accès aux notifications</string>
-    <string name="settings_permission_accessibility">Service d’accessibilité</string>
+    <string name="settings_permission_accessibility">Service d\'accessibilité</string>
     <string name="settings_permission_contacts">Contacts</string>
     <string name="settings_permission_calendar">Agenda</string>
-    <string name="settings_permission_notifications_use">pastilles, notifications intégrées, médias</string>
+    <string name="settings_permission_notifications_use">pastilles, notifications dépliables, multimédia</string>
     <string name="settings_permission_accessibility_use">double appui pour verrouiller</string>
     <string name="settings_permission_contacts_use">recherche de contacts</string>
     <string name="settings_permission_calendar_use">événements à venir</string>
     <string name="settings_permission_granted">Autorisé</string>
     <string name="settings_permission_not_granted">Non autorisé</string>
     <string name="settings_category_system_backup">Système et sauvegarde</string>
-    <string name="settings_category_appearance_desc">Thème, icônes, taille du texte, fond d’écran, dossiers</string>
+    <string name="settings_category_appearance_desc">Thème, icônes, taille du texte, fond d\'écran, dossiers</string>
     <string name="settings_category_home_desc">Horloge, météo, widgets, favoris, barres système</string>
     <string name="settings_category_system_backup_desc">Sauvegarde, langue, lanceur par défaut, autorisations</string>
     <string name="settings_subsection_style">Style</string>
@@ -599,7 +610,7 @@
     <string name="settings_subsection_screen">Affichage</string>
     <string name="settings_subsection_search">Recherche</string>
     <string name="settings_show_favorites_on_home">Afficher les favoris sur l\'accueil</string>
-    <string name="settings_show_favorites_on_home_desc">Masque les favoris, dossiers et raccourcis de l\'accueil ; ils restent accessibles dans la liste</string>
+    <string name="settings_show_favorites_on_home_desc">Désactivez pour masquer les favoris, dossiers et raccourcis de l\'accueil ; ils restent accessibles dans la liste</string>
     <string name="settings_drawer_folders">Dossiers dans la liste</string>
     <string name="drawer_folders_sorted">Triés avec les applications</string>
     <string name="drawer_folders_sorted_desc">Chaque dossier est classé dans la liste A–Z à son nom</string>
@@ -647,21 +658,21 @@
     <string name="settings_clock_position_desc">Monter ou descendre l\'horloge sur l\'accueil</string>
     <string name="private_space_name">Espace privé</string>
     <string name="settings_search_web">Recherche Web</string>
-    <string name="settings_search_web_desc">Afficher une option de recherche Web dans la recherche</string>
+    <string name="settings_search_web_desc">Proposer de chercher sur le Web depuis la recherche</string>
     <string name="search_no_results">Aucun résultat</string>
-    <string name="private_requires_default_home">Définir comme lanceur par défaut pour accéder</string>
-    <string name="settings_system_default">Par défaut du système</string>
-    <string name="settings_assistant_app">Application d\'assistant</string>
-    <string name="settings_calendar_app">Application de calendrier</string>
+    <string name="private_requires_default_home">À définir comme lanceur par défaut pour y accéder</string>
+    <string name="settings_system_default">Celle du système</string>
+    <string name="settings_assistant_app">Application Assistant</string>
+    <string name="settings_calendar_app">Application d\'agenda</string>
     <string name="settings_show_weather">Météo</string>
-    <string name="settings_show_weather_desc">Afficher la météo locale à côté de l\'horloge depuis Breezy Weather ou une app compatible (hors ligne)</string>
+    <string name="settings_show_weather_desc">Affiche la météo locale à côté de l\'horloge depuis Breezy Weather ou une application compatible (hors ligne)</string>
     <string name="settings_show_weather_waiting">En attente de données météo. Dans Breezy Weather, activez Paramètres -&gt; Widgets et fond d\'écran animé -&gt; Partage de données -&gt; Envoyer les données Gadgetbridge -&gt; OpenLauncher.</string>
     <string name="settings_weather_unit">Unité de température</string>
     <string name="weather_unit_auto">Automatique</string>
     <string name="weather_unit_celsius">Celsius (°C)</string>
     <string name="weather_unit_fahrenheit">Fahrenheit (°F)</string>
     <string name="settings_weather_app">Application météo</string>
-    <string name="settings_weather_app_desc">Ouverte en touchant la météo. Les données viennent de Breezy Weather ou d\'apps compatibles.</string>
+    <string name="settings_weather_app_desc">Ouverte en touchant la météo. Les données viennent de Breezy Weather ou d\'applications compatibles.</string>
     <string name="weather_open_app_cd">Ouvrir l\'application météo</string>
     <string name="toast_no_weather_app">Aucune application météo trouvée</string>
     <string name="weather_updated_just_now">Mis à jour à l\'instant</string>
@@ -669,20 +680,20 @@
     <string name="weather_settings_action">Paramètres météo</string>
     <string name="weather_no_app_hint">Aucune application météo détectée. Choisissez-en une dans les paramètres.</string>
     <string name="assistant_ask_app">Demander à %1$s</string>
-    <string name="assistant_voice_app_cd">Voix %1$s</string>
+    <string name="assistant_voice_app_cd">%1$s vocal</string>
     <string name="assistant_open_app_cd">Ouvrir %1$s</string>
-    <string name="search_assistant_for">Demander à l\'assistant « %1$s »</string>
+    <string name="search_assistant_for">Demander à l\'assistant « %1$s »</string>
     <string name="settings_search_assistant">Recherche par assistant</string>
-    <string name="settings_search_assistant_desc">Afficher une option de recherche par assistant IA dans la recherche</string>
+    <string name="settings_search_assistant_desc">Proposer d\'interroger un assistant IA depuis la recherche</string>
     <string name="settings_assistant_search_engine">Assistant de recherche</string>
-    <string name="settings_assistant_search_engine_desc">Utilisé lors de la recherche avec un assistant depuis la recherche.</string>
+    <string name="settings_assistant_search_engine_desc">Utilisé quand vous interrogez un assistant depuis la recherche.</string>
     <string name="assistant_provider_web">Web</string>
     <string name="assistant_provider_other_app">Application personnalisée</string>
     <string name="search_timer_start">Minuteur %1$s</string>
     <string name="search_alarm_set">Alarme %1$s</string>
-    <string name="search_clock_tap_to_start">Appuyer pour démarrer le minuteur</string>
-    <string name="search_clock_tap_to_set">Appuyer pour régler l\'alarme</string>
-    <string name="toast_timer_started">Minuteur démarré : %1$s</string>
+    <string name="search_clock_tap_to_start">Touchez pour démarrer le minuteur</string>
+    <string name="search_clock_tap_to_set">Touchez pour régler l\'alarme</string>
+    <string name="toast_timer_started">Minuteur démarré : %1$s</string>
     <string name="toast_alarm_set">Alarme réglée à %1$s</string>
     <string name="toast_clock_app_not_found">Aucune application d\'horloge trouvée</string>
     <string name="search_timer_keywords">minuteur,timer</string>
@@ -700,54 +711,55 @@
     <string name="system_info_battery_charging">En charge</string>
     <string name="system_info_battery_full">Pleine</string>
     <string name="system_info_battery_discharging">Sur batterie</string>
-    <string name="system_info_battery_health_good">État : bon</string>
+    <string name="system_info_battery_health_good">État : bon</string>
     <string name="system_info_battery_health_overheat">Surchauffe</string>
     <string name="system_info_battery_health_dead">À remplacer</string>
     <string name="system_info_battery_health_over_voltage">Surtension</string>
     <string name="system_info_battery_health_cold">Froide</string>
-    <string name="system_info_charge_eta">%1$s restant</string>
+    <string name="system_info_charge_eta">Encore %1$s</string>
     <string name="system_info_memory_summary">%1$s / %2$s · %3$s libres</string>
-    <string name="system_info_open_battery_settings">Paramètres batterie</string>
-    <string name="system_info_open_storage_settings">Paramètres stockage</string>
+    <string name="system_info_open_battery_settings">Paramètres de la batterie</string>
+    <string name="system_info_open_storage_settings">Paramètres du stockage</string>
     <string name="system_info_customize_header">Personnaliser l\'en-tête</string>
-    <string name="system_info_header_cd">%1$s : %2$s</string>
+    <string name="system_info_header_cd">%1$s : %2$s</string>
     <string name="system_info_header_ram">RAM %1$s</string>
     <string name="system_info_header_storage_free">%1$s libres</string>
     <string name="system_info_header_temperature">Batt %1$s</string>
     <string name="system_info_header_uptime">Actif %1$s</string>
     <string name="settings_clock_system_info">Infos système</string>
     <string name="settings_clock_system_info_off">Désactivé</string>
-    <string name="settings_clock_system_info_desc">Touchez ou glissez la métrique à côté de la date pour changer, appui long pour tout voir. Tout désactiver pour la masquer.</string>
+    <string name="settings_clock_system_info_desc">Touchez ou balayez l\'information à côté de la date pour en changer, appui long pour tout voir. Désactivez tout pour la masquer.</string>
     <string name="settings_left_padding">Marge gauche</string>
-    <string name="settings_left_padding_desc">Ajuste la marge gauche pour les favoris et la liste des applis</string>
+    <string name="settings_left_padding_desc">Ajuste la marge gauche des favoris de l\'accueil et de la liste des applications</string>
     <string name="home_menu_title">Écran d\'accueil</string>
     <string name="home_menu_edit_favorites">Modifier les favoris</string>
     <string name="home_menu_widgets">Widgets</string>
     <string name="home_menu_wallpaper">Fond d\'écran</string>
     <string name="edit_favorites_add_apps">Ajouter des applis</string>
-    <string name="pick_favorite_apps_title">Choisir des applis</string>
-    <string name="pick_favorite_apps_hint">Rechercher des applis...</string>
-    <string name="sort_favorites_empty_hint">Touchez Ajouter des applis ou Nouveau dossier ci-dessous pour composer l\'accueil.</string>
+    <string name="pick_favorite_apps_title">Choisir des applications</string>
+    <string name="pick_favorite_apps_hint">Rechercher des applications…</string>
+    <string name="sort_favorites_empty_hint">Touchez « Ajouter des applis » ou « + Dossier » ci-dessous pour composer l\'accueil.</string>
 
     <string name="settings_section_focus">Concentration</string>
-    <string name="settings_mindful_delay">Pause consciente</string>
-    <string name="settings_mindful_delay_desc">Affiche une courte pause avant d\'ouvrir les applis sélectionnées</string>
-    <string name="settings_mindful_delay_duration">Durée de la pause</string>
-    <string name="settings_mindful_delay_duration_value">%1$ds</string>
-    <string name="settings_mindful_delay_apps">Applis sélectionnées</string>
+    <string name="settings_mindful_delay">Délai de réflexion avant ouverture</string>
+    <string name="settings_mindful_delay_desc">Affiche un compte à rebours avant d\'ouvrir les applications sélectionnées</string>
+    <string name="settings_mindful_delay_duration">Durée du délai</string>
+    <string name="settings_mindful_delay_duration_value">%1$d s</string>
+    <string name="settings_mindful_delay_apps">Applications sélectionnées</string>
     <string name="settings_mindful_delay_apps_none">Aucune sélectionnée</string>
     <plurals name="settings_mindful_delay_apps_count">
-        <item quantity="one">%1$d appli</item>
-        <item quantity="other">%1$d applis</item>
+        <item quantity="one">%1$d application</item>
+        <item quantity="many">%1$d d\'applications</item>
+        <item quantity="other">%1$d applications</item>
     </plurals>
-    <string name="mindful_delay_picker_title">Applis avec pause consciente</string>
-    <string name="mindful_delay_opening_in">Ouverture dans %1$ds</string>
+    <string name="mindful_delay_picker_title">Applications</string>
+    <string name="mindful_delay_opening_in">Ouverture dans %1$d s</string>
     <string name="mindful_delay_open_anyway">Ouvrir quand même</string>
-    <string name="mindful_delay_add">Ajouter une pause consciente</string>
-    <string name="mindful_delay_remove">Retirer la pause consciente</string>
+    <string name="mindful_delay_add">Ajouter un délai de réflexion</string>
+    <string name="mindful_delay_remove">Retirer le délai de réflexion</string>
     <string name="settings_subsection_wide">Écrans larges</string>
     <string name="settings_allow_rotation">Autoriser la rotation de l\'accueil</string>
-    <string name="settings_allow_rotation_desc">Faire pivoter l\'accueil lorsque l\'appareil tourne ; activé par défaut sur les tablettes</string>
+    <string name="settings_allow_rotation_desc">Faire pivoter l\'accueil lorsque l\'appareil tourne ; activé par défaut sur les tablettes</string>
     <string name="settings_two_column">Disposition en deux colonnes</string>
     <string name="settings_two_column_desc">Répartir les favoris de l\'accueil en deux colonnes sur les écrans larges</string>
     <string name="settings_home_side_padding">Marge latérale de l\'accueil</string>
@@ -757,7 +769,7 @@
     <string name="settings_standby_title">Mode StandBy</string>
     <string name="standby_set_screensaver">Définir comme économiseur d\'écran Android</string>
     <string name="standby_set_screensaver_desc">Ouvrez les paramètres système, choisissez OpenLauncher StandBy et activez-le pendant la charge.</string>
-    <string name="standby_low_light_hint">Si une autre horloge s\'affiche dans le noir, désactivez « Mode faible luminosité » dans les mêmes paramètres.</string>
+    <string name="standby_low_light_hint">Si une autre horloge s\'affiche dans le noir, désactivez « Mode faible luminosité » dans les mêmes paramètres.</string>
     <string name="standby_preview">Aperçu StandBy</string>
     <string name="standby_preview_desc">Tournez le téléphone pour tester les dispositions paysage et portrait.</string>
     <string name="standby_preview_dismiss_hint">Touchez n\'importe où pour fermer l\'aperçu</string>
@@ -771,15 +783,15 @@
     <string name="standby_show_date">Afficher la date</string>
     <string name="standby_show_date_desc">Jour et date sous l\'horloge.</string>
     <string name="standby_system_info_desc">La batterie est à côté de la date, le reste en bas. L\'accueil garde son propre choix.</string>
-    <string name="standby_show_timeline">Afficher la Chronologie</string>
-    <string name="standby_show_timeline_desc">Affiche vos tâches et les événements du jour, ou ceux de demain si la journée est vide.</string>
-    <string name="standby_hide_timeline_locked">Masquer la Chronologie verrouillé</string>
+    <string name="standby_show_timeline">Afficher le Planning</string>
+    <string name="standby_show_timeline_desc">Affiche vos tâches et les événements du jour, ou ceux de demain une fois la journée terminée.</string>
+    <string name="standby_hide_timeline_locked">Masquer le Planning si l\'écran est verrouillé</string>
     <string name="standby_hide_timeline_locked_desc">Garde vos événements et tâches privés lorsque l\'écran est verrouillé.</string>
-    <string name="standby_timeline_hidden_locked">Déverrouillez pour voir la Chronologie</string>
+    <string name="standby_timeline_hidden_locked">Déverrouillez pour voir le Planning</string>
     <string name="standby_show_media">Afficher le lecteur multimédia</string>
     <string name="standby_show_media_desc">Affiche des commandes compactes lorsqu\'un média est actif.</string>
     <string name="standby_clock_style_action">Style et police de l\'horloge</string>
-    <string name="standby_clock_style_action_desc">StandBy utilise le style, la police, la graisse et le format 12h/24h de l\'écran d\'accueil.</string>
+    <string name="standby_clock_style_action_desc">StandBy reprend l\'horloge de l\'accueil : style, police, style de police et format 12 h/24 h.</string>
     <string name="standby_timeline_today">Aujourd\'hui</string>
     <string name="standby_timeline_tomorrow">Demain</string>
     <string name="standby_timeline_empty">Plus aucun événement</string>
@@ -790,26 +802,29 @@
     <string name="settings_all_settings">Tous les paramètres</string>
     <string name="action_reset">Réinitialiser</string>
     <string name="settings_widgets_page">Page des widgets</string>
-    <string name="settings_widgets_page_empty">Vide · Touchez pour l’ouvrir et ajouter des widgets</string>
+    <string name="settings_widgets_page_empty">Vide · Touchez pour l\'ouvrir et ajouter des widgets</string>
     <string name="settings_customized_apps">Noms et icônes personnalisés</string>
-    <string name="settings_customized_apps_none">Aucun. Appuyez longuement sur une appli pour la renommer ou changer son icône</string>
-    <string name="settings_customized_apps_desc">Pour renommer une appli ou changer son icône, appuyez longuement dessus. Réinitialiser lui rend son nom et son icône.</string>
+    <string name="settings_customized_apps_none">Aucun. Appuyez longuement sur une application pour la renommer ou changer son icône</string>
+    <string name="settings_customized_apps_desc">Pour renommer une application ou changer son icône, appuyez longuement dessus. « Réinitialiser » lui rend son nom et son icône.</string>
     <string name="settings_customized_apps_icon">Icône personnalisée</string>
-    <string name="settings_muted_hub_apps">Applis masquées du Hub</string>
-    <string name="settings_muted_hub_apps_none">Aucune. Appuyez longuement sur une notification du Hub pour masquer son appli</string>
-    <string name="settings_muted_hub_apps_desc">Leurs notifications n’apparaissent pas dans le Notification Hub. Les pastilles et les notifications système ne changent pas.</string>
+    <string name="settings_muted_hub_apps">Applications masquées dans le Hub</string>
+    <string name="settings_muted_hub_apps_none">Aucune. Appuyez longuement sur une notification du Hub pour masquer son application</string>
+    <string name="settings_muted_hub_apps_desc">Leurs notifications n\'apparaissent pas dans le Centre de notifications. Les pastilles et les notifications système ne changent pas.</string>
     <string name="settings_muted_hub_apps_unmute">Réafficher</string>
     <plurals name="settings_widgets_page_count">
         <item quantity="one">%d widget</item>
+        <item quantity="many">%d de widgets</item>
         <item quantity="other">%d widgets</item>
     </plurals>
     <plurals name="settings_customized_apps_count">
-        <item quantity="one">%d appli</item>
-        <item quantity="other">%d applis</item>
+        <item quantity="one">%d application</item>
+        <item quantity="many">%d d\'applications</item>
+        <item quantity="other">%d applications</item>
     </plurals>
     <plurals name="settings_muted_hub_apps_count">
-        <item quantity="one">%d appli</item>
-        <item quantity="other">%d applis</item>
+        <item quantity="one">%d application</item>
+        <item quantity="many">%d d\'applications</item>
+        <item quantity="other">%d applications</item>
     </plurals>
     <!-- Extra words Settings search finds a row by, comma-separated. Never shown. -->
     <string name="settings_keywords_theme">sombre, clair, nuit, dark, couleurs</string>
@@ -840,10 +855,10 @@
     <string name="settings_keywords_tablet">tablette, pliable, paysage</string>
     <string name="settings_keywords_alphabet">A-Z, lettres, index</string>
     <string name="settings_keywords_rename">renommer, étiquette, icône</string>
-    <string name="settings_keywords_standby">charge, économiseur d’écran</string>
-    <string name="settings_keywords_launcher">appli d’accueil, launcher</string>
+    <string name="settings_keywords_standby">charge, économiseur d\'écran</string>
+    <string name="settings_keywords_launcher">appli d\'accueil, launcher</string>
     <string name="settings_clock_show_next_alarm">Prochaine alarme</string>
-    <string name="settings_clock_show_next_alarm_desc">Affiche la prochaine alarme dans les 24 heures sous l\'horloge.</string>
+    <string name="settings_clock_show_next_alarm_desc">Affiche sous l\'horloge la prochaine alarme prévue dans les 24 heures.</string>
     <string name="next_alarm_cd">Prochaine alarme à %1$s</string>
     <string name="settings_keywords_alarm">alarme, réveil, horloge</string>
     <string name="weather_feels_like">Ressenti %1$s</string>

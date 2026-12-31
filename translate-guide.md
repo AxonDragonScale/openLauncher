@@ -39,6 +39,7 @@ Edit only the text between the tags. Keep every `name` attribute unchanged.
 - Escape XML special characters: `&` becomes `&amp;`, `<` becomes `&lt;`.
 - Leave product names, URLs and package names untranslated (`OpenLauncher`, `Gemini`, `github.com/...`).
 - Do not rename, remove or add keys. Untranslated keys fall back to English at runtime, but the goal is a complete file.
+- Follow any established terminology in [Language glossaries](#language-glossaries) when updating an existing translation.
 
 Verify that the key sets match:
 
@@ -129,6 +130,29 @@ Commit with a conventional message, for example:
 ```text
 feat(i18n): add French translation
 ```
+
+## Language glossaries
+
+### French (`values-fr`)
+
+Keep these established terms in future French updates:
+
+| English | French |
+| --- | --- |
+| Timeline | Planning |
+| Quick chips | Barre d'actions |
+| Font weight | Style de police (`Léger` / `Normal` / `Gras`) |
+| Alphabet bar | Index alphabétique |
+| Notification Hub | Centre de notifications |
+| Inline notifications | Notifications dépliables |
+| Mindful delay | Délai de réflexion avant ouverture (short form: `Délai de réflexion`) |
+
+French conventions:
+
+- Include `one`, `many`, and `other` quantities in every `<plurals>` block.
+- Use imperative `Touchez` instead of infinitive `Toucher` in action hints.
+- Use non-breaking spaces before `:`, `;`, `s`, and inside guillemets (`« ... »`).
+- Spell out `application` instead of `appli` where space permits.
 
 ## Checklist
 
