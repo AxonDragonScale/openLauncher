@@ -117,7 +117,11 @@ class IssueReportTest {
     }
 
     @Test
-    fun `project pages URLs point to support and privacy policy`() {
+    fun `project pages URLs point to discussions, support and privacy policy`() {
+        assertEquals(
+            "https://github.com/bonfiglioalessio/openLauncher/discussions",
+            PROJECT_DISCUSSIONS_URL,
+        )
         assertEquals(
             "https://bonfiglioalessio.github.io/openLauncher/support.html",
             PROJECT_SUPPORT_URL,

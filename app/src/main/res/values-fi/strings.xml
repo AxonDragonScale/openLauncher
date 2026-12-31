@@ -290,6 +290,7 @@
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Avoin lähdekoodi (GPL-3.0) · Alessio Bonfiglio</string>
     <string name="settings_footer_repo">GitHub</string>
+    <string name="settings_footer_feedback">Palaute</string>
     <string name="settings_footer_privacy">Tietosuojakäytäntö</string>
     <string name="settings_report_issue">Ilmoita ongelmasta</string>
     <string name="settings_copy_environment">Kopioi ympäristön tiedot</string>

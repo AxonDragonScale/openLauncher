@@ -13,6 +13,7 @@
   <a href="https://github.com/bonfiglioalessio/openLauncher/releases/latest"><img src="https://img.shields.io/github/v/release/bonfiglioalessio/openLauncher?include_prereleases&label=Release&color=111111" alt="Latest Release" /></a>
   <a href="https://f-droid.org/packages/io.github.bonfiglioalessio.openlauncher/"><img src="https://img.shields.io/f-droid/v/io.github.bonfiglioalessio.openlauncher?label=F-Droid&color=1976D2" alt="F-Droid" /></a>
   <a href="https://github.com/bonfiglioalessio/openLauncher/actions/workflows/build-apk.yml"><img src="https://github.com/bonfiglioalessio/openLauncher/actions/workflows/build-apk.yml/badge.svg" alt="Build & Release APK" /></a>
+  <a href="https://github.com/bonfiglioalessio/openLauncher/discussions"><img src="https://img.shields.io/github/discussions/bonfiglioalessio/openLauncher?label=Discussions&color=111111" alt="GitHub Discussions" /></a>
   <a href="https://www.producthunt.com/products/openlauncher/launches/openlauncher"><img src="https://img.shields.io/badge/Product%20Hunt-OpenLauncher-DA552F?logo=producthunt&logoColor=white" alt="OpenLauncher on Product Hunt" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue.svg" alt="License: GPL-3.0" /></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84" alt="Android 8.0+" />
@@ -139,6 +140,8 @@ just update-profiles # Regenerate Baseline & Startup Profile rules
 ## Contributing
 
 Contributions are welcome: bug reports, feature ideas, new translations, built-in Outline icon mappings, and performance improvements! See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup instructions (JDK 25), architecture invariants, and the pull request workflow.
+
+For general feedback, feature ideas, Q&A, and Home screen setups, join [GitHub Discussions](https://github.com/bonfiglioalessio/openLauncher/discussions).
 
 All pull requests run automated CI checks ([`PR Checks`](.github/workflows/pr-check.yml)) and require maintainer approval before merging into `main`.
 

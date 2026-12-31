@@ -294,6 +294,7 @@
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Open source (GPL-3.0) · Alessio Bonfiglio</string>
     <string name="settings_footer_repo">GitHub</string>
+    <string name="settings_footer_feedback">Retours</string>
     <string name="settings_footer_privacy">Politique de confidentialité</string>
     <string name="settings_report_issue">Signaler un problème</string>
     <string name="settings_copy_environment">Copier les informations système</string>

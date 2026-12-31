@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.util.IssueEnvironment
+import io.github.bonfiglioalessio.openlauncher.util.PROJECT_DISCUSSIONS_URL
 import io.github.bonfiglioalessio.openlauncher.util.PROJECT_PRIVACY_POLICY_URL
 import io.github.bonfiglioalessio.openlauncher.util.PROJECT_REPO_URL
 import io.github.bonfiglioalessio.openlauncher.util.issueAndroidVersion
@@ -172,6 +173,10 @@ private fun SettingsFooter(
         ) {
             SettingsFooterLink(stringResource(R.string.settings_footer_repo)) {
                 openUrl(PROJECT_REPO_URL)
+            }
+            SettingsFooterDot()
+            SettingsFooterLink(stringResource(R.string.settings_footer_feedback)) {
+                openUrl(PROJECT_DISCUSSIONS_URL)
             }
             SettingsFooterDot()
             SettingsFooterLink(stringResource(R.string.settings_report_issue)) {

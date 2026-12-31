@@ -278,6 +278,7 @@
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Ανοιχτού κώδικα (GPL-3.0) · Alessio Bonfiglio</string>
     <string name="settings_footer_repo">GitHub</string>
+    <string name="settings_footer_feedback">Σχόλια</string>
     <string name="settings_footer_privacy">Πολιτική απορρήτου</string>
     <string name="settings_report_issue">Αναφορά προβλήματος</string>
     <string name="settings_copy_environment">Αντιγραφή στοιχείων συσκευής</string>
