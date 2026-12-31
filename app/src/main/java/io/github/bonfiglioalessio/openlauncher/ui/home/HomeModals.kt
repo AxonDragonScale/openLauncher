@@ -217,6 +217,11 @@ internal fun BoxScope.HomeModalsHost(
         }
     }
 
+    val closeOpenFolder: () -> Unit = {
+        modals.openFolderId = null
+        viewModel.closeFolderPage()
+    }
+
     // 6. Shared Niagara-Style 3-Action App Modal
     val activeModalApp = modals.modalApp
     if (activeModalApp != null) {
@@ -299,16 +304,12 @@ internal fun BoxScope.HomeModalsHost(
                     userHandle = activeModalApp.userHandle,
                 )
             },
+            onBeforeShortcutLaunch = closeOpenFolder,
             onDismiss = {
                 modals.modalApp = null
                 modals.modalFolderContextId = null
             },
         )
-    }
-
-    val closeOpenFolder: () -> Unit = {
-        modals.openFolderId = null
-        viewModel.closeFolderPage()
     }
 
     // 6a. Shortcut long-press menu
