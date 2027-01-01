@@ -87,10 +87,17 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.formatRelativeNotif
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
+import io.github.bonfiglioalessio.openlauncher.ui.theme.pageControlFill
 import io.github.bonfiglioalessio.openlauncher.ui.theme.pageScrimAlpha
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+
+private val HubCardShape = RoundedCornerShape(18.dp)
+
+/** Light tint of a Hub card over the Hub's dark scrim, in the plain style. */
+private val HubCardTint = Color.White.copy(alpha = 0.065f)
 
 @Immutable
 internal data class HubAppGroup(
@@ -211,8 +218,7 @@ fun NotificationHubOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = horizontalPad)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color.White.copy(alpha = 0.065f))
+                    .homeControlSurface(fill = pageControlFill(HubCardTint), rim = Color.Transparent, shape = HubCardShape)
                     .padding(16.dp),
             ) {
                 Row(
@@ -458,8 +464,7 @@ private fun HubAppGroupCard(
                     }
                 }
             }
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color.White.copy(alpha = 0.065f))
+            .homeControlSurface(fill = pageControlFill(HubCardTint), rim = Color.Transparent, shape = HubCardShape)
             .padding(horizontal = 12.dp, vertical = 14.dp),
     ) {
         Row(

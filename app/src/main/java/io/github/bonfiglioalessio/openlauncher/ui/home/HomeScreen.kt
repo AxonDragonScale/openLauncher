@@ -19,7 +19,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -178,6 +177,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.AreaTextScale
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
@@ -212,7 +212,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlColorsOver
+import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperBlurRequest
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LightWallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
@@ -746,7 +749,7 @@ internal fun HomeScreen(
     val wallpaperBlurHeld = remember { BooleanArray(1) }
     val wallpaperBlurred = wallpaperBlurWanted(wallpaperBlur.mode, uiMode, wallpaperBlurHeld[0])
     wallpaperBlurHeld[0] = wallpaperBlurred
-    WallpaperBlurEffect(
+    WallpaperBlurRequest(
         radiusPx = if (wallpaperBlurred) with(density) { wallpaperBlur.radiusDp.dp.roundToPx() } else 0,
     )
 
@@ -2310,6 +2313,7 @@ internal fun HomeScreen(
             CompositionLocalProvider(
                 LocalOverlayText provides WallpaperOverlayText,
                 LocalInvertOutlineIcons provides false,
+                LocalHomeControlColors provides homeControlColorsOver(frosted = LocalWallpaperBlur.current.isOn),
             ) {
                 AreaTextScale(homePrefs.drawerTextScale) {
                     HomeSearchLayer(
@@ -2342,6 +2346,7 @@ internal fun HomeScreen(
             CompositionLocalProvider(
                 LocalOverlayText provides WallpaperOverlayText,
                 LocalInvertOutlineIcons provides false,
+                LocalHomeControlColors provides homeControlColorsOver(frosted = true),
             ) {
                 HomeTimelineLayer(
                     viewModel = viewModel,
@@ -2367,6 +2372,7 @@ internal fun HomeScreen(
             CompositionLocalProvider(
                 LocalOverlayText provides WallpaperOverlayText,
                 LocalInvertOutlineIcons provides false,
+                LocalHomeControlColors provides homeControlColorsOver(frosted = true),
             ) {
                 NotificationHubOverlay(
                     notifications = hubNotifications,
@@ -2400,6 +2406,7 @@ internal fun HomeScreen(
             CompositionLocalProvider(
                 LocalOverlayText provides WallpaperOverlayText,
                 LocalInvertOutlineIcons provides false,
+                LocalHomeControlColors provides homeControlColorsOver(frosted = true),
             ) {
                 HomeWidgetsLayer(
                     viewModel = viewModel,
@@ -2512,6 +2519,7 @@ private fun SortableFavoriteRow(
     onRename: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    // The round buttons have no rim in the plain style and the glass one in the glass style.
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2528,8 +2536,7 @@ private fun SortableFavoriteRow(
                 modifier = Modifier
                     .padding(start = 2.dp, end = 2.dp)
                     .size(36.dp)
-                    .clip(CircleShape)
-                    .background(ButtonFill, CircleShape)
+                    .homeControlSurface(fill = ButtonFill, rim = Color.Transparent, shape = CircleShape)
                     .clickable { onRename() }
                     .padding(8.dp),
             )
@@ -2541,8 +2548,7 @@ private fun SortableFavoriteRow(
             modifier = Modifier
                 .padding(start = 2.dp, end = 2.dp)
                 .size(36.dp)
-                .clip(CircleShape)
-                .background(ButtonFill, CircleShape)
+                .homeControlSurface(fill = ButtonFill, rim = Color.Transparent, shape = CircleShape)
                 .dragHandle(dragDropState, listIndex)
                 .padding(5.dp),
         )
@@ -2553,8 +2559,7 @@ private fun SortableFavoriteRow(
             modifier = Modifier
                 .padding(end = 10.dp)
                 .size(36.dp)
-                .clip(CircleShape)
-                .background(ButtonFill, CircleShape)
+                .homeControlSurface(fill = ButtonFill, rim = Color.Transparent, shape = CircleShape)
                 .clickable { onRemove() }
                 .padding(8.dp),
         )
@@ -2588,9 +2593,7 @@ private fun SortModePill(
     Row(
         modifier = modifier
             .height(if (compact) 44.dp else 48.dp)
-            .clip(shape)
-            .background(ButtonFill)
-            .border(1.dp, HomeTextColor.copy(alpha = 0.22f), shape)
+            .homeControlSurface(fill = ButtonFill, rim = HomeTextColor.copy(alpha = 0.22f), shape = shape)
             .clickable(onClick = onClick)
             .padding(horizontal = if (compact) 6.dp else 0.dp),
         horizontalArrangement = Arrangement.Center,

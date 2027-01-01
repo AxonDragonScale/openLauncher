@@ -23,10 +23,14 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -37,13 +41,19 @@ import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.GLASS_PANEL_SCRIM_ALPHA
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SHEET_SCRIM_ALPHA
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanelEdge
+import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanels
+import io.github.bonfiglioalessio.openlauncher.ui.theme.tintedContainer
 
 /**
- * While the wallpaper blur option is on, blurs everything behind the sheet's own window, the
+ * While the wallpaper blur option is on, blurs everything behind a plain sheet's own window, the
  * launcher's content included. The sheet opens that window anyway and SurfaceFlinger does the
- * blur, so the app draws nothing extra.
+ * blur, so the app draws nothing extra. Not for a glass sheet, which leaves what is behind sharp.
  */
 @Composable
 private fun SheetBlurBehind() {
@@ -95,6 +105,12 @@ fun NiagaraBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colors = LocalSheetColors.current
+    val glass = glassPanels()
+    val wallpaperColor = LocalWallpaperColor.current
+    val containerColor = remember(colors, glass, wallpaperColor) {
+        if (glass) colors.tintedContainer(wallpaperColor) else colors.container
+    }
+    val sheetTopInset = remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
     val containerSize = LocalWindowInfo.current.containerSize
     val config = LocalConfiguration.current
@@ -131,9 +147,9 @@ fun NiagaraBottomSheet(
             ),
         sheetMaxWidth = 560.dp,
         shape = sheetShape,
-        containerColor = colors.container,
+        containerColor = containerColor,
         contentColor = colors.ink,
-        scrimColor = Color.Black.copy(alpha = 0.50f),
+        scrimColor = Color.Black.copy(alpha = if (glass) GLASS_PANEL_SCRIM_ALPHA else SHEET_SCRIM_ALPHA),
         contentWindowInsets = { WindowInsets(0) },
         dragHandle = {
             Box(
@@ -159,7 +175,8 @@ fun NiagaraBottomSheet(
         } else {
             WallpaperOverlayText
         }
-        SheetBlurBehind()
+        // A glass sheet is like a panel inside the launcher's window: nothing behind it is blurred.
+        if (!glass) SheetBlurBehind()
         CompositionLocalProvider(
             LocalInvertOutlineIcons provides colors.isLight,
             LocalOverlayText provides overlayText,
@@ -167,6 +184,16 @@ fun NiagaraBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (glass) {
+                            Modifier
+                                // The sheet starts above this column, at its drag handle.
+                                .onPlaced { sheetTopInset.floatValue = it.positionInParent().y }
+                                .glassPanelEdge(sheetShape, openBottom = !isFloating) { sheetTopInset.floatValue }
+                        } else {
+                            Modifier
+                        },
+                    )
                     .then(if (isFloating) Modifier else Modifier.navigationBarsPadding())
                     .padding(bottom = if (isFloating) 16.dp else 12.dp),
             ) {

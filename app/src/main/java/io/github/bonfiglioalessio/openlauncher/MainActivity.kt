@@ -46,6 +46,8 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddOverlayWid
 import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
+import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
+import io.github.bonfiglioalessio.openlauncher.ui.home.WallpaperBlurHost
 import io.github.bonfiglioalessio.openlauncher.ui.home.resolveAllowHomeRotation
 import io.github.bonfiglioalessio.openlauncher.ui.home.rotationLockIsEnforced
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SETTINGS_FOCUS_ARG
@@ -55,7 +57,10 @@ import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.openSettingsOn
 import io.github.bonfiglioalessio.openlauncher.ui.settings.settingsRoute
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperColor
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlurRequests
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
+import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperBlurRequests
 import io.github.bonfiglioalessio.openlauncher.ui.theme.rememberWallpaperBlurState
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
@@ -78,7 +83,7 @@ import javax.inject.Inject
 import androidx.compose.foundation.isSystemInDarkTheme
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
-import io.github.bonfiglioalessio.openlauncher.util.rememberWallpaperSupportsDarkText
+import io.github.bonfiglioalessio.openlauncher.util.rememberWallpaperLook
 import io.github.bonfiglioalessio.openlauncher.util.shouldUseDarkHomeText
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -235,8 +240,10 @@ class MainActivity : ComponentActivity() {
                 startMinutes = rootUiPrefs.wallpaperNightDimStartMinutes,
                 endMinutes = rootUiPrefs.wallpaperNightDimEndMinutes,
             )
+            val wallpaperLook = rememberWallpaperLook()
+            val lightWallpaper = wallpaperLook.supportsDarkText
             val homeDarkText = shouldUseDarkHomeText(
-                wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText(),
+                wallpaperSupportsDarkText = lightWallpaper,
                 wallpaperDimPercent = wallpaperDimPercent,
             )
             val widgetController = remember(this) {
@@ -269,9 +276,13 @@ class MainActivity : ComponentActivity() {
                 mode = rootUiPrefs.wallpaperBlurMode,
                 level = rootUiPrefs.wallpaperBlurLevel,
             )
+            val wallpaperBlurRequests = remember { WallpaperBlurRequests() }
             OpenLauncherTheme(
                 darkTheme = darkTheme,
                 dynamicColor = rootUiPrefs.dynamicColor,
+                glassControls = rootUiPrefs.glassControls,
+                lightWallpaper = homeDarkText,
+                frostedHome = wallpaperBlur.mode == WallpaperBlurMode.ALWAYS,
                 fontScale = fontScale,
                 appFontFamily = appFontFamily,
             ) {
@@ -279,7 +290,9 @@ class MainActivity : ComponentActivity() {
                     LocalWidgetActionController provides widgetController,
                     LocalShortcutActionController provides shortcutController,
                     LocalHomeDarkText provides homeDarkText,
+                    LocalWallpaperColor provides wallpaperLook.primaryColor,
                     LocalWallpaperBlur provides wallpaperBlur,
+                    LocalWallpaperBlurRequests provides wallpaperBlurRequests,
                     LocalAppLocale provides appLocale,
                     LocalIconTransitionHost provides iconTransitionHost,
                 ) {
@@ -306,6 +319,8 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+
+                    WallpaperBlurHost(wallpaperBlurRequests)
 
                     NavHost(
                         navController = navController,
@@ -337,6 +352,8 @@ class MainActivity : ComponentActivity() {
                             ),
                         ) { entry ->
                             SettingsScreen(
+                                // Home's wallpaper dim is not under Settings: the wallpaper itself counts.
+                                lightWallpaper = lightWallpaper,
                                 focusId = entry.arguments?.getString(SETTINGS_FOCUS_ARG),
                                 onBack = { navController.popBackStack() },
                                 onOpenWidgetsPage = {

@@ -63,6 +63,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
@@ -197,9 +198,7 @@ internal fun MediaPlayerWidget(
                     )
                 }
             }
-            .clip(cardShape)
-            .background(colors.card)
-            .border(1.dp, colors.border, cardShape)
+            .homeControlSurface(fill = colors.card, rim = colors.border, shape = cardShape)
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = if (onOpenApp != null || onLongClick != null) {
