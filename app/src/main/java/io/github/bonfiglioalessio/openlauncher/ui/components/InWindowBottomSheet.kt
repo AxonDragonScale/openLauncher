@@ -65,8 +65,10 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.pageScrimAlpha
 import kotlinx.coroutines.launch
 
 private val EnterEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
@@ -425,7 +427,7 @@ fun <T : Any> BoxScope.InWindowFullPage(
         modifier = Modifier
             .matchParentSize()
             .graphicsLayer { alpha = progress.value }
-            .background(Color.Black.copy(alpha = 0.58f)),
+            .background(Color.Black.copy(alpha = pageScrimAlpha(0.58f, LocalWallpaperBlur.current.isOn))),
     )
 
     Column(
