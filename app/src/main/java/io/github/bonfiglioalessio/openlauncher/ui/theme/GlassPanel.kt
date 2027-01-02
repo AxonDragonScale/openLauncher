@@ -66,8 +66,12 @@ private const val PANEL_TINT_MAX_CHROMA = 0.06f
 val LocalWallpaperColor = staticCompositionLocalOf { Color.Unspecified }
 
 private val PanelSheenHeight = 64.dp
-private val PanelRimFade = 160.dp
 private val PanelRimWidth = 1.dp
+
+/** Outline of a glass panel, and the light its two top corners add to it, gone at [PanelRimFade]. */
+private val PanelRim = Color.White.copy(alpha = 0.10f)
+private const val PANEL_RIM_LIGHT_ALPHA = 0.32f
+private val PanelRimFade = 160.dp
 
 /**
  * Whether sheets and popups are drawn in the glass style: glass controls on and a dark sheet.
@@ -99,9 +103,13 @@ internal fun SheetColors.tintedContainer(wallpaper: Color): Color {
 }
 
 /**
- * Sheen and lit edge of a sheet or popup in the glass style, over its fill: two gradients inside
+ * Sheen and lit edge of a sheet or popup in the glass style, over its fill: plain gradients inside
  * the panel, no layer. Put it after the clip and the fill. The sheen fades out above where a
  * sheet's text starts.
+ *
+ * The edge is lit at both top corners and fainter between them, as the rim of a card is at its two
+ * ends. A card's diagonal gradient does not work here: on a panel as wide as the screen and taller
+ * than a card it lights one side only, all the way down.
  *
  * [openBottom] leaves out the edge along the bottom, for a sheet that ends at the bottom of the
  * screen. [topInset] is how far above this element the panel starts, in pixels, when something
@@ -120,14 +128,14 @@ internal fun Modifier.glassPanelEdge(
         startY = 0f,
         endY = sheenHeight,
     )
-    // Lit from the top left, like the controls; lower down it is the plain outline of a popup.
-    val rim = Brush.linearGradient(
-        0f to Color.White.copy(alpha = 0.46f),
-        0.35f to Color.White.copy(alpha = 0.16f),
-        1f to Color.White.copy(alpha = 0.10f),
-        start = Offset.Zero,
-        end = Offset(size.width, PanelRimFade.toPx()),
-    )
+    val cornerLights = listOf(0f, size.width).map { x ->
+        Brush.radialGradient(
+            0f to Color.White.copy(alpha = PANEL_RIM_LIGHT_ALPHA),
+            1f to Color.Transparent,
+            center = Offset(x, 0f),
+            radius = PanelRimFade.toPx(),
+        )
+    }
     onDrawWithContent {
         val inset = topInset()
         val panelHeight = size.height + inset
@@ -143,7 +151,9 @@ internal fun Modifier.glassPanelEdge(
             this,
         )
         translate(left = stroke / 2, top = stroke / 2 - inset) {
-            drawOutline(outline, brush = rim, style = Stroke(width = stroke))
+            val line = Stroke(width = stroke)
+            drawOutline(outline, color = PanelRim, style = line)
+            cornerLights.forEach { light -> drawOutline(outline, brush = light, style = line) }
         }
     }
 }
